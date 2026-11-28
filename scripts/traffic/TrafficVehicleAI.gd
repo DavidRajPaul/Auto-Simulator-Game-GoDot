@@ -201,6 +201,10 @@ var _service_models: Array[Node3D] = []
 
 # Junction curve (cubic Hermite from the old lane to the new lane).
 var turning: bool = false
+## Easing past a stopped player auto (ChennaiTrafficManager.pass_lateral).
+var passing: bool = false
+const PASS_SPEED_MPS: float = 3.5
+const PASS_INCH_MPS: float = 0.45
 var _turn_s: float = 0.0
 var _turn_len: float = 1.0
 var _turn_p0: Vector3
@@ -636,6 +640,10 @@ func release_for_knock() -> void:
 	deactivate()
 	knocked = true
 
+## The lateral offset of the sub-lane we are assigned to (where we drive when nothing is in the way).
+func lane_lateral() -> float:
+	return manager.graph.sub_lane_offset(edge, dir, sub_lane)
+
 func half_width() -> float:
 	return body.x * 0.5
 
@@ -714,6 +722,11 @@ func tick(delta: float) -> void:
 	if courtesy_timer > 0.0:
 		courtesy_timer -= delta
 		target_speed *= 0.5
+	# A stopped player auto in our path: ease past it instead of queueing behind (manager).
+	var pass_lat: float = manager.pass_lateral(self)
+	passing = not is_nan(pass_lat)
+	if passing:
+		target_speed = minf(target_speed, PASS_SPEED_MPS)
 	if lead_gap < INF:
 		# Respect the lead's actual speed and the closing-distance braking budget.
 		var closing: float = maxf(current_speed_mps - lead_speed, 0.0)
@@ -758,6 +771,8 @@ func tick(delta: float) -> void:
 		_apply_turn_transform()
 		return
 	var target_lat: float = _kerb_lateral() if at_stop and stop_gap < 40.0 else manager.graph.sub_lane_offset(edge, dir, sub_lane)
+	if passing:
+		target_lat = pass_lat
 	# Nov 14 device report: "the vehicles only slide left or right when getting through". A
 	# wheeled vehicle can only move sideways by steering while it rolls forward, so the sideways
 	# rate is capped by forward speed x the steering it can use (a car ~0.3, a bike ~0.55, plus a
@@ -765,6 +780,9 @@ func tick(delta: float) -> void:
 	# (STEER_YAW_MAX); two-wheelers also lean into it.
 	var steer: float = STEER_SIDEWAYS[archetype] if archetype < STEER_SIDEWAYS.size() else 0.3
 	var lat_rate: float = minf(LATERAL_SPEED_MPS * 2.0, current_speed_mps * steer + (0.25 if archetype == Archetype.TWO_WHEELER else 0.0))
+	if passing:
+		# Edging out round a parked auto from a standstill: a crawl with the wheel turned.
+		lat_rate = maxf(lat_rate, PASS_INCH_MPS)
 	var before: float = lateral
 	lateral = move_toward(lateral, target_lat, lat_rate * delta)
 	_lat_vel = (lateral - before) / maxf(delta, 0.001)

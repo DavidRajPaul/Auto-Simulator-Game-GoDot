@@ -569,6 +569,13 @@ func _begin_beat(b: Dictionary) -> void:
 			_cam_from = _clear_eye(raw, cam.get("eye", []), _resolve_look(_look_spec))
 			# A dolly keeps its move, from wherever the clear start ended up.
 			_cam_to = _cam_from + (_eye(cam["eye_to"]) - raw if cam.has("eye_to") else Vector3.ZERO)
+			# A dolly that would end (or pass) with the auto in front of someone stays put.
+			var aim: Vector3 = _resolve_look(_look_spec)
+			for f: float in [0.5, 1.0]:
+				var p: Vector3 = _cam_from.lerp(_cam_to, f)
+				if auto_hides(p, aim) or auto_hides_cast(p, aim) != "" or _lens_inside(p):
+					_cam_to = _cam_from
+					break
 		_camera.fov = float(cam.get("fov", 70.0 if cockpit else 55.0))
 		_camera.global_position = _cam_from
 		_look_now = _resolve_look(_look_spec)
@@ -579,6 +586,10 @@ func _begin_beat(b: Dictionary) -> void:
 		_apply_prop(id, (b["prop"] as Dictionary)[id] as Dictionary, false)
 	if b.has("rider"):
 		_apply_rider(b["rider"] as Dictionary, false)
+	# The beat's people are placed now: check the new shot before its first frame is drawn.
+	if b.has("cam"):
+		_reframe_left = 0.0
+		_tick_reframe(0.0)
 	var fade_in: float = float(b.get("fade_in", 0.0))
 	if fade_in > 0.0:
 		_fade.color.a = 1.0
@@ -946,6 +957,9 @@ func _clear_eye(eye: Vector3, spec: Variant, target: Vector3) -> Vector3:
 		if SignalBus.walkable(p.x, p.z) and _clear_frame(p, target):
 			return p
 	# Nothing fully clear: never settle for a shot where the auto itself hides the speaker.
+	for p: Vector3 in tries:
+		if not auto_hides(p, target) and auto_hides_cast(p, target) == "" and not _occluded(p, target):
+			return p
 	for p: Vector3 in tries:
 		if not auto_hides(p, target) and not _occluded(p, target):
 			return p
@@ -1317,6 +1331,25 @@ func auto_hides(eye: Vector3, target: Vector3) -> bool:
 			return true
 	return false
 
+## Nov 28 owner report: "the hero auto comes in the middle sometimes". auto_hides() only looked at
+## the subject; in a two-shot or group shot the auto could still stand in front of someone else in
+## the frame. Returns the first visible cast member in the frame whom the auto hides, else "".
+func auto_hides_cast(eye: Vector3, target: Vector3) -> String:
+	var view: Vector3 = target - eye
+	if view.length_squared() < 0.01 or _camera == null:
+		return ""
+	var half_angle: float = deg_to_rad(_camera.fov) * 0.75
+	for role: String in actors:
+		var actor: QuestActor = actors[role] as QuestActor
+		if actor == null or not actor.is_visible_in_tree():
+			continue
+		var head: Vector3 = actor.head_point()
+		if view.angle_to(head - eye) > half_angle:
+			continue
+		if auto_hides(eye, head) or auto_hides(eye, actor.chest_point()):
+			return role
+	return ""
+
 ## The subject, the auto and both sides of the frame in clear view: a trunk or pole right beside
 ## the lens misses the centre ray but fills half the picture.
 func _clear_frame(eye: Vector3, target: Vector3) -> bool:
@@ -1324,7 +1357,7 @@ func _clear_frame(eye: Vector3, target: Vector3) -> bool:
 		return false
 	if _occluded(eye, target) or _occluded(eye, _auto.global_position + Vector3.UP * 0.6):
 		return false
-	if auto_hides(eye, target):
+	if auto_hides(eye, target) or auto_hides_cast(eye, target) != "":
 		return false
 	var view: Vector3 = target - eye
 	view.y = 0.0
@@ -1352,7 +1385,8 @@ func _lens_inside(eye: Vector3) -> bool:
 
 ## Nov 28 device report: traffic kept moving through the scene, and a car that stopped between
 ## the lens and the people (or under the lens) filled the frame with black, worst in the held
-## frame of a choice. Every REFRAME_S the shot is checked again; a blocked one cuts to a clear eye.
+## frame of a choice; and people walking in a scene could end up with the hero auto in front of
+## them. Every REFRAME_S the shot is checked again; a blocked one cuts to a clear eye.
 func _tick_reframe(delta: float) -> void:
 	if cockpit_shot or _camera == null or _auto == null:
 		return
@@ -1362,7 +1396,7 @@ func _tick_reframe(delta: float) -> void:
 	_reframe_left = REFRAME_S
 	var target: Vector3 = _resolve_look(_look_spec)
 	var eye: Vector3 = _camera.global_position
-	if not _lens_inside(eye) and not _occluded(eye, target):
+	if not _lens_inside(eye) and not _occluded(eye, target) and not auto_hides(eye, target) and auto_hides_cast(eye, target) == "":
 		return
 	var better: Vector3 = _clear_eye(eye, [], target)
 	if better.is_equal_approx(eye):

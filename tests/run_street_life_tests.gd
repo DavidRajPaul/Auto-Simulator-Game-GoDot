@@ -326,6 +326,24 @@ func _test_wind() -> void:
 ## they react to the auto; further away they stay in the one static mesh.
 ## Nov 25: every spawn has its own body size (pace and stride scale with it), no two of the same
 ## model spawn side by side, and same-model walkers near each other wear different colours.
+## Nov 28: during a quest cutscene passers-by keep walking, but turn back before they walk into
+## the scene's people or the camera.
+func _test_scene_keep(peds: PedestrianManager) -> void:
+	var w: PedestrianManager.Walker = PedestrianManager.Walker.new()
+	w.pos = Vector3(100.0, 0.0, 100.0)
+	w.heading = Vector3(1.0, 0.0, 0.0)
+	peds._scene_keep.clear()
+	peds._scene_keep.append(Vector3(102.5, 0.0, 100.0))
+	_check("A walker heading into a quest scene turns back", peds._walking_into_scene(w))
+	w.heading = Vector3(-1.0, 0.0, 0.0)
+	_check("...but one walking away carries on", not peds._walking_into_scene(w))
+	w.heading = Vector3(1.0, 0.0, 0.0)
+	w.idle = true
+	_check("...and people standing about are left alone in view", not peds._walking_into_scene(w))
+	peds._scene_keep.clear()
+	w.idle = false
+	_check("With no scene nobody turns back", not peds._walking_into_scene(w))
+
 func _test_crowd_variety(peds: PedestrianManager) -> void:
 	var sizes: Dictionary = {}
 	var in_range: bool = true
@@ -541,6 +559,7 @@ func _test_living_city() -> void:
 			bus = v
 	_check("An auto can't throw a bus: buses keep the stop-and-honk recoil", bus != null and not traffic.knocked.knock(bus, 9.0, Vector3.FORWARD, 365.0, Vector3.ZERO))
 	_test_crowd_variety(peds)
+	_test_scene_keep(peds)
 	# --- A fallen body lies on top of the ground.
 	var w: PedestrianManager.Walker = peds.people[0]
 	var best: float = INF

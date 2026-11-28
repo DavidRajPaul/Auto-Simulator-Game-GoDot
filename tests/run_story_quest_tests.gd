@@ -34,6 +34,9 @@ var last_reward: Vector2i = Vector2i(-1, -1) # (inr, xp) of the last mission rew
 ## Nov 25 device report: in cutscenes the auto hid the person talking, and the cast played the
 ## phone-call clip. While true, every cutscene frame is checked for both.
 var watch_cast: bool = false
+## Nov 28: anyone in the frame (not only the speaker) with the hero auto in front of them.
+var cast_hidden: Dictionary = {} # role -> longest run of frames
+var _cast_streak: int = 0
 var hidden_shots: Dictionary = {} # role -> frames the auto stood between the lens and their head
 var phone_frames: Dictionary = {} # role -> frames spent in the phone-call clip
 
@@ -57,6 +60,13 @@ func _process(delta: float) -> void:
 			if actor.visible and player != null and player.current_animation == QuestActor.PHONE_CLIP:
 				phone_frames[role] = int(phone_frames.get(role, 0)) + 1
 		var look: Variant = story._look_spec
+		if not story.cockpit_shot:
+			var hid: String = story.auto_hides_cast(story._camera.global_position, story._resolve_look(look))
+			_cast_streak = _cast_streak + 1 if hid != "" else 0
+			if hid != "" and _cast_streak > int(cast_hidden.get(hid, 0)):
+				cast_hidden[hid] = _cast_streak
+				if _cast_streak == 1:
+					print("cast hidden by the auto: %s beat %d eye %s" % [hid, story._beat_i, story._camera.global_position])
 		if not story.cockpit_shot and look is String and str(look).begins_with("role:") and story.actors.has(str(look).substr(5)):
 			var who: QuestActor = story.actors[str(look).substr(5)] as QuestActor
 			if who.visible and story.auto_hides(story._camera.global_position, who.head_point()):
@@ -96,6 +106,11 @@ func _run() -> void:
 	await _monsoon_playthrough("SQ17_SHELTER")
 	await _monsoon_playthrough("SQ17_DESK")
 	_language_check()
+	# The scene re-checks itself every REFRAME_S (15 frames at 60 fps): a block may last that long.
+	var worst: int = 0
+	for k: String in cast_hidden:
+		worst = maxi(worst, int(cast_hidden[k]))
+	check("The hero auto never stays in front of anyone in a cutscene shot %s" % str(cast_hidden), worst <= 20)
 	root.queue_free()
 	SignalBus.current_road_graph = null
 	print("Story quests: %d passed, %d failed" % [passed, failed])

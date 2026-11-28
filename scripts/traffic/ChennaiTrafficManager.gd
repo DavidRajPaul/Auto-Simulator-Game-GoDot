@@ -79,6 +79,34 @@ var _signal_refresh_timer: float = 1.0
 const NEAR_MISS_CLEARANCE_M: float = 0.6
 const NEAR_MISS_MIN_SPEED_KMH: float = 35.0
 const PLAYER_HALF_WIDTH_M: float = 0.65
+const PLAYER_HALF_LENGTH_M: float = 1.4
+
+## Quest cutscene "scene bubble" (Nov 28 owner request; how GTA clears an area round a mission
+## scene and turns its roads off, and GTA IV's cars pulling away from a cutscene): while a
+## cutscene plays, nothing new drives into SCENE_RADIUS_M round the auto, vehicles in the bubble
+## that the scene camera can't see are moved elsewhere, and nobody honks near it. Cars already in
+## view drive on (round the parked auto). After the scene the bubble shrinks to nothing over
+## SCENE_FADE_S so traffic comes back without popping in.
+const SCENE_RADIUS_M: float = 45.0
+const SCENE_SPAWN_PAD_M: float = 25.0
+const SCENE_FADE_S: float = 6.0
+const SCENE_CHECK_S: float = 0.4
+const SCENE_LENS_CLEAR_M: float = 9.0
+var scene_active: bool = false
+var scene_centre: Vector3 = Vector3.ZERO
+var _scene_fade: float = 0.0
+var _scene_check: float = 0.0
+## Vehicles moved out of the bubble (tests read it).
+var scene_cleared: int = 0
+
+## Passing a stopped player auto (Nov 28: "a traffic jam if I park the auto for the side quest").
+## Chennai traffic squeezes past a parked auto instead of queueing behind it: towards the centre
+## line (or over it by PASS_OVER_CENTRE_M when nothing is coming), else past its kerb side.
+const PASS_LOOK_M: float = 35.0
+const PASS_CLEAR_M: float = 0.55
+const PASS_OVER_CENTRE_M: float = 1.8
+const PASS_ONCOMING_M: float = 30.0
+const PLAYER_STOPPED_MPS: float = 0.6
 const SIGNAL_POOL_SIZE: int = 8
 ## Two-phase junctions: the main road's approaches get green together, then the cross road's.
 ## Per phase: green, amber, then a short all-red so the junction clears. Nov 15 device report
@@ -145,6 +173,7 @@ func _ready() -> void:
 	SignalBus.scripted_ambulance_provider = Callable(self, "place_quest_ambulance")
 	SignalBus.mission_finished.connect(_on_quest_finished)
 	SignalBus.player_pose_updated.connect(_on_player_signal_pose)
+	SignalBus.quest_cinematic_changed.connect(_on_quest_cinematic)
 	for node_id: int in graph.nodes.size():
 		var big_arms: int = 0
 		for edge_id: int in graph.node_edges[node_id]:
@@ -271,6 +300,7 @@ func _physics_process(delta: float) -> void:
 		return
 	emergency_cooldown = maxf(0.0, emergency_cooldown - delta)
 	_yield_to_emergency()
+	_tick_scene(delta)
 	for v: TrafficVehicleAI in pool:
 		if not v.active:
 			continue
@@ -720,6 +750,8 @@ func _detect_near_misses(delta: float) -> void:
 func honk_at(v: TrafficVehicleAI) -> void:
 	if _honk == null or v.archetype == TrafficVehicleAI.Archetype.STRAY_COW:
 		return
+	if in_scene(v.global_position, 30.0):
+		return # nobody leans on the horn over a quest scene's dialogue
 	_honk.global_position = v.global_position
 	_honk.pitch_scale = 0.8 if v.archetype in [TrafficVehicleAI.Archetype.MTC_BUS, TrafficVehicleAI.Archetype.LORRY] else rng.randf_range(1.15, 1.45)
 	_honk.play()
@@ -821,6 +853,112 @@ func gap_ahead(me: TrafficVehicleAI) -> float:
 			best = minf(best, along - me.half_length() - 1.4)
 	return best
 
+func _on_quest_cinematic(on: bool) -> void:
+	if on and _player != null:
+		scene_active = true
+		scene_centre = _player.global_position
+		_scene_fade = 0.0
+		_scene_check = 0.0
+	elif scene_active:
+		scene_active = false
+		_scene_fade = SCENE_FADE_S
+
+## The bubble's radius now: full during a scene, shrinking to 0 over SCENE_FADE_S after it.
+func scene_radius() -> float:
+	if scene_active:
+		return SCENE_RADIUS_M
+	return SCENE_RADIUS_M * (_scene_fade / SCENE_FADE_S) if _scene_fade > 0.0 else 0.0
+
+func in_scene(p: Vector3, pad: float = 0.0) -> bool:
+	var r: float = scene_radius()
+	return r > 0.0 and Vector2(p.x - scene_centre.x, p.z - scene_centre.z).length() < r + pad
+
+func _tick_scene(delta: float) -> void:
+	if _scene_fade > 0.0:
+		_scene_fade = maxf(0.0, _scene_fade - delta)
+	if not scene_active:
+		return
+	_scene_check -= delta
+	if _scene_check > 0.0:
+		return
+	_scene_check = SCENE_CHECK_S
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	for v: TrafficVehicleAI in pool:
+		if not v.active or v.knocked or v == _quest_ambulance or _respawn_queue.has(v):
+			continue
+		if not in_scene(v.global_position):
+			continue
+		# Never vanish on screen: only cars the scene camera can't see (and not right at the lens).
+		if ViewCheck.on_screen(get_viewport(), v.global_position + Vector3(0, 1, 0), v.half_length() + 1.0):
+			continue
+		if cam != null and cam.global_position.distance_to(v.global_position) < SCENE_LENS_CLEAR_M:
+			continue
+		_respawn_queue.append(v)
+		scene_cleared += 1
+
+func player_speed_along(fwd: Vector3) -> float:
+	var body: RigidBody3D = _player as RigidBody3D
+	return body.linear_velocity.dot(fwd) if body != null else 0.0
+
+## Where `me` should drive to get past the stopped player auto ahead (lateral offset, + = left of
+## its travel), or NAN: no stopped auto in its path, or no safe room yet (it waits behind).
+func pass_lateral(me: TrafficVehicleAI) -> float:
+	if _player == null or me.archetype == TrafficVehicleAI.Archetype.STRAY_COW or me.turning:
+		return NAN
+	var body: RigidBody3D = _player as RigidBody3D
+	if body != null and body.linear_velocity.length() > PLAYER_STOPPED_MPS:
+		return NAN
+	# Measured in the ROAD's frame at the auto (the car body yaws as it steers, and a degree of
+	# yaw over 30 m reads as half a metre sideways).
+	var on: Dictionary = _player_on_road()
+	if int(on["edge"]) != me.edge:
+		return NAN
+	var ps: float = float(on["s"])
+	var along: float = (ps - me.edge_param()) * float(me.dir)
+	# Keep the line until our tail is well past its nose, or we cut back in across it.
+	if along > PASS_LOOK_M or along < -(me.half_length() + PLAYER_HALF_LENGTH_M + 2.5):
+		return NAN
+	var pd: Array[Vector3] = graph.sample(me.edge, ps, me.dir)
+	var left: Vector3 = Vector3(pd[1].z, 0.0, -pd[1].x)
+	var p_lat: float = (_player.global_position - pd[0]).dot(left)
+	var clearance: float = me.half_width() + PLAYER_HALF_WIDTH_M + PASS_CLEAR_M
+	# Not in our way at all (on the next sub-lane already).
+	if absf(p_lat - me.lateral) >= clearance and absf(p_lat - me.lane_lateral()) >= clearance:
+		return NAN
+	var e: RoadGraph.Edge = graph.edges[me.edge]
+	var half: float = e.width * 0.5
+	var one_way: bool = graph.is_one_way(me.edge)
+	var min_lat: float = (-half + me.half_width() + 0.2) if one_way else -PASS_OVER_CENTRE_M
+	var max_lat: float = half - me.half_width() - 0.15
+	var right: float = p_lat - clearance
+	if right >= min_lat:
+		if right < 0.0 and not one_way and _oncoming_near(me):
+			return NAN # wait for the oncoming lane to clear
+		return right
+	var kerb_side: float = p_lat + clearance
+	if kerb_side <= max_lat:
+		return kerb_side
+	return NAN
+
+var _player_on: Dictionary = {"edge": -1, "s": 0.0}
+var _player_on_frame: int = -1
+
+## The road point under the player's auto, worked out once per physics frame.
+func _player_on_road() -> Dictionary:
+	var f: int = Engine.get_physics_frames()
+	if f != _player_on_frame or Engine.is_editor_hint():
+		_player_on_frame = f
+		_player_on = graph.closest_point(_player.global_position)
+	return _player_on
+
+func _oncoming_near(me: TrafficVehicleAI) -> bool:
+	for o: TrafficVehicleAI in pool:
+		if o == me or not o.active or o.edge != me.edge or o.dir == me.dir:
+			continue
+		if o.global_position.distance_to(_player.global_position) < PASS_ONCOMING_M:
+			return true
+	return false
+
 ## Lead obstacle data for car-following. Reuses the fixed traffic pool; no physics raycast.
 ## The closest obstacle includes the lead speed, so braking responds to closing rate.
 func lead_ahead(me: TrafficVehicleAI) -> Dictionary:
@@ -915,6 +1053,12 @@ func _visible_safe_candidates() -> Array[Dictionary]:
 	if _initial:
 		return graph.spawn_candidates(_player.global_position, heading, SPAWN_MIN_AHEAD_M, SPAWN_MAX_AHEAD_M)
 	var all: Array[Dictionary] = graph.spawn_candidates(_player.global_position, Vector3.ZERO, SPAWN_MIN_AHEAD_M, SPAWN_MAX_AHEAD_M + 40.0)
+	if scene_radius() > 0.0:
+		var kept: Array[Dictionary] = []
+		for c: Dictionary in all:
+			if not in_scene(graph.sample(int(c["edge"]), float(c["s"]), 1)[0], SCENE_SPAWN_PAD_M):
+				kept.append(c)
+		all = kept
 	var ahead_off: Array[Dictionary] = []
 	var behind_off: Array[Dictionary] = []
 	var far_on: Array[Dictionary] = []

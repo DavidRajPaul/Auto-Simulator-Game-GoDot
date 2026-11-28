@@ -30,6 +30,8 @@ func _run() -> void:
 	_test_traffic_on_roads(traffic, auto)
 	await _test_traffic_follows_graph(traffic)
 	_test_following_brake(traffic)
+	_test_pass_parked_auto(traffic, auto)
+	_test_scene_bubble(traffic, auto)
 	_test_cattle(traffic)
 	await _test_drive(auto)
 	await _test_streaming(world, auto)
@@ -182,6 +184,98 @@ func _test_following_brake(traffic: ChennaiTrafficManager) -> void:
 	_check("Follower keeps nonnegative bumper gap", gap_after >= 0.0)
 	lead.deactivate()
 	follower.deactivate()
+
+## Nov 28 owner report: "a traffic jam if I park the auto for the side quest". A car that comes up
+## behind the stopped player auto eases round it instead of queueing behind it for ever.
+func _test_pass_parked_auto(traffic: ChennaiTrafficManager, auto: AutoRickshawController) -> void:
+	var g: RoadGraph = traffic.graph
+	var e: int = -1
+	for i: int in g.edges.size():
+		var ed: RoadGraph.Edge = g.edges[i]
+		if not ed.closed and not g.is_one_way(i) and ed.length > 140.0 and ed.width >= 7.0 and ed.width <= 10.0:
+			e = i
+			break
+	if e < 0:
+		_check("A two-way street to park on", false)
+		return
+	var car: TrafficVehicleAI = null
+	for v: TrafficVehicleAI in traffic.pool:
+		if v.archetype == TrafficVehicleAI.Archetype.HATCHBACK and car == null:
+			car = v
+		elif v.active:
+			v.deactivate()
+	var was_frozen: bool = auto.freeze
+	var old_xf: Transform3D = auto.global_transform
+	# The player's auto parked in the kerb lane, 90 m along, facing the way the car drives.
+	var pd: Array[Vector3] = g.sample(e, 90.0, 1)
+	var lat0: float = g.sub_lane_offset(e, 1, 0)
+	var left: Vector3 = Vector3(pd[1].z, 0.0, -pd[1].x)
+	auto.freeze = true
+	auto.linear_velocity = Vector3.ZERO
+	auto.global_transform = Transform3D(Basis.looking_at(pd[1], Vector3.UP), pd[0] + left * lat0 + Vector3.UP * 0.4)
+	traffic.place_vehicle(car, e, 55.0, 1, 0)
+	car.cruise_speed_mps = 8.0
+	car.current_speed_mps = 6.0
+	var stopped_s: float = 0.0
+	var longest_stop: float = 0.0
+	var passed: bool = false
+	var min_side: float = INF
+	for i: int in 900:
+		traffic._player_on_frame = -1
+		car.tick(1.0 / 60.0)
+		if not car.active or car.edge != e:
+			break
+		var to_car: Vector3 = car.global_position - auto.global_position
+		var along: float = to_car.dot(pd[1])
+		if absf(along) < car.half_length() + 1.4:
+			min_side = minf(min_side, absf(to_car.dot(left)))
+
+		stopped_s = stopped_s + 1.0 / 60.0 if car.current_speed_mps < 0.2 else 0.0
+		longest_stop = maxf(longest_stop, stopped_s)
+		if along > car.half_length() + 3.0:
+			passed = true
+			break
+	_check("Traffic drives round a parked player auto (no jam)", passed, "longest stop %.1f s" % longest_stop)
+	_check("It keeps clear of the auto's side while passing", min_side > car.half_width() + 0.6, "%.2f m" % min_side)
+	_check("Nobody waits long behind a parked auto", longest_stop < 6.0, "%.1f s" % longest_stop)
+	car.deactivate()
+	auto.global_transform = old_xf
+	auto.freeze = was_frozen
+
+## Quest cutscene bubble: no spawns near the scene, unseen cars in it moved away, no honking, and
+## it fades out after the scene.
+func _test_scene_bubble(traffic: ChennaiTrafficManager, auto: AutoRickshawController) -> void:
+	SignalBus.quest_cinematic_changed.emit(true)
+	_check("A cutscene opens the scene bubble round the auto", traffic.scene_active and traffic.in_scene(auto.global_position))
+	var near_spawns: int = 0
+	for c: Dictionary in traffic._visible_safe_candidates():
+		if traffic.in_scene(traffic.graph.sample(int(c["edge"]), float(c["s"]), 1)[0], ChennaiTrafficManager.SCENE_SPAWN_PAD_M):
+			near_spawns += 1
+	_check("No traffic spawns into a cutscene", near_spawns == 0, "%d" % near_spawns)
+	# A car in the bubble behind the camera (the camera can't see it) is moved away.
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	var car: TrafficVehicleAI = null
+	for v: TrafficVehicleAI in traffic.pool:
+		if not v.active and v.archetype == TrafficVehicleAI.Archetype.HATCHBACK:
+			car = v
+			break
+	if cam != null and car != null:
+		var behind: Vector3 = cam.global_position + cam.global_basis.z * 16.0
+		var here: Dictionary = traffic.graph.closest_point(behind)
+		if int(here["edge"]) >= 0:
+			traffic.place_vehicle(car, int(here["edge"]), float(here["s"]), 1 if traffic.graph.lanes_in_dir(int(here["edge"]), 1) > 0 else -1, 0)
+			var before: int = traffic.scene_cleared
+			var in_bubble: bool = traffic.in_scene(car.global_position)
+			var seen: bool = ViewCheck.on_screen(get_viewport(), car.global_position + Vector3(0, 1, 0), car.half_length() + 1.0)
+			traffic._tick_scene(1.0)
+			_check("An unseen car inside the scene is moved away", not in_bubble or seen or traffic.scene_cleared > before,
+					"in %s seen %s" % [in_bubble, seen])
+			traffic._respawn_queue.erase(car)
+			car.deactivate()
+	SignalBus.quest_cinematic_changed.emit(false)
+	_check("After the scene the bubble shrinks, then is gone", traffic.scene_radius() > 0.0)
+	traffic._tick_scene(ChennaiTrafficManager.SCENE_FADE_S + 0.1)
+	_check("Traffic is back to normal once the bubble has faded", traffic.scene_radius() == 0.0 and not traffic.in_scene(auto.global_position))
 
 func _test_cattle(traffic: ChennaiTrafficManager) -> void:
 	var cows_active: int = 0
