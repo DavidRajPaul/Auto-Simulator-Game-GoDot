@@ -66,6 +66,12 @@ var stage_id: String = ""
 var story: QuestStoryData
 var cinematic: bool = false
 var holding: bool = false
+const REFRAME_S: float = 0.25
+const LENS_CLEAR_M: float = 0.45
+var _reframe_left: float = 0.0
+var _lens_shape: SphereShape3D = _make_lens_shape()
+## Cuts made because something drove into the shot (tests read it).
+var reframes: int = 0
 var actors: Dictionary = {} # role -> QuestActor
 var props: Dictionary = {} # id -> KiteProp
 var spoken: Dictionary = {} # role -> true once their street line was said
@@ -610,6 +616,8 @@ func _process(delta: float) -> void:
 	_tick_props(delta)
 	if cinematic and not holding and _beat_i >= 0 and _beat_i < _beats.size():
 		_tick_beat(delta)
+	if cinematic:
+		_tick_reframe(delta)
 	elif not cinematic and quest_id != "":
 		_tick_barks(delta)
 	_tick_lingering()
@@ -1312,6 +1320,8 @@ func auto_hides(eye: Vector3, target: Vector3) -> bool:
 ## The subject, the auto and both sides of the frame in clear view: a trunk or pole right beside
 ## the lens misses the centre ray but fills half the picture.
 func _clear_frame(eye: Vector3, target: Vector3) -> bool:
+	if _lens_inside(eye):
+		return false
 	if _occluded(eye, target) or _occluded(eye, _auto.global_position + Vector3.UP * 0.6):
 		return false
 	if auto_hides(eye, target):
@@ -1322,6 +1332,47 @@ func _clear_frame(eye: Vector3, target: Vector3) -> bool:
 		return true
 	var side: Vector3 = view.normalized().cross(Vector3.UP) * clampf(view.length() * 0.35, 0.8, 2.5)
 	return not _occluded(eye, target + side) and not _occluded(eye, target - side)
+
+static func _make_lens_shape() -> SphereShape3D:
+	var sh: SphereShape3D = SphereShape3D.new()
+	sh.radius = LENS_CLEAR_M
+	return sh
+
+## The lens sits inside something solid (a car, bus or wall): a sphere query round it, the auto excluded.
+func _lens_inside(eye: Vector3) -> bool:
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	if space == null:
+		return false
+	var q: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	q.shape = _lens_shape
+	q.transform = Transform3D(Basis.IDENTITY, eye)
+	if _auto != null:
+		q.exclude = [_auto.get_rid()]
+	return not space.intersect_shape(q, 1).is_empty()
+
+## Nov 28 device report: traffic kept moving through the scene, and a car that stopped between
+## the lens and the people (or under the lens) filled the frame with black, worst in the held
+## frame of a choice. Every REFRAME_S the shot is checked again; a blocked one cuts to a clear eye.
+func _tick_reframe(delta: float) -> void:
+	if cockpit_shot or _camera == null or _auto == null:
+		return
+	_reframe_left -= delta
+	if _reframe_left > 0.0:
+		return
+	_reframe_left = REFRAME_S
+	var target: Vector3 = _resolve_look(_look_spec)
+	var eye: Vector3 = _camera.global_position
+	if not _lens_inside(eye) and not _occluded(eye, target):
+		return
+	var better: Vector3 = _clear_eye(eye, [], target)
+	if better.is_equal_approx(eye):
+		return
+	_cam_from = better
+	_cam_to = better
+	_camera.global_position = better
+	_camera.reset_physics_interpolation()
+	_aim()
+	reframes += 1
 
 ## A small ring where the player tapped: green when it found the thing.
 class TapRing:

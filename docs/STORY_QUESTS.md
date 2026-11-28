@@ -139,6 +139,11 @@ script and the subtitles. No rider: the people are at the places.
    feast (Rs 155); or Revathi opens it, finds a mango chain that isn't hers, and Sundaram tells you to trust
    what you found out (Rs 45).
 
+Places (Nov 28): the hall is on the EAST side of Ponnambalam Vathiyar Street, facing the temple wall
+across the street, and M.R. Flowers is a flower cart on the east kerb of East Tank Square Street just
+south of the temple corner. Both used to stand where the Kapaleeshwarar compound is now;
+`tools/quests/audit_quest_map.py` checks every quest against the map.
+
 Voices: `docs/voice/SQ01_Wedding_Gold_Voice_Script.md` (Sundaram, Kavya, Revathi and Muthu have their own
 Parler voices in `tools/voice/cast.json`). `SHOT_QUEST=sq_001` in `tests/shot_story.tscn` renders it.
 

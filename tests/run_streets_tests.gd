@@ -225,6 +225,13 @@ func _test_street_lights(city: Node) -> void:
 	_check("Street lights across the city: median double-arm, kerb single-arm, EB-pole brackets",
 		total > 5000 and kinds.has(0) and kinds.has(1) and kinds.has(2), "%d lamps, kinds %s" % [total, str(kinds.keys())])
 	_check("Lamps are on from dusk to dawn only", StreetLights.lit(21.0 * 60.0) > 0.99 and StreetLights.lit(12.0 * 60.0) < 0.01 and StreetLights.lit(5.0 * 60.0) > 0.99)
+	# Nov 28 device video: on the phones' Mobile renderer the additive pools turned the whole road
+	# white at night. GL Compatibility keeps the signed-off look; the others are scaled down.
+	var g_compat: Vector2 = StreetLights.additive_gain("gl_compatibility")
+	var g_mobile: Vector2 = StreetLights.additive_gain("mobile")
+	_check("Street light pools are calibrated per renderer", g_compat == Vector2.ONE and g_mobile.x < 0.3 and g_mobile.y < 1.0)
+	var pool_src: String = (load("res://shaders/street_light_pool.gdshader") as Shader).code
+	_check("Light pools fade out with distance (no popping)", pool_src.contains("fade_m") and pool_src.contains("* gain * fade"))
 	var world: WorldChunkStreamer = city.get_node("World") as WorldChunkStreamer
 	var at: Vector3 = Vector3(float(kerb_pole[0]), 0.0, float(kerb_pole[1]))
 	var dir: Vector3 = Vector3(sin(float(kerb_pole[2])), 0.0, cos(float(kerb_pole[2])))

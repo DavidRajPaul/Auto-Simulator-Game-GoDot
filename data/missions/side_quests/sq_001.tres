@@ -10,7 +10,7 @@ objective_key = "SQ01_HALL"
 target = Vector3(1238.6, 0, 1664.1)
 radius_m = 9.0
 place_key = "SQ01_P_HALL"
-place_pos = Vector3(1232.4, 0, 1664.6)
+place_pos = Vector3(1251.8, 0, 1667.3)
 [sub_resource type="Resource" id="hall"]
 script = ExtResource("stage")
 id = "hall"
@@ -23,10 +23,10 @@ script = ExtResource("stage")
 id = "ask_flower"
 kind = "ask"
 objective_key = "SQ01_ASK_FLOWER"
-target = Vector3(1127.8, 0, 1719.4)
+target = Vector3(1118.0, 0, 1772.0)
 radius_m = 9.0
 place_key = "SQ01_P_FLOWER"
-place_pos = Vector3(1134.6, 0, 1723.4)
+place_pos = Vector3(1124.4, 0, 1773.3)
 [sub_resource type="Resource" id="flower"]
 script = ExtResource("stage")
 id = "flower"
@@ -42,7 +42,7 @@ objective_key = "SQ01_BACK"
 target = Vector3(1238.6, 0, 1664.1)
 radius_m = 9.0
 place_key = "SQ01_P_HALL"
-place_pos = Vector3(1232.4, 0, 1664.6)
+place_pos = Vector3(1251.8, 0, 1667.3)
 [sub_resource type="Resource" id="verdict"]
 script = ExtResource("stage")
 id = "verdict"

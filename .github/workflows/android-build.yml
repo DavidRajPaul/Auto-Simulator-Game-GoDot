@@ -73,6 +73,9 @@ jobs:
       - name: Validate side quest placement
         run: python3 tools/quests/validate_quests.py
 
+      - name: Side quests vs the current map (no place inside a landmark, building or compound)
+        run: python3 tools/quests/audit_quest_map.py
+
       - name: Verify compound access corridors
         run: |
           pip install shapely

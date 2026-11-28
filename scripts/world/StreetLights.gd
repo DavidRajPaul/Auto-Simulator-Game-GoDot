@@ -26,6 +26,13 @@ const LENS_M: float = 520.0
 const MAX_POOLS: int = 220
 const MAX_LENSES: int = 900
 const REFILL_M: float = 8.0
+## The pools and halos are added on top of the lit scene. GL Compatibility blends them far more
+## weakly than the Mobile renderer the phones use (Nov 28 device video: at night the whole road
+## turned white and pools popping in and out read as a glitch). The look was signed off on GL
+## Compatibility renders, so the Mobile / Forward+ renderers scale the light down to match
+## (measured: same frame, ground under the lamps within ~10 % of the GL Compatibility render).
+const ADD_GAIN_POOL: float = 0.16
+const ADD_GAIN_LENS: float = 0.5
 
 var _chunks: Dictionary = {} # Vector2i -> PackedFloat32Array
 var _pools: MultiMeshInstance3D
@@ -70,6 +77,16 @@ func _ready() -> void:
 	_lens_mat.shader = load("res://shaders/street_light_lens.gdshader") as Shader
 	_pools = _make_multimesh("LightPools", _pool_mat, MAX_POOLS, Vector3(2.0, 0.0, 2.0))
 	_lenses = _make_multimesh("LampLenses", _lens_mat, MAX_LENSES, Vector3(1.0, 1.0, 0.0))
+	var g: Vector2 = additive_gain()
+	_pool_mat.set_shader_parameter("gain", g.x)
+	_lens_mat.set_shader_parameter("gain", g.y)
+	_pool_mat.set_shader_parameter("fade_m", POOL_M)
+
+## (pool, lens) brightness scale for the renderer in use. Public for tests.
+static func additive_gain(method: String = "") -> Vector2:
+	if method == "":
+		method = RenderingServer.get_current_rendering_method()
+	return Vector2.ONE if method == "gl_compatibility" else Vector2(ADD_GAIN_POOL, ADD_GAIN_LENS)
 
 func _make_multimesh(nm: String, mat: ShaderMaterial, cap: int, quad: Vector3) -> MultiMeshInstance3D:
 	var mm: MultiMesh = MultiMesh.new()
