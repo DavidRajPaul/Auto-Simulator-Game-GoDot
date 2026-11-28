@@ -89,12 +89,14 @@ func _test_signals_falls_medians(city: Node) -> void:
 		junctions_with_posts >= int(tm._signal_nodes.size() * 0.95), "%d / %d" % [junctions_with_posts, tm._signal_nodes.size()])
 	_check("No signal post stands in a carriageway", spots > 300 and in_road == 0, "%d of %d in a lane" % [in_road, spots])
 	_check("Signal lamps face the approaching traffic", facing_ok >= int(spots * 0.95), "%d / %d" % [facing_ok, spots])
-	_check("Signal post = 2 draw calls (body + one glow mesh shared by every post)", tm._signal_posts[0].get_child_count() == 2
-		and (tm._signal_posts[0].get_node("Lamps") as MeshInstance3D).mesh == (tm._signal_posts[1].get_node("Lamps") as MeshInstance3D).mesh
-		and (tm._signal_posts[0].get_node("Lamps") as MeshInstance3D).mesh.get_surface_count() == 1)
+	# Nov 28 perf pass: every post draws through ONE body MultiMesh and ONE glow MultiMesh.
+	_check("Signal glow MultiMesh carries white instance colours (GL renderer reads the part id right)", tm._signal_glows.multimesh.use_colors and tm._signal_glows.multimesh.use_custom_data)
+	_check("All signal posts = 2 draw calls (one body MultiMesh + one glow MultiMesh)", tm._signal_bodies.multimesh.instance_count == ChennaiTrafficManager.SIGNAL_POOL_SIZE
+		and tm._signal_glows.multimesh.use_custom_data and tm._signal_glows.multimesh.mesh.get_surface_count() == 1
+		and tm._signal_posts[0].get_child_count() == 0)
 	var arm_tip: Vector3 = Vector3(ChennaiTrafficManager.SIGNAL_ARM_M, ChennaiTrafficManager.SIGNAL_ARM_Y, 0.0)
 	_check("The cantilever arm reaches over the road at a bus-clear height", ChennaiTrafficManager.SIGNAL_ARM_Y > 5.0
-		and (tm._signal_posts[0].get_node("Body") as MeshInstance3D).mesh.get_aabb().has_point(arm_tip - Vector3(0.05, 0.0, 0.0)))
+		and tm._signal_bodies.multimesh.mesh.get_aabb().has_point(arm_tip - Vector3(0.05, 0.0, 0.0)))
 	# Boards: the auto lives on physics layer 2; the impact sensor must see it, and one real hit flattens the board.
 	var ss: StreetSigns = city.get_node("StreetSigns") as StreetSigns
 	var area: Area3D = ss._pool[0].get_node("ImpactArea") as Area3D
@@ -240,9 +242,9 @@ func _test_signals_work(city: Node) -> void:
 			continue
 		shown += 1
 		var l: int = tm.approach_light(tm._signal_post_node[i], tm._signal_post_edge[i])
-		var lamps: MeshInstance3D = post.get_node("Lamps") as MeshInstance3D
-		var lit: float = float(lamps.get_instance_shader_parameter("lit"))
-		var secs: float = float(lamps.get_instance_shader_parameter("seconds"))
+		var glow: Vector2 = tm.signal_post_glow(i)
+		var lit: float = glow.x
+		var secs: float = glow.y
 		var want_s: float = float(ceili(tm.light_seconds_left(tm._signal_post_node[i], tm._signal_post_edge[i])))
 		shown_ok += 1 if is_equal_approx(lit, float(ChennaiTrafficManager.signal_lit_index(l))) and is_equal_approx(secs, want_s) else 0
 	_check("Each LED pole glows in its own road's light, with its countdown", shown > 0 and shown_ok == shown, "%d / %d" % [shown_ok, shown])

@@ -124,6 +124,7 @@ var _flee_speeds: Dictionary = {} # person id -> people.json flee_speed (the cli
 
 func _ready() -> void:
 	SignalBus.savari_busy_provider = func() -> bool: return state != State.CRUISING and state != State.COOLDOWN
+	_prewarm_characters()
 	rng.seed = rng_seed
 	if archetypes.is_empty():
 		for id: String in ["it_commuter", "tnagar_shopper", "tourist", "monsoon_rider", "college_student"]:
@@ -208,6 +209,9 @@ func _build_parked_stand_autos() -> void:
 			if not TrafficModelFit.attach(parked, path, files[i][1] as Vector3, true, true):
 				parked.queue_free()
 				continue
+			# Stand vehicles cast no shadow (2 surfaces each, drawn again in the shadow pass).
+			for g: Node in parked.find_children("*", "GeometryInstance3D", true, false):
+				(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			# Colour variety: some stand autos are electric (blue / teal), scooters vary.
 			var pk: String = PaintSwap.key_of(path)
 			if PaintSwap.prepare(parked, pk) > 0:
@@ -378,27 +382,80 @@ func _set_character(node: Node3D, archetype_id: String, variant: int) -> bool:
 	if old != null and str(old.get_meta("person_id", "")) == id:
 		old.visible = true
 		return true
-	var path: String = PEOPLE_DIR + id + ".glb"
-	if not ResourceLoader.exists(path):
-		return false
 	if old != null:
-		node.remove_child(old)
-		old.queue_free()
-	var ch: Node3D = (load(path) as PackedScene).instantiate() as Node3D
+		_park_character(node, old)
+	var ch: Node3D = _take_character(id)
+	if ch == null:
+		return false
 	ch.name = "Character"
-	ch.set_meta("person_id", id)
-	ch.rotation.y = PI # characters face +Z; the hail node looks down -Z at the auto
+	ch.visible = true
 	node.add_child(ch)
 	var ap: AnimationPlayer = ch.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if ap != null and ap.has_animation("idle"):
-		ap.get_animation("idle").loop_mode = Animation.LOOP_LINEAR
 		ap.play("idle")
 		ap.seek(rng.randf() * ap.get_animation("idle").length, true)
+	return true
+
+## Hail characters are pooled (Nov 28 perf pass): every new hail used to load() and instantiate a
+## skinned character while driving, a hitch each time. One of every rider model is built while the
+## city loads (_prewarm_characters); a hail takes one from the pool and gives it back after.
+var _character_pool: Dictionary = {} # person id -> Array of detached characters
+
+func _make_character(id: String) -> Node3D:
+	var path: String = PEOPLE_DIR + id + ".glb"
+	if not ResourceLoader.exists(path):
+		return null
+	var ch: Node3D = (load(path) as PackedScene).instantiate() as Node3D
+	ch.set_meta("person_id", id)
+	ch.rotation.y = PI # characters face +Z; the hail node looks down -Z at the auto
+	var ap: AnimationPlayer = ch.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if ap != null and ap.has_animation("idle"):
+		ap.get_animation("idle").loop_mode = Animation.LOOP_LINEAR
 	for sk: Node in ch.find_children("*", "Skeleton3D", true, false):
 		var wave: WaveModifier = WaveModifier.new()
 		wave.name = "Wave"
 		sk.add_child(wave)
-	return true
+	# Hail riders cast no shadow: the pedestrians' 2 nearest shadows already ground the kerb.
+	for g: Node in ch.find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return ch
+
+func _take_character(id: String) -> Node3D:
+	var free: Array = _character_pool.get(id, [])
+	if not free.is_empty():
+		return free.pop_back() as Node3D
+	return _make_character(id)
+
+func _park_character(node: Node3D, ch: Node3D) -> void:
+	node.remove_child(ch)
+	var ap: AnimationPlayer = ch.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if ap != null:
+		ap.stop()
+	var id: String = str(ch.get_meta("person_id", ""))
+	if id == "":
+		ch.queue_free()
+		return
+	if not _character_pool.has(id):
+		_character_pool[id] = []
+	(_character_pool[id] as Array).append(ch)
+
+func _prewarm_characters() -> void:
+	var seen: Dictionary = {}
+	for ids: Array in ARCHETYPE_PEOPLE.values():
+		for id: Variant in ids:
+			if seen.has(id):
+				continue
+			seen[id] = true
+			var ch: Node3D = _make_character(str(id))
+			if ch != null:
+				_character_pool[str(id)] = [ch]
+
+func _exit_tree() -> void:
+	for list: Array in _character_pool.values():
+		for ch: Variant in list:
+			if is_instance_valid(ch) and (ch as Node).get_parent() == null:
+				(ch as Node).free()
+	_character_pool.clear()
 
 func _maintain_hails() -> void:
 	if hails.size() >= MAX_HAILS:
@@ -931,11 +988,13 @@ func _build_pools() -> void:
 		var body: MeshInstance3D = MeshInstance3D.new()
 		body.name = "Body"
 		body.mesh = PersonMesh.standing(PersonMesh.Style.SHIRT_TROUSERS, i, true)
+		body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		n.add_child(body)
 		var arm: MeshInstance3D = MeshInstance3D.new()
 		arm.name = "WaveArm"
 		arm.mesh = PersonMesh.wave_arm(PersonMesh.Style.SHIRT_TROUSERS, i)
 		arm.position = Vector3(0.21, 1.38, 0.0)
+		arm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		n.add_child(arm)
 		var b: MeshInstance3D = MeshInstance3D.new()
 		b.mesh = beam

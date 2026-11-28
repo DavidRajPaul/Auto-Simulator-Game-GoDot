@@ -127,6 +127,7 @@ func _ready() -> void:
 	if stats == null:
 		stats = VehicleStats.new()
 	add_to_group("player_auto")
+	add_child(ParticleSleep.new()) # idle emitters (spray, smoke, fire, sparks, dust) cost no draws
 	SignalBus.camera_mode_changed.connect(func(mode_name: String) -> void:
 		_cockpit_view = mode_name == "Cockpit"
 		_update_driver_visibility())
@@ -367,7 +368,9 @@ func _apply_self_shadows() -> void:
 	var stack: Array[Node] = [self]
 	while not stack.is_empty():
 		var n: Node = stack.pop_back()
-		if n is GeometryInstance3D and n.name not in ["BrakeLamps", "IndicatorLeft", "IndicatorRight"]:
+		# Particles never cast shadows (ParticleSleep): a smoke or spray shadow is noise, and each
+		# emitter would be drawn again in the shadow pass.
+		if n is GeometryInstance3D and not n is CPUParticles3D and n.name not in ["BrakeLamps", "IndicatorLeft", "IndicatorRight"]:
 			(n as GeometryInstance3D).cast_shadow = setting
 		stack.append_array(n.get_children())
 

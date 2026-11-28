@@ -73,6 +73,20 @@ func _run() -> void:
 				cam.look_at(n.global_position + Vector3(0, 2.2, 0))
 				print("SIGN ", (n.get_node("English") as Label3D).text)
 				break
+	if OS.get_environment("SHOT_SIGNAL") == "1":
+		# Park the camera in front of the nearest shown traffic-signal post (MultiMesh glow check).
+		var tms: ChennaiTrafficManager = city.get_node("ChennaiTrafficManager") as ChennaiTrafficManager
+		var me: Vector3 = (city.get_node("AutoRickshaw") as Node3D).global_position
+		var best: Node3D = null
+		for post: Node3D in tms._signal_posts:
+			if post.visible and (best == null or post.global_position.distance_to(me) < best.global_position.distance_to(me)):
+				best = post
+		if best != null:
+			rig.set_process(false)
+			var camq: Camera3D = rig.get_node("Camera") as Camera3D
+			camq.global_position = best.global_position + best.global_basis * Vector3(float(OS.get_environment("SHOT_SX")) if OS.has_environment("SHOT_SX") else 0.0, 4.0, float(OS.get_environment("SHOT_SZ")) if OS.has_environment("SHOT_SZ") else -9.0)
+			camq.look_at(best.global_position + Vector3(0, 3.5, 0))
+			print("SIGNAL at ", best.global_position)
 	if OS.has_environment("SHOT_SVC"):
 		# Put the service-vehicle slot, showing variant SHOT_SVC, on the road just ahead.
 		var tm: ChennaiTrafficManager = city.get_node("ChennaiTrafficManager") as ChennaiTrafficManager
