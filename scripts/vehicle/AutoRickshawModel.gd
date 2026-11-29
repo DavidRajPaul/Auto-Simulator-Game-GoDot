@@ -35,7 +35,7 @@ const DRIVER_SEAT: Vector3 = Vector3(0.0, GROUND_Y + 0.66, -0.36)
 ## must hold the accelerator"). This bar is drawn with the real body, through the grip centres the
 ## seated hero's hands close round (tools/assets/bake_seated_hero.py GRIPS_AUTO, minus the palm's
 ## thickness). Right grip = throttle. One small vertex-coloured mesh, one draw call.
-const GRIP_CENTRE: Vector3 = Vector3(0.25, 0.378, -0.578)
+const GRIP_CENTRE: Vector3 = Vector3(0.235, 0.266, -0.565)
 const GRIP_HALF_LEN: float = 0.07
 
 @export var paint: Color = Color(0.98, 0.76, 0.02) # Chennai auto yellow

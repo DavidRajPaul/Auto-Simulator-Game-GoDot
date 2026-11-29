@@ -65,9 +65,13 @@ POSE = [
 # palm-down, and the fingers and thumb curl round the grip. Grip centres are in the AUTO's frame
 # (driver faces -Z, his right hand on +X: the throttle). AutoRickshawModel.HANDLEBAR draws the bar
 # through these same points; keep the two in step (run_phase9_tests checks the hands sit on it).
-GRIPS_AUTO = {"R": np.array([0.25, 0.40, -0.57]), "L": np.array([-0.25, 0.40, -0.57])}
+# Second pass (owner, same day, with photos of Chennai drivers: "like riding a Thunderbird bike"):
+# an auto's bar is LOW, just over the dash. Upper arms hang by the body, elbows near the waist, and
+# the forearm runs almost level from elbow to wrist, wrist straight, fist round the grip.
+GRIPS_AUTO = {"R": np.array([0.25, 0.27, -0.55]), "L": np.array([-0.25, 0.27, -0.55])}
 DRIVER_HIP_AUTO = np.array([0.0, -0.745 + 0.80, -0.20])
-WRIST_BEHIND_GRIP = np.array([0.0, 0.035, 0.075])  # auto frame: wrist above and behind the bar
+WRIST_BEHIND_GRIP = np.array([0.0, 0.01, 0.08])  # auto frame: wrist just behind the bar, straight
+ELBOW_POLE = (0.3, -0.3, -1.0)  # file frame (x outward per side): elbows back and a little out/down
 CURL_DEG = {1: 55.0, 2: 75.0, 3: 55.0}
 
 
@@ -111,7 +115,7 @@ def grip_pose(g: Gltf, world: list[np.ndarray], scale: float) -> None:
         u = sw / np.linalg.norm(sw)
         along = (a * a - b * b + d * d) / (2 * d)
         h = np.sqrt(max(a * a - along * along, 0.0))
-        pole = np.array([out_x * 0.6, -1.0, 0.0])
+        pole = np.array([out_x * ELBOW_POLE[0], ELBOW_POLE[1], ELBOW_POLE[2]])
         pole = pole - u * np.dot(pole, u)
         pole /= np.linalg.norm(pole)
         elbow = s_pos + u * along + pole * h
@@ -126,8 +130,8 @@ def grip_pose(g: Gltf, world: list[np.ndarray], scale: float) -> None:
         w_p = want - axis * np.dot(want, axis)
         ang = np.degrees(np.arctan2(np.dot(np.cross(k_p, w_p), axis), np.dot(k_p, w_p)))
         _rotate(g, world, fore, _axis_angle(axis, ang))
-        # Hand points forward and a little down, along the arm towards the grip.
-        fwd = to_file(GRIPS_AUTO[side] + np.array([0.0, -0.03, -0.10])) - to_file(GRIPS_AUTO[side])
+        # Wrist straight: the hand carries on along the forearm.
+        fwd = pos(f"{side}_Hand") - pos(f"{side}_Forearm")
         _rotate(g, world, hand, arc(pos(f"{side}_Mid1") - pos(f"{side}_Hand"), fwd))
         # Curl the four fingers towards the palm, joint by joint; the thumb wraps under.
         hdir = pos(f"{side}_Mid1") - pos(f"{side}_Hand")
