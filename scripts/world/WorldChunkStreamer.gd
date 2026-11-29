@@ -24,6 +24,9 @@ const BLOCK_CELL_M: float = 0.5
 ## 1 m box centred on its origin (fitted at runtime by TrafficModelFit); placed raw it sank.
 const PARKED_SCOOTER: String = "res://assets/models/traffic/two_wheeler_pack/scooter_parked.glb"
 const CHECK_INTERVAL_S: float = 0.25
+## A chunk streamed in this far from the camera hands its street lamps over fading in
+## (StreetLights.FADE_S); nearer ones (first load, teleport) light at once.
+const CHUNK_FADE_MIN_M: float = 120.0
 const CLASS_LAYER: Dictionary = {"trunk": 6, "motorway": 6, "primary": 5, "secondary": 4, "tertiary": 3,
 	"unclassified": 2, "residential": 1, "living_street": 0}
 ## osm2streets surface kinds → [colour, layer height]. "_up" (flyover decks) sit a hair higher.
@@ -425,7 +428,9 @@ func update_streaming(blocking: bool) -> void:
 			var key: Vector2i = k
 			_pending[k] = WorkerThreadPool.add_task(func() -> void: _build_chunk_threaded(key), false, "chunk %s" % k)
 	if blocking:
+		_attaching_blocking = true
 		_attach_finished()
+		_attaching_blocking = false
 	# Unload with one chunk of hysteresis so driving along a border doesn't thrash.
 	for k: Vector2i in loaded.keys():
 		if absi(k.x - c.x) > load_radius_chunks + 1 or absi(k.y - c.y) > load_radius_chunks + 1:
@@ -476,12 +481,25 @@ func _attach_finished() -> void:
 			_pending.erase(k)
 		_attach(k, item[1] as Node3D)
 
+var _attaching_blocking: bool = false
+
+## True when chunk `k` appears far enough from the camera for its lamps to fade in.
+func _fades_in(k: Vector2i) -> bool:
+	if _attaching_blocking or loaded.is_empty():
+		return false
+	var cam: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+	var at: Vector3 = cam.global_position if cam != null else (_player.global_position if _player != null else Vector3.ZERO)
+	var lo: Vector2 = Vector2(k) * chunk_size
+	var nearest: Vector2 = Vector2(clampf(at.x, lo.x, lo.x + chunk_size), clampf(at.z, lo.y, lo.y + chunk_size))
+	return nearest.distance_to(Vector2(at.x, at.z)) >= CHUNK_FADE_MIN_M
+
 func _attach(k: Vector2i, node: Node3D) -> void:
 	if node == null:
 		return
 	if loaded.has(k):
 		node.free()
 		return
+	var fade_in: bool = _fades_in(k)
 	# Heights first: parked vehicles, trees and waiting props stand on this chunk's drawn ground.
 	if node.has_meta("surface_heights"):
 		_heights[k] = node.get_meta("surface_heights")
@@ -499,7 +517,7 @@ func _attach(k: Vector2i, node: Node3D) -> void:
 		for i: int in range(0, heads.size(), StreetLights.REC):
 			heads[i + 6] = surface_height(heads[i], heads[i + 2], 0.06) # the ground under the lamp
 		if lights != null:
-			lights.add_chunk(k, heads)
+			lights.add_chunk(k, heads, fade_in)
 	if node.has_meta("building_mask"):
 		_blocked[k] = node.get_meta("building_mask")
 		node.remove_meta("building_mask")
@@ -2776,6 +2794,7 @@ func _build_water() -> bool:
 		walls.name = "Banks_%d_%d" % [key.x, key.y]
 		walls.mesh = MeshKit.finish(tiles[key] as SurfaceTool, walls_mat)
 		walls.visibility_range_end = BANK_VISIBLE_M
+		walls.visibility_range_end_margin = ViewRange.margin(BANK_VISIBLE_M)
 		holder.add_child(walls)
 	if not faces.is_empty():
 		var body: StaticBody3D = StaticBody3D.new()
@@ -3116,12 +3135,14 @@ func _build_napier(node: Node3D, holder: StaticBody3D, decks: Array) -> void:
 	bridge_mesh.name = "NapierBridge"
 	bridge_mesh.mesh = LandmarkKit.napier_bridge(decks)
 	bridge_mesh.visibility_range_end = LANDMARK_VISIBLE_M
+	bridge_mesh.visibility_range_end_margin = ViewRange.margin(LANDMARK_VISIBLE_M)
 	node.add_child(bridge_mesh)
 	var lights: NapierLights = NapierLights.new()
 	lights.name = "NapierLights"
 	lights.mesh = LandmarkKit.napier_lights(decks)
 	lights.material_override = NapierLights.material()
 	lights.visibility_range_end = 900.0
+	lights.visibility_range_end_margin = ViewRange.margin(900.0)
 	node.add_child(lights)
 	for deck: Variant in decks:
 		var f: Dictionary = LandmarkKit.deck_frame(deck as Array)
@@ -3139,6 +3160,7 @@ func _kit_part(node: Node3D, holder: StaticBody3D, mesh: ArrayMesh, base: Vector
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.visibility_range_end = LANDMARK_VISIBLE_M
+	mi.visibility_range_end_margin = ViewRange.margin(LANDMARK_VISIBLE_M)
 	node.add_child(mi)
 	_base_collider(node, holder, base)
 
@@ -3201,6 +3223,7 @@ func _build_city_props(holder: StaticBody3D) -> void:
 		var view_m: float = float(SHOP_VISIBLE_M.get(model, LANDMARK_VISIBLE_M))
 		for mi: Node in inst.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).visibility_range_end = view_m
+			(mi as MeshInstance3D).visibility_range_end_margin = ViewRange.margin(view_m)
 		if SHOP_VISIBLE_M.has(model):
 			_set_cast_shadow(inst, false)
 			_block_footprint(p)
@@ -3247,6 +3270,7 @@ func _add_tea_stall_fallback(holder: StaticBody3D, p: Dictionary, index: int) ->
 	var kiosk: MeshInstance3D = MeshInstance3D.new()
 	kiosk.mesh = MeshKit.finish(surf, PersonMesh.material())
 	kiosk.visibility_range_end = 115.0
+	kiosk.visibility_range_end_margin = ViewRange.margin(115.0)
 	kiosk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	place.add_child(kiosk)
 
@@ -3268,6 +3292,7 @@ func _add_tea_crowd(holder: StaticBody3D, p: Dictionary, index: int) -> void:
 		guest.position = Vector3(-2.6 + float(i) * 1.35, 0.08, -2.7)
 		guest.rotation.y = PI + 0.25 * float(i)
 		guest.visibility_range_end = 88.0
+		guest.visibility_range_end_margin = ViewRange.margin(88.0)
 		guest.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		hub.add_child(guest)
 	if not ResourceLoader.exists(PARKED_SCOOTER):
@@ -3285,6 +3310,7 @@ func _add_tea_crowd(holder: StaticBody3D, p: Dictionary, index: int) -> void:
 		_set_cast_shadow(bike, false)
 		for m: Node in bike.find_children("*", "MeshInstance3D", true, false):
 			(m as MeshInstance3D).visibility_range_end = 88.0
+			(m as MeshInstance3D).visibility_range_end_margin = ViewRange.margin(88.0)
 
 ## Owner and cooking props already live in the biryani stall model (shops/biryani_stall_<v>.glb).
 ## Two shared-mesh visitors and a pair of parked scooters add pavement activity
@@ -3304,6 +3330,7 @@ func _add_biryani_customers(holder: StaticBody3D, p: Dictionary, index: int) -> 
 		person.position = Vector3(-1.2 + float(i) * 2.4, 0.08, -2.75)
 		person.rotation.y = PI
 		person.visibility_range_end = 85.0
+		person.visibility_range_end_margin = ViewRange.margin(85.0)
 		person.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		spot.add_child(person)
 	# Keep parking outside the stall and customer aisle.
@@ -3322,6 +3349,7 @@ func _add_biryani_customers(holder: StaticBody3D, p: Dictionary, index: int) -> 
 		_set_cast_shadow(bike, false)
 		for mesh: Node in bike.find_children("*", "MeshInstance3D", true, false):
 			(mesh as MeshInstance3D).visibility_range_end = 85.0
+			(mesh as MeshInstance3D).visibility_range_end_margin = ViewRange.margin(85.0)
 
 func _add_parked_rider(vehicle: Node3D, index: int, prop: Dictionary) -> void:
 	var rider: Node3D = PersonMesh.rider_node(index)

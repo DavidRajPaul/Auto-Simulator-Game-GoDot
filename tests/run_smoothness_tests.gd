@@ -31,6 +31,8 @@ func _run() -> void:
 	_test_frame_guard_wiring()
 	_test_frame_guard_summary_and_log()
 	_test_hot_paths()
+	_test_graphics_choice()
+	_test_render_load_trims()
 	await _test_quest_assets()
 	print("\n=== %d passed, %d failed ===" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
@@ -245,3 +247,28 @@ func _check(label: String, ok: bool, detail: String = "") -> void:
 	else:
 		_failed += 1
 		print("  FAIL  %s  %s" % [label, detail])
+
+## Nov 28: a tablet with lots of RAM started on High and drew its full screen with 2x MSAA (~20 FPS).
+func _test_graphics_choice() -> void:
+	var GS: Script = load("res://autoloads/GameState.gd")
+	_check("Budget GPUs (Mali-G52/G57, PowerVR, Adreno 5xx) start on Low",
+		GS.gpu_tier("Mali-G52 MC2") == 0 and GS.gpu_tier("Mali-G57 MC2") == 0 and GS.gpu_tier("PowerVR Rogue GE8320") == 0 and GS.gpu_tier("Adreno (TM) 506") == 0)
+	_check("Mid-range GPUs (Adreno 610-650, Mali-G68/G77/G78) are capped at Medium",
+		GS.gpu_tier("Adreno (TM) 618") == 1 and GS.gpu_tier("Adreno (TM) 650") == 1 and GS.gpu_tier("Mali-G68 MC4") == 1 and GS.gpu_tier("Mali-G78 MP14") == 1)
+	_check("Flagship GPUs may use High", GS.gpu_tier("Adreno (TM) 740") == 2 and GS.gpu_tier("Mali-G710 MC10") == 2 and GS.gpu_tier("Immortalis-G715") == 2)
+	_check("Unknown GPU → Medium", GS.gpu_tier("llvmpipe") == 1)
+	var phone: Vector2 = Vector2(2400, 1080)
+	var tablet: Vector2 = Vector2(2560, 1600)
+	for g: int in 3:
+		var mp: float = GS.render_scale_for(g, tablet, 1.0) ** 2 * tablet.x * tablet.y / 1000000.0
+		_check("Preset %d on a 2560×1600 tablet renders ≤ its pixel budget (%.1f MP)" % [g, GS.PIXEL_BUDGET_MP[g]], mp <= GS.PIXEL_BUDGET_MP[g] + 0.01, "%.2f MP" % mp)
+	_check("Small screens keep the preset's own scale", is_equal_approx(GS.render_scale_for(0, Vector2(1280, 720), 1.0), 0.7) and is_equal_approx(GS.render_scale_for(2, Vector2(1280, 720), 1.0), 1.0))
+	_check("The frame pacer still lowers it further", GS.render_scale_for(1, phone, 0.8) < GS.render_scale_for(1, phone, 1.0))
+
+## Things that cost draws or hitches on phones and must stay trimmed.
+func _test_render_load_trims() -> void:
+	_check("Particles sleep while idle (ParticleSleep helper exists)", load("res://scripts/perf/ParticleSleep.gd") != null)
+	var src: String = FileAccess.get_file_as_string("res://scripts/world/Atmosphere.gd")
+	_check("Low preset keeps sun shadows off (Atmosphere respects it)", src.contains("int(GameState.settings.get(\"graphics\", 1)) > 0"))
+	var sav: String = FileAccess.get_file_as_string("res://scripts/passengers/SavariManager.gd")
+	_check("Hail characters are pooled and prewarmed (no mid-drive load hitch)", sav.contains("_prewarm_characters()"))

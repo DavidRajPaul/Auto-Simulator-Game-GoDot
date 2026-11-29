@@ -8,6 +8,7 @@ extends Node
 const MAX_DRAW_CALLS: int = 150
 const MAX_ACTIVE_TRAFFIC: int = 18
 const SAMPLE_FRAMES: int = 720
+var sample_frames: int = int(OS.get_environment("PROBE_FRAMES")) if OS.has_environment("PROBE_FRAMES") else SAMPLE_FRAMES
 
 func _ready() -> void:
 	_run.call_deferred()
@@ -25,7 +26,28 @@ func _run() -> void:
 	var traffic: ChennaiTrafficManager = main.get_node("ChennaiTrafficManager") as ChennaiTrafficManager
 	for i: int in 60:
 		await get_tree().process_frame
+	# PROBE_AT="x,z[,heading_deg]": probe somewhere else in the city (busy spots, landmarks).
+	if OS.has_environment("PROBE_AT"):
+		var a: PackedStringArray = OS.get_environment("PROBE_AT").split(",")
+		var at: Vector3 = Vector3(float(a[0]), 0.6, float(a[1]))
+		var heading: float = deg_to_rad(float(a[2])) if a.size() > 2 else 0.0
+		var road: Dictionary = SignalBus.current_road_graph.closest_point(at) if SignalBus.current_road_graph != null else {}
+		if not road.is_empty() and int(road["edge"]) >= 0:
+			var pd: Array[Vector3] = SignalBus.current_road_graph.sample(int(road["edge"]), float(road["s"]), 1)
+			at = pd[0] + Vector3.UP * 0.6
+			if a.size() <= 2:
+				heading = atan2(-pd[1].x, -pd[1].z)
+		SignalBus.teleport_requested.emit(Transform3D(Basis(Vector3.UP, heading), at))
+		for i: int in 120:
+			await get_tree().process_frame
 
+	# PROBE_HIDE=Name,Name: hide nodes by name (and their children) to see what the draws are.
+	if OS.has_environment("PROBE_HIDE"):
+		for nm: String in OS.get_environment("PROBE_HIDE").split(","):
+			for n: Node in main.find_children(nm, "", true, false):
+				if n is Node3D:
+					(n as Node3D).visible = false
+					n.set_process(false)
 	var draws: Array[int] = []
 	var prims_max: int = 0
 	var objects_max: int = 0
@@ -33,7 +55,7 @@ func _run() -> void:
 	var traffic_max: int = 0
 	var children_start: int = traffic.get_child_count()
 	Input.action_press("accelerate", 0.8)
-	for i: int in SAMPLE_FRAMES:
+	for i: int in sample_frames:
 		# Weave a little so the camera sees both sides of the road.
 		var s: float = sin(float(i) / 50.0) * 0.12
 		Input.action_press("steer_left" if s > 0.0 else "steer_right", absf(s))

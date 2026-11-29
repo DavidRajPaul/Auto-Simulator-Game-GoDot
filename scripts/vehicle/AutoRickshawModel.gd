@@ -31,6 +31,12 @@ const REAL_SIZE: Vector3 = Vector3(1.3, 1.75, 2.6)
 const DRIVER_MODEL: String = "res://assets/models/hero/namma_auto_hero_seated.glb"
 const DRIVER_HIP: Vector3 = Vector3(0.0, GROUND_Y + 0.80, -0.20)
 const DRIVER_SEAT: Vector3 = Vector3(0.0, GROUND_Y + 0.66, -0.36)
+## The downloaded body's own handlebar (low, just over the dash, a little left of centre): its grip
+## axes. The seated hero's fists close round these (tools/assets/bake_seated_hero.py GRIPS_AUTO).
+## Right grip (+X) = throttle. Nov 29: an extra bar drawn here made two handlebars; never add one.
+const GRIP_R: Vector3 = Vector3(0.22, 0.293, -0.65)
+const GRIP_L: Vector3 = Vector3(-0.28, 0.293, -0.65)
+const GRIP_HALF_LEN: float = 0.05
 
 @export var paint: Color = Color(0.98, 0.76, 0.02) # Chennai auto yellow
 ## Off for a showroom auto (menu preview of another auto): GameState's damage is the active auto's.

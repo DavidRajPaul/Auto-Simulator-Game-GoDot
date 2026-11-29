@@ -305,6 +305,7 @@ func setup(owner_manager: ChennaiTrafficManager, kind: Archetype, material: Mate
 		_route_board.double_sided = false
 		_route_board.rotation.y = PI # traffic faces -Z
 		_route_board.visibility_range_end = 60.0
+		_route_board.visibility_range_end_margin = ViewRange.margin(60.0)
 		add_child(_route_board)
 	if kind == Archetype.SERVICE:
 		_setup_emergency()

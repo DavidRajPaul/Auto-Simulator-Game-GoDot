@@ -235,6 +235,7 @@ func _place(n: Node3D, i: int) -> void:
 	var plate: MeshInstance3D = n.get_node("Plate") as MeshInstance3D
 	plate.scale = Vector3(width, h, DEPTH_M)
 	plate.visibility_range_end = range_m
+	plate.visibility_range_end_margin = ViewRange.margin(range_m)
 	(plate.material_override as StandardMaterial3D).albedo_color = style[0]
 	var en: Label3D = n.get_node("English") as Label3D
 	var ta: Label3D = n.get_node("Tamil") as Label3D
@@ -252,6 +253,7 @@ static func _fit(l: Label3D, text: String, max_w: float, max_h: float, col: Colo
 	l.text = text
 	l.modulate = col
 	l.visibility_range_end = range_m * 0.85
+	l.visibility_range_end_margin = ViewRange.margin(range_m * 0.85)
 	var font: Font = l.font if l.font != null else ThemeDB.fallback_font
 	var px: Vector2 = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size)
 	var by_w: float = max_w / maxf(px.x, 1.0)

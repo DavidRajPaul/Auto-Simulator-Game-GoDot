@@ -150,14 +150,24 @@ func _test_save_load() -> void:
 	GameState.buy_horn(1)
 	GameState.day = 4
 	GameState.set_setting("language", "ta")
+	# Nov 29: a fresh install's menu autosave made New game ask to replace a career that never was.
+	_check("A save written before any career is not a career (no replace prompt)", GameState.save_game() and not GameState.has_save())
+	GameState.reset_profile()
+	_check("A save without the career flag is not a career after reload", GameState.load_game() and not GameState.has_save())
+	GameState.career_started = true
+	GameState.add_inr(1234)
+	GameState.buy_horn(1)
+	GameState.day = 4
+	GameState.set_setting("language", "ta")
 	_check("Save writes an encrypted file", GameState.save_game() and FileAccess.file_exists(TEST_SAVE))
+	_check("A started career is a career", GameState.has_save())
 	var raw: FileAccess = FileAccess.open(TEST_SAVE, FileAccess.READ)
 	var bytes: PackedByteArray = raw.get_buffer(raw.get_length())
 	raw.close()
 	_check("Save is not readable plain text", not bytes.get_string_from_ascii().contains("wallet"))
 	var wallet: int = GameState.wallet_inr
 	GameState.reset_profile()
-	_check("Load restores wallet, horn, day, settings", GameState.load_game() and GameState.wallet_inr == wallet and GameState.horns_owned == 1 and GameState.day == 4 and str(GameState.settings["language"]) == "ta")
+	_check("Load restores wallet, horn, day, settings, career", GameState.load_game() and GameState.has_save() and GameState.wallet_inr == wallet and GameState.horns_owned == 1 and GameState.day == 4 and str(GameState.settings["language"]) == "ta")
 	var w: FileAccess = FileAccess.open(TEST_SAVE, FileAccess.WRITE)
 	bytes[bytes.size() / 2] = bytes[bytes.size() / 2] ^ 0xFF
 	w.store_buffer(bytes)

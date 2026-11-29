@@ -142,6 +142,10 @@ var tutorial_min_condition: float = 0.0
 ## Saving is disabled for test runs so suites never read or clobber a real profile.
 var persistence_enabled: bool = true
 var save_path: String = SAVE_PATH
+## True once the player has started a career (New game). The menu autosave and the app-focus
+## save also write the file on a fresh install (Nov 29: a new install asked "Your current career
+## will be replaced" on its first New game), so the file alone does not mean there is a career.
+var career_started: bool = false
 var _autosave_timer: float = 0.0
 var _clock_emit_timer: float = 0.0
 
@@ -181,6 +185,7 @@ func _ready() -> void:
 	_install_tamil_font()
 	_auto_graphics_once()
 	_apply_settings.call_deferred()
+	get_tree().root.size_changed.connect(apply_render_scale)
 
 func _process(delta: float) -> void:
 	if get_tree().paused:
@@ -953,12 +958,37 @@ func set_setting(key: String, value: Variant) -> void:
 ## Tamil glyphs: add Noto Sans Tamil (OFL) as a fallback to the default UI font.
 ## First launch on a phone: pick the graphics preset from device RAM (3–4 GB budget phones
 ## like Helio G85 / SD 680 start on Low: no shadows, 70 % 3D resolution). Player can change it.
+## Nov 28 device report (a tablet at ~20 FPS on High): RAM says nothing about the GPU, so the GPU
+## family caps the preset too (`gpu_tier`). Phones set up by the RAM-only rule get the new rule
+## once ("graphics_auto_v2"), unless the player had changed the preset themselves.
 func _auto_graphics_once() -> void:
-	if settings.has("graphics_auto") or OS.get_name() != "Android":
+	if OS.get_name() != "Android":
 		return
 	var ram_gb: float = float(OS.get_memory_info().get("physical", 0)) / 1073741824.0
-	settings["graphics"] = 0 if ram_gb > 0.0 and ram_gb < 4.5 else (1 if ram_gb < 7.0 else 2)
+	var by_ram: int = 0 if ram_gb > 0.0 and ram_gb < 4.5 else (1 if ram_gb < 7.0 else 2)
+	if settings.has("graphics_auto_v2"):
+		return
+	var untouched: bool = not settings.has("graphics_auto") or int(settings.get("graphics", 1)) == by_ram
+	if untouched:
+		settings["graphics"] = mini(by_ram, gpu_tier(RenderingServer.get_video_adapter_name()))
 	settings["graphics_auto"] = true
+	settings["graphics_auto_v2"] = true
+
+## Highest preset a GPU family is trusted with: 0 Low, 1 Medium, 2 High. Entry and mid-range
+## mobile GPUs (Mali-G3x/G5x/G6x/T, PowerVR, Adreno 5xx and 60x-61x) never start on High; only
+## recent flagship families do. Unknown names get Medium.
+static func gpu_tier(adapter: String) -> int:
+	var a: String = adapter.to_lower()
+	if a.contains("powervr") or a.contains("mali-t") or a.contains("mali-g31") or a.contains("mali-g51") or a.contains("mali-g52") or a.contains("mali-g57"):
+		return 0
+	var adreno: RegEx = RegEx.create_from_string("adreno[^0-9]*([0-9]{3})")
+	var m: RegExMatch = adreno.search(a)
+	if m != null:
+		var n: int = int(m.get_string(1))
+		return 0 if n < 610 else (1 if n < 660 else 2)
+	if a.contains("immortalis") or a.contains("xclipse") or a.contains("mali-g710") or a.contains("mali-g715") or a.contains("mali-g720") or a.contains("mali-g925"):
+		return 2
+	return 1
 
 func _install_tamil_font() -> void:
 	var tamil: Font = load("res://assets/fonts/NotoSansTamil-Regular.ttf") as Font
@@ -982,10 +1012,22 @@ const MSAA_3D: Array[int] = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Vie
 ## FrameGuard's dynamic-resolution factor (1.0 = the preset's own scale). Only FrameGuard sets it.
 var dynamic_res_factor: float = 1.0
 
-## 3D render scale = graphics preset × dynamic factor. The HUD is 2D and stays sharp.
+## Most 3D pixels a preset renders (Nov 28: a tablet on High drew its full ~2.4 MP with 2x MSAA).
+## The preset's scale is lowered further on big screens so the 3D work stays phone-sized.
+const PIXEL_BUDGET_MP: Array[float] = [1.0, 1.6, 2.3]
+
+## 3D render scale = graphics preset × dynamic factor, capped by the preset's pixel budget. The
+## HUD is 2D and stays sharp at the screen's own resolution.
 func apply_render_scale() -> void:
 	var gfx: int = clampi(int(settings.get("graphics", 1)), 0, 2)
-	get_tree().root.scaling_3d_scale = GRAPHICS_SCALE[gfx] * clampf(dynamic_res_factor, 0.5, 1.0)
+	get_tree().root.scaling_3d_scale = render_scale_for(gfx, Vector2(get_tree().root.size), dynamic_res_factor)
+
+static func render_scale_for(gfx: int, screen: Vector2, factor: float) -> float:
+	var scale: float = GRAPHICS_SCALE[gfx] * clampf(factor, 0.5, 1.0)
+	var mp: float = screen.x * screen.y / 1000000.0
+	if mp > 0.0:
+		scale = minf(scale, sqrt(PIXEL_BUDGET_MP[gfx] / mp) * clampf(factor, 0.5, 1.0))
+	return clampf(scale, 0.4, 1.0)
 
 func _apply_settings() -> void:
 	TranslationServer.set_locale(str(settings.get("language", "en")))
@@ -1015,10 +1057,12 @@ func to_dict() -> Dictionary:
 		"trial": {"vehicle": trial_vehicle, "return": trial_return, "day": trial_day, "paint": trial_paint, "paint_day": trial_paint_day},
 		"fuel": fuel_level, "condition": condition, "parked": parked_autos.duplicate(true), "damage": component_damage.duplicate(true), "marks": damage_marks.duplicate(true), "day": day, "minute": shift_minute, "day_stats": day_stats,
 		"settings": settings, "rain": [rain_window.x, rain_window.y], "progress": progress.to_dict(),
-		"rewards": rewards.to_dict(), "no_ads": no_ads,
+		"rewards": rewards.to_dict(), "no_ads": no_ads, "career": career_started,
 	}
 
 func from_dict(d: Dictionary) -> void:
+	# Saves from before the flag existed came from a real career.
+	career_started = bool(d.get("career", not d.is_empty()))
 	mission_active = false
 	mission_run = {}
 	mission_completed = {}
@@ -1155,7 +1199,7 @@ func load_game() -> bool:
 
 ## Back to a brand-new driver (tests and a future "reset progress" button).
 func has_save() -> bool:
-	return persistence_enabled and FileAccess.file_exists(save_path)
+	return persistence_enabled and career_started and FileAccess.file_exists(save_path)
 
 ## Main menu "New game": fresh career, but keep the player's settings (language, controls…).
 func new_career() -> void:
@@ -1171,6 +1215,7 @@ func new_career() -> void:
 	roll_weather()
 	_update_weather()
 	_apply_settings()
+	career_started = true
 	save_game()
 
 func reset_profile() -> void:

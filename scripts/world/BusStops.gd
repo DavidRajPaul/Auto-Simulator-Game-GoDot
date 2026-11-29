@@ -95,6 +95,7 @@ func _ready() -> void:
 		l.autowrap_mode = TextServer.AUTOWRAP_OFF
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.visibility_range_end = LABEL_M
+		l.visibility_range_end_margin = ViewRange.margin(LABEL_M)
 		l.visible = false
 		add_child(l)
 		_labels.append(l)
@@ -224,6 +225,7 @@ func _build_waiting() -> void:
 			n.visible = false
 			for mi: Node in n.find_children("*", "MeshInstance3D", true, false):
 				(mi as GeometryInstance3D).visibility_range_end = WAIT_VISIBLE_M
+				(mi as GeometryInstance3D).visibility_range_end_margin = ViewRange.margin(WAIT_VISIBLE_M)
 				(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			PaintSwap.prepare(n, str(p[0]))
 			add_child(n)

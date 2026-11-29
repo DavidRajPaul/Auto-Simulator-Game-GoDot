@@ -33,6 +33,7 @@ var _player_fwd: Vector3 = Vector3.FORWARD
 var _player_speed: float = 0.0
 
 func _ready() -> void:
+	add_child(ParticleSleep.new()) # tyre mist / pothole bursts are hidden while idle
 	name = "RainSplashes"
 	_mat = ShaderMaterial.new()
 	_mat.shader = preload("res://shaders/rain_splash.gdshader")

@@ -250,6 +250,23 @@ func _test_street_lights(city: Node) -> void:
 	var pools: MultiMeshInstance3D = lights.get_node("LightPools") as MultiMeshInstance3D
 	var lenses: MultiMeshInstance3D = lights.get_node("LampLenses") as MultiMeshInstance3D
 	_check("At night every nearby lamp throws a pool of light and shows its lens", pools.visible and lenses.visible and lights.pool_count() > 0 and lights.lens_count() >= lights.pool_count())
+	# Nov 29 device video: a streamed chunk's lamps appeared / vanished in one frame on the skyline.
+	var fk: Vector2i = Vector2i(9999, 9999)
+	var far_recs: PackedFloat32Array = PackedFloat32Array([at.x + 300.0, 9.0, at.z, 1.0, 0.0, 0.0, 0.0])
+	lights._fade_enabled = true
+	lights.add_chunk(fk, far_recs)
+	var f0: float = lights.chunk_fade(fk)
+	_check("A chunk streamed in far away fades its lamps in (not one frame)", f0 < 0.2 and lights.fading(), "fade %.2f" % f0)
+	lights.remove_chunk(fk)
+	_check("An unloading chunk's lamps fade out instead of vanishing", lights.fading() and lights._dying.has(fk))
+	lights.skip_fades()
+	_check("A teleport / near load shows lamps at once", not lights.fading())
+	var margins_ok: bool = true
+	for n: Node in world.find_children("*", "GeometryInstance3D", true, false):
+		var gi: GeometryInstance3D = n as GeometryInstance3D
+		if gi.visibility_range_end > 0.0 and gi.visibility_range_end_margin < 4.0:
+			margins_ok = false
+	_check("Every visibility range has a hysteresis margin (no pop flicker at the limit)", margins_ok)
 	GameState.shift_minute = 12.0 * 60.0
 	await get_tree().process_frame
 	_check("By day the light layers are off (no draw calls)", not pools.visible and not lenses.visible)

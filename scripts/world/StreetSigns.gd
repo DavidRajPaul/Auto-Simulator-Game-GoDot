@@ -47,6 +47,7 @@ func _ready() -> void:
 		var mi: MeshInstance3D = MeshInstance3D.new()
 		mi.mesh = mesh
 		mi.visibility_range_end = VISIBLE_M
+		mi.visibility_range_end_margin = ViewRange.margin(VISIBLE_M)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		n.add_child(mi)
 		n.add_child(_label("Tamil", PLATE_HEIGHT_M + 0.14, 54))
@@ -118,6 +119,7 @@ func _label(label_name: String, y: float, font_size: int) -> Label3D:
 	l.width = 480.0
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	l.visibility_range_end = VISIBLE_M * 0.8
+	l.visibility_range_end_margin = ViewRange.margin(VISIBLE_M * 0.8)
 	l.shaded = false
 	return l
 
