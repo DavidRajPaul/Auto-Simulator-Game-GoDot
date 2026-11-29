@@ -210,8 +210,10 @@ cast = {
     # office coat and a violet saree.
     "green_churidar": decoy("girl_churidar.glb", V3((1135.8, 0, 1665.5))),
     "pavadai_girl": decoy("girl_pavadai.glb", V3((1130.4, 0, 1693.0)), 0.9),
-    "office_coat": decoy("woman_coat.glb", V3((1135.0, 0, 1706.1))),
-    "violet_saree": decoy("woman_saree_violet.glb", V3((1139.6, 0, 1682.6))),
+    # Nov 28: both stood inside the Kapaleeshwarar temple compound (one inside the west gopuram);
+    # they wait on the tank-side footpath now, like the others (tools/quests/audit_quest_map.py).
+    "office_coat": decoy("woman_coat.glb", V3((1127.4, 0, 1709.0))),
+    "violet_saree": decoy("woman_saree_violet.glb", V3((1134.6, 0, 1672.0))),
 }
 
 barks = {

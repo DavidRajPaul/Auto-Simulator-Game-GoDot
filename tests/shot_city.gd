@@ -24,6 +24,13 @@ func _run() -> void:
 	for i: int in 30:
 		await get_tree().physics_frame
 	var rig: CameraRig = city.get_node("CameraRig") as CameraRig
+	# SHOT_HIDE=Name,Name: hide every node with one of these names (finding what draws something).
+	if OS.has_environment("SHOT_HIDE"):
+		for nm: String in OS.get_environment("SHOT_HIDE").split(","):
+			for n: Node in city.find_children(nm, "", true, false):
+				if n is Node3D:
+					(n as Node3D).visible = false
+					n.set_process(false)
 	if OS.has_environment("SHOT_LOOK"):
 		# "x,z,cx,cy,cz": park the camera at cam pos looking at (x, 2, z).
 		var v: PackedFloat64Array = PackedFloat64Array(Array(OS.get_environment("SHOT_LOOK").split(",")).map(func(t: String) -> float: return float(t)))

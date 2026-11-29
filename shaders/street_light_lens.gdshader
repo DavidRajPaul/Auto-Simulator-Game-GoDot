@@ -5,6 +5,7 @@ shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
 uniform float on = 0.0;
+uniform float gain = 1.0; // renderer calibration (StreetLights.additive_gain)
 uniform float wet = 0.0;
 uniform float halo_m = 1.7;       // glow radius near the lamp (m)
 uniform float halo_frac = 0.02;   // far away the halo is at least this share of the distance
@@ -40,5 +41,5 @@ void fragment() {
 	float glow = exp(-rc * rc * 0.15) * 0.75 + exp(-r * r * 3.0) * (0.22 + 0.3 * wet);
 	// Distance and humidity soften the lens into the glow.
 	float a = (lens * (1.0 - 0.5 * far) + glow) * custom.a * on;
-	ALBEDO = tint * a * mix(1.0, 0.75, far);
+	ALBEDO = tint * a * mix(1.0, 0.75, far) * gain;
 }

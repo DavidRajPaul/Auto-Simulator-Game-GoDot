@@ -15,7 +15,7 @@ cast = {
 "model": "res://assets/models/people/old_man_veshti.glb",
 "scale": 1.0,
 "paint": Color(0.0, 0.0, 0.0, 0.0),
-"world": Vector3(1234.9, 0, 1662.6),
+"world": Vector3(1244.9, 0, 1665.6),
 "face": Vector3(1238.6, 0, 1664.1),
 "anim": "idle",
 "stages": PackedStringArray("ask_hall", "hall", "back_hall", "verdict", "decision", "ending")
@@ -24,7 +24,7 @@ cast = {
 "model": "res://assets/models/people/woman_saree_kanchi.glb",
 "scale": 1.0,
 "paint": Color(0.0, 0.0, 0.0, 0.0),
-"world": Vector3(1234.7, 0, 1666.6),
+"world": Vector3(1244.2, 0, 1668.5),
 "face": Vector3(1238.6, 0, 1664.1),
 "anim": "idle",
 "stages": PackedStringArray("back_hall", "verdict", "decision", "ending")
@@ -33,7 +33,7 @@ cast = {
 "model": "res://assets/models/people/woman_saree_violet.glb",
 "scale": 1.0,
 "paint": Color(0.0, 0.0, 0.0, 0.0),
-"world": Vector3(1234.6, 0, 1659.4),
+"world": Vector3(1245.9, 0, 1661.7),
 "face": Vector3(1238.6, 0, 1664.1),
 "anim": "idle",
 "stages": PackedStringArray("back_hall", "verdict", "decision", "ending")
@@ -42,8 +42,8 @@ cast = {
 "model": "res://assets/models/people/man_casual.glb",
 "scale": 1.0,
 "paint": Color(0.0, 0.0, 0.0, 0.0),
-"world": Vector3(1133.6, 0, 1722.2),
-"face": Vector3(1127.8, 0, 1719.4),
+"world": Vector3(1123.3, 0, 1771.0),
+"face": Vector3(1118.0, 0, 1772.0),
 "anim": "idle",
 "stages": PackedStringArray("ask_flower", "flower")
 }

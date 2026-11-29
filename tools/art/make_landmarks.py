@@ -776,7 +776,11 @@ def gopuram(m: LM, rng: random.Random, W: float, D: float, base_h: float, tiers:
     for face in ("+z", "-z", "+x", "-x"):
         yaw = {"+z": 0.0, "-z": math.pi, "+x": math.pi / 2, "-x": -math.pi / 2}[face]
         half_len, half_dep = (W / 2, D / 2) if face in ("+z", "-z") else (D / 2, W / 2)
-        m.push((0.0, 0.0, half_dep), yaw=yaw)
+        # The face sits half_dep out along ITS OWN facing direction. push() takes the position in
+        # the parent frame, so turn the offset too: (0, 0, half_dep) for every face (until Nov 28)
+        # stood the side faces' pilasters and niches out in front of the gateway as a free-standing
+        # grey colonnade (owner device photos), and hid the back face inside the base.
+        m.push((math.sin(yaw) * half_dep, 0.0, math.cos(yaw) * half_dep), yaw=yaw)
         n = max(2, int(half_len * 2 / 1.6))
         for k in range(n + 1):
             x = -half_len + 2 * half_len * k / n

@@ -11,6 +11,8 @@ render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabl
 uniform float on = 0.0;        // dusk → night (StreetLights.lit)
 uniform float wet = 0.0;       // raining: puddled asphalt mirrors the lamp towards the camera
 uniform float strength = 0.42; // nadir brightness of a 9 m lamp on asphalt (calibrated in shots)
+uniform float gain = 1.0;      // renderer calibration (StreetLights.additive_gain)
+uniform float fade_m = 170.0;  // pools fade out before StreetLights.POOL_M, so none pops in
 
 varying vec2 ab;      // across, along offset / h
 varying float h;
@@ -52,5 +54,7 @@ void fragment() {
 		light += tint * streak * wet * k * 1.6;
 		light *= 1.0 + 0.25 * wet;
 	}
-	ALBEDO = light * on;
+	// Fade with distance from the camera: a pool entering or leaving the set never pops.
+	float fade = 1.0 - smoothstep(fade_m * 0.6, fade_m * 0.95, distance(CAMERA_POSITION_WORLD.xz, centre.xz));
+	ALBEDO = light * on * gain * fade;
 }

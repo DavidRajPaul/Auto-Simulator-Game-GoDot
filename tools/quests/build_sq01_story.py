@@ -26,16 +26,22 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from story_tres import NONE, PEOPLE, PSA, ROOT, V2, V3, write_mission, write_story  # noqa: E402
 
 START = V3((1145.6, 0, 1621.0))  # North Mada Street (anchors.json)
-# The wedding hall on Ponnambalam Vathiyar Street: the west kerb is open ground in front of it.
+# The wedding hall on Ponnambalam Vathiyar Street, on the EAST side, facing the temple wall
+# across the street. Nov 28 device report: the hall used to stand on the west kerb, which is now
+# inside the Kapaleeshwarar temple compound (the landmark model and its kaavi wall went in on
+# Nov 27), so the hall and its people stood against / inside the temple wall. The hall now fronts
+# the building row east of the street with a forecourt; its people wait on the east footpath.
+# tools/quests/audit_quest_map.py checks this against the map.
 HALL_ROAD = V3((1238.6, 0, 1664.1))
-HALL_PLACE = V3((1232.4, 0, 1664.6))
-ORGANISER = V3((1234.9, 0, 1662.6))
-KAVYA_WAIT = V3((1234.7, 0, 1666.6))
-REVATHI_WAIT = V3((1234.6, 0, 1659.4))
-# M.R. Flowers on East Tank Square Street (east kerb, in front of the shop row).
-FLOWER_ROAD = V3((1127.8, 0, 1719.4))
-FLOWER_PLACE = V3((1134.6, 0, 1723.4))
-MUTHU = V3((1133.6, 0, 1722.2))
+HALL_PLACE = V3((1251.8, 0, 1667.3))
+ORGANISER = V3((1244.9, 0, 1665.6))
+KAVYA_WAIT = V3((1244.2, 0, 1668.5))
+REVATHI_WAIT = V3((1245.9, 0, 1661.7))
+# M.R. Flowers on East Tank Square Street, east kerb SOUTH of the temple corner (the stretch
+# beside the temple is all temple wall now): a flower cart in front of the house row.
+FLOWER_ROAD = V3((1118.0, 0, 1772.0))
+FLOWER_PLACE = V3((1124.4, 0, 1773.3))
+MUTHU = V3((1123.3, 0, 1771.0))
 
 # id, speaker (cast.json), emotion tags, English, Tamil. English says "brother" for "anna".
 LINES = [
