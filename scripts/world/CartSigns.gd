@@ -43,6 +43,7 @@ func _ready() -> void:
 		l.double_sided = false
 		l.visible = false
 		l.visibility_range_end = SHOW_M + 5.0
+		l.visibility_range_end_margin = ViewRange.margin(SHOW_M + 5.0)
 		add_child(l)
 		_pool.append(l)
 		_assigned.append(-1)

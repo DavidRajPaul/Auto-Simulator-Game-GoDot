@@ -161,6 +161,7 @@ static func populate(chunk: Node3D, world_dir: String, key: Vector2i, ground: Ca
 			inst.multimesh = mm
 			inst.material_override = swap if swap != null else mi.material_override
 			inst.visibility_range_end = VISIBILITY_M
+			inst.visibility_range_end_margin = ViewRange.margin(VISIBILITY_M)
 			# Each batch spans its whole chunk, so as a shadow caster every chunk near the camera
 			# drew all 7 batches again (14 draws at T. Nagar on the Mobile renderer, Nov 28).
 			inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

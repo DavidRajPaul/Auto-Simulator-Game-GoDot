@@ -31,6 +31,12 @@ const REAL_SIZE: Vector3 = Vector3(1.3, 1.75, 2.6)
 const DRIVER_MODEL: String = "res://assets/models/hero/namma_auto_hero_seated.glb"
 const DRIVER_HIP: Vector3 = Vector3(0.0, GROUND_Y + 0.80, -0.20)
 const DRIVER_SEAT: Vector3 = Vector3(0.0, GROUND_Y + 0.66, -0.36)
+## The downloaded body has no handlebar, so the driver's hands held air (Nov 29 owner photo: "it
+## must hold the accelerator"). This bar is drawn with the real body, through the grip centres the
+## seated hero's hands close round (tools/assets/bake_seated_hero.py GRIPS_AUTO, minus the palm's
+## thickness). Right grip = throttle. One small vertex-coloured mesh, one draw call.
+const GRIP_CENTRE: Vector3 = Vector3(0.25, 0.378, -0.578)
+const GRIP_HALF_LEN: float = 0.07
 
 @export var paint: Color = Color(0.98, 0.76, 0.02) # Chennai auto yellow
 ## Off for a showroom auto (menu preview of another auto): GameState's damage is the active auto's.
@@ -152,8 +158,37 @@ func _attach_real_model() -> void:
 		uses_real_model = true
 		body_mesh.visible = false
 		_apply_paint_material()
+		_add_handlebar(holder)
 	else:
 		holder.queue_free()
+
+## Handlebar for the real body: chrome bar bowed forward over the dash, black rubber grips where
+## the driver's fists are and a stem into the dash. Parented to
+## the RealBody holder's parent space (this node), not the scaled model.
+func _add_handlebar(holder: Node3D) -> void:
+	var st: SurfaceTool = MeshKit.begin()
+	var chrome: Color = Color(0.78, 0.79, 0.8)
+	var rubber: Color = Color(0.06, 0.06, 0.065)
+	var c: Vector3 = Vector3(0.0, GRIP_CENTRE.y + 0.022, GRIP_CENTRE.z - 0.045)
+	for sx: float in [-1.0, 1.0]:
+		var grip: Vector3 = Vector3(GRIP_CENTRE.x * sx, GRIP_CENTRE.y, GRIP_CENTRE.z)
+		var inner: Vector3 = grip - Vector3(GRIP_HALF_LEN * sx, 0.0, 0.0)
+		var bend: Vector3 = Vector3(0.12 * sx, GRIP_CENTRE.y + 0.012, GRIP_CENTRE.z - 0.02)
+		MeshKit.tube(st, inner, bend, 0.011, chrome)
+		MeshKit.tube(st, bend, c, 0.011, chrome)
+		MeshKit.tube(st, inner, grip + Vector3(GRIP_HALF_LEN * sx, 0.0, 0.0), 0.019, rubber, 10)
+	MeshKit.tube(st, c, Vector3(0.0, GRIP_CENTRE.y - 0.1, GRIP_CENTRE.z - 0.12), 0.016, chrome)
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = 0.4
+	mat.metallic_specular = 0.7
+	var bar: MeshInstance3D = MeshInstance3D.new()
+	bar.name = "Handlebar"
+	bar.mesh = MeshKit.finish(st, mat)
+	bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.get_parent().add_child(bar)
+	holder.tree_exiting.connect(bar.queue_free)
 
 ## Swaps the textured body surface to the repaint shader (same textures, stock yellow keeps the
 ## texture's own colours) and the glass to the glass shader. Both draw the visible crash damage

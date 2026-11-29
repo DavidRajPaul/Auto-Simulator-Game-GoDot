@@ -42,6 +42,7 @@ static func build(json_path: String, parent: Node3D, body: StaticBody3D) -> int:
 			var m: MeshInstance3D = mi as MeshInstance3D
 			m.material_override = material()
 			m.visibility_range_end = VISIBLE_M
+			m.visibility_range_end_margin = ViewRange.margin(VISIBLE_M)
 		for b: Array in entry.get("boxes", []):
 			var shape: CollisionShape3D = CollisionShape3D.new()
 			var box: BoxShape3D = BoxShape3D.new()

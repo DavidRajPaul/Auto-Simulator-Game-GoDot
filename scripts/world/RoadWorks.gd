@@ -75,6 +75,7 @@ func _ready() -> void:
 	mi.name = "Works"
 	mi.mesh = MeshKit.finish(st, mat)
 	mi.visibility_range_end = MESH_VISIBLE_M
+	mi.visibility_range_end_margin = ViewRange.margin(MESH_VISIBLE_M)
 	add_child(mi)
 
 # --- helpers ------------------------------------------------------------------------------------
@@ -312,4 +313,5 @@ func _label(text: String, pos: Vector3, size: int, colour: Color, max_w: float) 
 	l.shaded = false
 	l.double_sided = false
 	l.visibility_range_end = BOARD_VISIBLE_M
+	l.visibility_range_end_margin = ViewRange.margin(BOARD_VISIBLE_M)
 	return l

@@ -59,6 +59,99 @@ POSE = [
 ]
 
 
+# Hands on the handlebar (Nov 29 owner photo: "it is not holding the accelerator"). The arm
+# directions above only pointed the hands forward, open-palmed, over a cockpit that has no bar.
+# Now each wrist is solved onto its grip (two-bone IK, elbow down and out), the forearm is rolled
+# palm-down, and the fingers and thumb curl round the grip. Grip centres are in the AUTO's frame
+# (driver faces -Z, his right hand on +X: the throttle). AutoRickshawModel.HANDLEBAR draws the bar
+# through these same points; keep the two in step (run_phase9_tests checks the hands sit on it).
+GRIPS_AUTO = {"R": np.array([0.25, 0.40, -0.57]), "L": np.array([-0.25, 0.40, -0.57])}
+DRIVER_HIP_AUTO = np.array([0.0, -0.745 + 0.80, -0.20])
+WRIST_BEHIND_GRIP = np.array([0.0, 0.035, 0.075])  # auto frame: wrist above and behind the bar
+CURL_DEG = {1: 55.0, 2: 75.0, 3: 55.0}
+
+
+def _rotate(g: Gltf, world: list[np.ndarray], bone: int, r: np.ndarray, pivot_at: np.ndarray | None = None) -> None:
+    head = world[bone][:3, 3].copy() if pivot_at is None else pivot_at
+    m = np.eye(4)
+    m[:3, :3] = r
+    m[:3, 3] = head - r @ head
+    for d in _descendants(g, bone):
+        world[d] = m @ world[d]
+
+
+def _axis_angle(axis: np.ndarray, deg: float) -> np.ndarray:
+    a = axis / np.linalg.norm(axis)
+    t = np.radians(deg)
+    k = np.array([[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]])
+    return np.eye(3) + np.sin(t) * k + (1 - np.cos(t)) * (k @ k)
+
+
+def grip_pose(g: Gltf, world: list[np.ndarray], scale: float) -> None:
+    """Puts both hands round the handlebar grips (see GRIPS_AUTO). Mutates `world`."""
+    by = {n.get("name"): i for i, n in enumerate(g.nodes)}
+    hip = world[by["Hip"]][:3, 3]
+
+    def to_file(p_auto: np.ndarray) -> np.ndarray:
+        d = (p_auto - DRIVER_HIP_AUTO) / scale
+        return hip + np.array([-d[0], d[1], -d[2]])
+
+    def pos(name: str) -> np.ndarray:
+        return world[by[name]][:3, 3].copy()
+
+    for side in ("L", "R"):
+        out_x = 1.0 if side == "L" else -1.0  # file frame: +X is his left
+        up, fore, hand = by[f"{side}_Upperarm"], by[f"{side}_Forearm"], by[f"{side}_Hand"]
+        wrist = to_file(GRIPS_AUTO[side] + WRIST_BEHIND_GRIP)
+        s_pos = pos(f"{side}_Upperarm")
+        a = np.linalg.norm(pos(f"{side}_Forearm") - s_pos)
+        b = np.linalg.norm(pos(f"{side}_Hand") - pos(f"{side}_Forearm"))
+        sw = wrist - s_pos
+        d = min(np.linalg.norm(sw), (a + b) * 0.999)
+        u = sw / np.linalg.norm(sw)
+        along = (a * a - b * b + d * d) / (2 * d)
+        h = np.sqrt(max(a * a - along * along, 0.0))
+        pole = np.array([out_x * 0.6, -1.0, 0.0])
+        pole = pole - u * np.dot(pole, u)
+        pole /= np.linalg.norm(pole)
+        elbow = s_pos + u * along + pole * h
+        _rotate(g, world, up, arc(pos(f"{side}_Forearm") - s_pos, elbow - s_pos))
+        _rotate(g, world, fore, arc(pos(f"{side}_Hand") - pos(f"{side}_Forearm"), s_pos + u * d - pos(f"{side}_Forearm")))
+        # Roll the forearm about itself so the knuckle line (index -> pinky) runs outward: palm down.
+        axis = pos(f"{side}_Hand") - pos(f"{side}_Forearm")
+        axis /= np.linalg.norm(axis)
+        knuckles = pos(f"{side}_Pinky1") - pos(f"{side}_Index1")
+        want = np.array([out_x, 0.0, 0.0])
+        k_p = knuckles - axis * np.dot(knuckles, axis)
+        w_p = want - axis * np.dot(want, axis)
+        ang = np.degrees(np.arctan2(np.dot(np.cross(k_p, w_p), axis), np.dot(k_p, w_p)))
+        _rotate(g, world, fore, _axis_angle(axis, ang))
+        # Hand points forward and a little down, along the arm towards the grip.
+        fwd = to_file(GRIPS_AUTO[side] + np.array([0.0, -0.03, -0.10])) - to_file(GRIPS_AUTO[side])
+        _rotate(g, world, hand, arc(pos(f"{side}_Mid1") - pos(f"{side}_Hand"), fwd))
+        # Curl the four fingers towards the palm, joint by joint; the thumb wraps under.
+        hdir = pos(f"{side}_Mid1") - pos(f"{side}_Hand")
+        knuck = pos(f"{side}_Pinky1") - pos(f"{side}_Index1")
+        palm = np.cross(hdir, knuck)
+        if palm[1] > 0:  # palm faces down onto the bar
+            palm = -palm
+        for finger in ("Index", "Mid", "Ring", "Pinky"):
+            for j in (1, 2, 3):
+                bi = by[f"{side}_{finger}{j}"]
+                nxt = f"{side}_{finger}{j + 1}"
+                fd = (pos(nxt) - pos(f"{side}_{finger}{j}")) if nxt in by else hdir
+                ax = np.cross(fd, palm)
+                if np.linalg.norm(ax) > 1e-6:
+                    _rotate(g, world, bi, _axis_angle(ax, CURL_DEG[j]))
+        # Thumb: down past the inner end of the grip, then round under it towards the fingers.
+        f_n = hdir / np.linalg.norm(hdir)
+        p_n = palm / np.linalg.norm(palm)
+        k_n = knuck / np.linalg.norm(knuck)
+        for j, want in ((1, 0.55 * f_n + 0.75 * p_n - 0.1 * k_n), (2, 0.55 * f_n + 0.35 * p_n + 0.7 * k_n)):
+            a_b, b_b = f"{side}_Thumb{j}", f"{side}_Thumb{j + 1}"
+            _rotate(g, world, by[a_b], arc(pos(b_b) - pos(a_b), want))
+
+
 def _descendants(g: Gltf, i: int) -> list[int]:
     out = [i]
     for c in g.nodes[i].get("children", []):
@@ -124,7 +217,8 @@ def texture(g: Gltf, mode: str = "RGB") -> Image.Image:
     return Image.open(io.BytesIO(data)).convert(mode)
 
 
-def bake(src: Path, out_path: Path, pose: list, hip_bone: str, standing_m: float, budget: int) -> dict:
+def bake(src: Path, out_path: Path, pose: list, hip_bone: str, standing_m: float, budget: int,
+         grip: bool = False) -> dict:
     """Pose `src`'s rig, skin it into one textured mesh, origin at `hip_bone`, write `out_path`."""
     g = Gltf(src)
     rest = g.rest_world()
@@ -133,6 +227,8 @@ def bake(src: Path, out_path: Path, pose: list, hip_bone: str, standing_m: float
     p_rest, _, _, _ = skin(g, rest)
     scale = standing_m / (p_rest[:, 1].max() - p_rest[:, 1].min())
     world = posed_world(g, pose)
+    if grip:
+        grip_pose(g, world, scale)
     pos, nrm, uv, idx = skin(g, world)
     hip = world[by_name[hip_bone]][:3, 3]
     pos = (pos - hip) * scale
@@ -161,7 +257,7 @@ def bake(src: Path, out_path: Path, pose: list, hip_bone: str, standing_m: float
 
 
 def main() -> int:
-    print(json.dumps(bake(SRC, OUT, POSE, "Hip", STANDING_HEIGHT_M, TRI_BUDGET), indent=2))
+    print(json.dumps(bake(SRC, OUT, POSE, "Hip", STANDING_HEIGHT_M, TRI_BUDGET, grip=True), indent=2))
     return 0
 
 

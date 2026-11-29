@@ -107,6 +107,7 @@ func _load_flood_spots() -> void:
 		mi.position = spot["pos"] + Vector3(0, 0.1, 0)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visibility_range_end = 250.0
+		mi.visibility_range_end_margin = ViewRange.margin(250.0)
 		mi.visible = false
 		add_child(mi)
 		_puddles.append(mi)

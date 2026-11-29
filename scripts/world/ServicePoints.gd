@@ -118,6 +118,7 @@ func _build_marker(s: Dictionary) -> void:
 	label.font_size = 56
 	label.outline_size = 14
 	label.visibility_range_end = VIS_RANGE_M
+	label.visibility_range_end_margin = ViewRange.margin(VIS_RANGE_M)
 	root.add_child(label)
 	match str(s["kind"]):
 		"lpg" when bool(s.get("station", false)):
@@ -231,4 +232,5 @@ func _mesh(root: Node3D, mesh: PrimitiveMesh, pos: Vector3, colour: Color) -> vo
 	mi.mesh = mesh
 	mi.position = pos
 	mi.visibility_range_end = VIS_RANGE_M
+	mi.visibility_range_end_margin = ViewRange.margin(VIS_RANGE_M)
 	root.add_child(mi)

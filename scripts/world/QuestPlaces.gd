@@ -88,6 +88,7 @@ func _add(seen: Dictionary, key: String, at: Vector3, road: Vector3) -> void:
 	node.mesh = QuestPlaceKit.mesh(kind)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.visibility_range_end = VISIBLE_M
+	node.visibility_range_end_margin = ViewRange.margin(VISIBLE_M)
 	var yaw: float = atan2(road.x - at.x, road.z - at.z)
 	add_child(node)
 	node.global_transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(at.x, 0.0, at.z))
@@ -97,6 +98,7 @@ func _add(seen: Dictionary, key: String, at: Vector3, road: Vector3) -> void:
 		board.mesh = _sign_mesh(int(SIGN_ROWS[key]))
 		board.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		board.visibility_range_end = VISIBLE_M
+		board.visibility_range_end_margin = ViewRange.margin(VISIBLE_M)
 		node.add_child(board)
 		board.position = Vector3(0.0, QuestPlaceKit.SIGN_Y, float(BOARD_Z_BY_KIND.get(kind, BOARD_Z)) - 0.025)
 	SignalBus.ground_snap_requested.emit(node)

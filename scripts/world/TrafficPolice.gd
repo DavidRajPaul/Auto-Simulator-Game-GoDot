@@ -57,6 +57,7 @@ func _ready() -> void:
 			officer.name = "Officer"
 			for m: Node in officer.find_children("*", "MeshInstance3D", true, false):
 				(m as MeshInstance3D).visibility_range_end = VISIBLE_M
+				(m as MeshInstance3D).visibility_range_end_margin = ViewRange.margin(VISIBLE_M)
 			post.add_child(officer)
 		# The constable is solid: the auto bumps him instead of driving through.
 		var body: StaticBody3D = StaticBody3D.new()

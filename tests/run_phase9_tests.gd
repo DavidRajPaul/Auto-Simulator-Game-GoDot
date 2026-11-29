@@ -998,6 +998,24 @@ func _test_seated_driver(city: Node) -> void:
 				feet_front = minf(feet_front, p.z)
 	_check("The driver's feet stay inside the auto (on the floor board, behind the cowl)", feet_lo > AutoRickshawModel.GROUND_Y + 0.34 and feet_front > -0.78,
 		"lowest %.3f, front %.3f" % [feet_lo - AutoRickshawModel.GROUND_Y, feet_front])
+	# Nov 29 owner photo: "it is not holding the accelerator". The real body has no bar of its own:
+	# the model draws one, and the hero's fists close round both grips (right = throttle).
+	_check("The auto has a handlebar under the driver's hands", model.get_node_or_null("Handlebar") != null or not model.uses_real_model)
+	var wrap: Array[int] = [0, 0, 0, 0] # per side: hand vertices round the grip, above it, below it
+	if meshes.size() == 1:
+		var mi: MeshInstance3D = meshes[0] as MeshInstance3D
+		var xf: Transform3D = model.global_transform.affine_inverse() * mi.global_transform
+		for v: Vector3 in mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array:
+			var p: Vector3 = xf * v
+			for side: int in 2:
+				var grip: Vector3 = AutoRickshawModel.GRIP_CENTRE * Vector3(1.0 if side == 0 else -1.0, 1.0, 1.0)
+				var r: Vector2 = Vector2(p.y - grip.y, p.z - grip.z)
+				if absf(p.x - grip.x) < AutoRickshawModel.GRIP_HALF_LEN and r.length() < 0.06:
+					if r.x > 0.015:
+						wrap[side * 2] += 1
+					elif r.x < -0.015:
+						wrap[side * 2 + 1] += 1
+	_check("Both fists close round the handlebar grips (hand above AND below each grip)", wrap[0] > 20 and wrap[1] > 5 and wrap[2] > 20 and wrap[3] > 5, str(wrap))
 	_check("No on-foot mode in this release (HeroFreeRoam removed)", city.get_node_or_null("HeroFreeRoam") == null)
 	SignalBus.camera_mode_changed.emit("Chase")
 	_check("Driver is visible in the chase camera", model.driver.visible)

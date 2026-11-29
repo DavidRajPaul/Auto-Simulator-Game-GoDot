@@ -142,6 +142,10 @@ var tutorial_min_condition: float = 0.0
 ## Saving is disabled for test runs so suites never read or clobber a real profile.
 var persistence_enabled: bool = true
 var save_path: String = SAVE_PATH
+## True once the player has started a career (New game). The menu autosave and the app-focus
+## save also write the file on a fresh install (Nov 29: a new install asked "Your current career
+## will be replaced" on its first New game), so the file alone does not mean there is a career.
+var career_started: bool = false
 var _autosave_timer: float = 0.0
 var _clock_emit_timer: float = 0.0
 
@@ -1053,10 +1057,12 @@ func to_dict() -> Dictionary:
 		"trial": {"vehicle": trial_vehicle, "return": trial_return, "day": trial_day, "paint": trial_paint, "paint_day": trial_paint_day},
 		"fuel": fuel_level, "condition": condition, "parked": parked_autos.duplicate(true), "damage": component_damage.duplicate(true), "marks": damage_marks.duplicate(true), "day": day, "minute": shift_minute, "day_stats": day_stats,
 		"settings": settings, "rain": [rain_window.x, rain_window.y], "progress": progress.to_dict(),
-		"rewards": rewards.to_dict(), "no_ads": no_ads,
+		"rewards": rewards.to_dict(), "no_ads": no_ads, "career": career_started,
 	}
 
 func from_dict(d: Dictionary) -> void:
+	# Saves from before the flag existed came from a real career.
+	career_started = bool(d.get("career", not d.is_empty()))
 	mission_active = false
 	mission_run = {}
 	mission_completed = {}
@@ -1193,7 +1199,7 @@ func load_game() -> bool:
 
 ## Back to a brand-new driver (tests and a future "reset progress" button).
 func has_save() -> bool:
-	return persistence_enabled and FileAccess.file_exists(save_path)
+	return persistence_enabled and career_started and FileAccess.file_exists(save_path)
 
 ## Main menu "New game": fresh career, but keep the player's settings (language, controls…).
 func new_career() -> void:
@@ -1209,6 +1215,7 @@ func new_career() -> void:
 	roll_weather()
 	_update_weather()
 	_apply_settings()
+	career_started = true
 	save_game()
 
 func reset_profile() -> void:

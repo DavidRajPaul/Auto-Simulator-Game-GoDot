@@ -294,6 +294,7 @@ func _ready() -> void:
 		w.paintable = PaintSwap.prepare(w.node, w.id) > 0
 		if w.mesh != null:
 			w.mesh.visibility_range_end = VISIBLE_M
+			w.mesh.visibility_range_end_margin = ViewRange.margin(VISIBLE_M)
 			w.mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var sk: Skeleton3D = w.node.find_child("Skeleton3D", true, false) as Skeleton3D
 		if sk != null:
