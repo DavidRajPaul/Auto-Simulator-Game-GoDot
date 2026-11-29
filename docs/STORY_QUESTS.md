@@ -288,3 +288,15 @@ The towel is a soft drape over the shoulder that follows `Spine1` (the shoulder 
 talk clips; every chest bone rolls 20-40°, so nothing may stand off the body). Pooja's towel became a
 clipboard. `tests/shot_wear.tscn` (`SHOT_WEAR="model:item,item;…"`, `SHOT_SPAN`, `SHOT_AIM_Y`) renders a
 person with their items in idle and talk from four sides.
+
+## The street during a scene
+
+Street life does not stop for a cutscene (Nov 28): people keep walking and traffic keeps moving,
+but the scene gets room, the way open-world games clear an area round a mission scene. No new
+traffic drives into ~45 m round the auto, cars there that the camera can't see are moved
+elsewhere, nobody honks over the dialogue, and passers-by turn back before they walk into the
+cast or the camera. Traffic drives round the parked auto instead of queueing behind it (on every
+road, not only in quests). When the scene ends the bubble fades over a few seconds. Every 0.25 s
+the camera checks its shot again: if a vehicle, a wall or the hero auto comes between the lens and
+anyone in the frame, it cuts to a clear angle.
+

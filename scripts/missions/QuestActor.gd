@@ -80,6 +80,9 @@ static func people_info(id: String) -> Dictionary:
 	return _people.get(id, {}) as Dictionary
 
 ## Native speed of a gait in m/s at this actor's size (the clip's own stride).
+func _enter_tree() -> void:
+	add_to_group("quest_cast") # passers-by keep clear of a scene's people (PedestrianManager)
+
 func pace_of(gait: String) -> float:
 	var info: Dictionary = people_info(model_id)
 	var native: float = float(info.get(gait + "_speed", 0.0))

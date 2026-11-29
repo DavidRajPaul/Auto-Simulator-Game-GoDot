@@ -186,6 +186,12 @@ var _umbrellas: MultiMeshInstance3D = null
 ## One MultiMesh for every shopping bag being carried.
 var _bags: MultiMeshInstance3D = null
 var _traffic: ChennaiTrafficManager
+## Quest cutscenes (Nov 28 owner request): street life goes on, but passers-by keep clear of the
+## scene's people and the camera, so nobody walks through a close-up. Refreshed every UPDATE_S.
+const SCENE_KEEP_M: float = 2.6
+const SCENE_TURN_S: float = 4.0
+var _scene_on: bool = false
+var _scene_keep: Array[Vector3] = []
 var _prev_traffic: Dictionary = {}
 ## [position, velocity] of every moving vehicle near the player, refreshed each frame.
 var _threats: Array[Array] = []
@@ -225,6 +231,8 @@ class Walker:
 	var paintable: bool = false
 	## Already screamed at the current fire (cleared when a new fire starts or it goes out).
 	var fire_screamed: bool = false
+	## Seconds before this walker may turn back from a quest scene again (no dithering).
+	var scene_turn: float = 0.0
 	var paint: Color = Color(0, 0, 0, 0)
 	## Extra height while stumbling / lying / getting up (see _apply).
 	var lift: float = 0.0
@@ -259,6 +267,10 @@ func _ready() -> void:
 	SignalBus.shop_people_scattered.connect(_on_shop_people_scattered)
 	SignalBus.shop_people_woken.connect(_on_shop_people_woken)
 	SignalBus.shop_people_released.connect(_on_shop_people_released)
+	SignalBus.quest_cinematic_changed.connect(func(on: bool) -> void:
+		_scene_on = on
+		if not on:
+			_scene_keep.clear())
 	_setup_screams()
 	_load_people()
 	var slots: Array[int] = []
@@ -360,6 +372,7 @@ func _process(delta: float) -> void:
 
 ## Free far people and place inactive ones on pavements ahead of the player.
 func _recycle() -> void:
+	_refresh_scene_keep()
 	var near: Array[Array] = []
 	for w: Walker in people:
 		if w.active:
@@ -817,6 +830,13 @@ func _step(w: Walker, delta: float) -> void:
 			_resume(w, 0.2)
 		_apply(w)
 		return
+	if w.scene_turn > 0.0:
+		w.scene_turn -= delta
+	elif _walking_into_scene(w):
+		# Turn back along the same kerb rather than walk through a quest scene.
+		w.dir = -w.dir
+		w.side = -w.side
+		w.scene_turn = SCENE_TURN_S
 	var e: RoadGraph.Edge = graph.edges[w.edge]
 	w.s += w.pace * delta * float(w.dir)
 	if w.s > e.length or w.s < 0.0:
@@ -837,6 +857,39 @@ func _step(w: Walker, delta: float) -> void:
 		want = (target[1] + to_t.normalized()).normalized()
 	w.heading = w.heading.slerp(want, clampf(TURN_RATE * delta, 0.0, 1.0)).normalized()
 	_apply(w)
+
+func _refresh_scene_keep() -> void:
+	_scene_keep.clear()
+	if not _scene_on:
+		return
+	for n: Node in get_tree().get_nodes_in_group("quest_cast"):
+		var actor: Node3D = n as Node3D
+		if actor != null and actor.is_visible_in_tree():
+			_scene_keep.append(actor.global_position)
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam != null:
+		_scene_keep.append(cam.global_position)
+	# Somebody standing about inside the scene, out of the camera's view, quietly leaves.
+	for w: Walker in people:
+		if w.active and w.react == "" and not w.fleeing and in_scene_keep(w.pos, SCENE_KEEP_M) \
+				and not ViewCheck.on_screen(get_viewport(), w.pos + Vector3(0, 0.9, 0), 1.2):
+			_deactivate(w)
+
+## Within `pad` of a quest scene's person or camera (flat distance).
+func in_scene_keep(p: Vector3, pad: float) -> bool:
+	for k: Vector3 in _scene_keep:
+		if Vector2(p.x - k.x, p.z - k.z).length() < pad:
+			return true
+	return false
+
+func _walking_into_scene(w: Walker) -> bool:
+	if _scene_keep.is_empty() or w.idle or w.role != "":
+		return false
+	for k: Vector3 in _scene_keep:
+		var to_k: Vector3 = Vector3(k.x - w.pos.x, 0.0, k.z - w.pos.z)
+		if to_k.length() < SCENE_KEEP_M + 1.5 and to_k.dot(w.heading) > 0.0:
+			return true
+	return false
 
 ## Continue onto another street at the junction (never a U-turn unless it's a dead end).
 func _next_edge(w: Walker) -> void:
