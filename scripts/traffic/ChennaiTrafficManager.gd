@@ -443,6 +443,7 @@ func _signal_multimesh(nm: String, mesh: Mesh, custom: bool) -> MultiMeshInstanc
 			mm.set_instance_color(k, Color.WHITE)
 	mm.visible_instance_count = 0
 	var mi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF # refilled slots must not glide between spots
 	mi.name = nm
 	mi.multimesh = mm
 	# World-space transforms round the player: never culled by the node's own box.

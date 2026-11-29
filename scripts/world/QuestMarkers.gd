@@ -26,6 +26,7 @@ var _sign_text: String = ""
 
 func _ready() -> void:
 	var instance: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	instance.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF # refilled slots must not glide between spots
 	_mm = MultiMesh.new()
 	_mm.transform_format = MultiMesh.TRANSFORM_3D
 	_mm.use_colors = true

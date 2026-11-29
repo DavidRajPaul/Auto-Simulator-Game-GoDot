@@ -250,17 +250,48 @@ func _test_street_lights(city: Node) -> void:
 	var pools: MultiMeshInstance3D = lights.get_node("LightPools") as MultiMeshInstance3D
 	var lenses: MultiMeshInstance3D = lights.get_node("LampLenses") as MultiMeshInstance3D
 	_check("At night every nearby lamp throws a pool of light and shows its lens", pools.visible and lenses.visible and lights.pool_count() > 0 and lights.lens_count() >= lights.pool_count())
-	# Nov 29 device video: a streamed chunk's lamps appeared / vanished in one frame on the skyline.
-	var fk: Vector2i = Vector2i(9999, 9999)
-	var far_recs: PackedFloat32Array = PackedFloat32Array([at.x + 300.0, 9.0, at.z, 1.0, 0.0, 0.0, 0.0])
-	lights._fade_enabled = true
-	lights.add_chunk(fk, far_recs)
-	var f0: float = lights.chunk_fade(fk)
-	_check("A chunk streamed in far away fades its lamps in (not one frame)", f0 < 0.2 and lights.fading(), "fade %.2f" % f0)
-	lights.remove_chunk(fk)
-	_check("An unloading chunk's lamps fade out instead of vanishing", lights.fading() and lights._dying.has(fk))
-	lights.skip_fades()
-	_check("A teleport / near load shows lamps at once", not lights.fading())
+	# Nov 29 device reports: distant lamps came and went with chunk streaming. Every lamp in the city
+	# is loaded once from lamp_index.json (like GTA V's LOD lights): an unloaded chunk's lamps are
+	# drawn, and unloading a chunk takes nothing away.
+	_check("StreetLights holds every lamp in the city, not just the streamed chunks",
+		lights.has_index() and lights.lamp_count() > 10000 and lights.lamp_count() > world.loaded.size() * 30, "%d lamps" % lights.lamp_count())
+	var far_k: Vector2i = Vector2i.ZERO
+	var far_found: bool = false
+	for k: Vector2i in lights._index:
+		var centre: Vector2 = (Vector2(k) + Vector2(0.5, 0.5)) * world.chunk_size
+		if not world.loaded.has(k) and centre.distance_to(Vector2(at.x, at.z)) < 420.0:
+			far_k = k
+			far_found = true
+			break
+	var drawn_far: bool = false
+	if far_found:
+		var lm: MultiMesh = lenses.multimesh
+		for i: int in lm.visible_instance_count:
+			var o: Vector3 = lm.get_instance_transform(i).origin
+			if Vector2i(floori(o.x / world.chunk_size), floori(o.z / world.chunk_size)) == far_k:
+				drawn_far = true
+				break
+	# The headless dummy renderer keeps no MultiMesh data: then check the records refill reads.
+	var dummy: bool = RenderingServer.get_current_rendering_method() == "dummy" or DisplayServer.get_name() == "headless"
+	_check("Lamps in a chunk that is not loaded yet are drawn (no row of lights fading in at a chunk border)",
+		far_found and (drawn_far or (dummy and lights._chunks.has(far_k))))
+	var near_k: Vector2i = world.chunk_of(at)
+	var before: int = lights.lamp_count()
+	lights.remove_chunk(near_k)
+	_check("Unloading a chunk keeps its lamps (they come from the index)", lights.lamp_count() == before)
+	lights.add_chunk(near_k, lights._index[near_k] if lights._index.has(near_k) else PackedFloat32Array())
+	# lamp_index.json must match the dress files (tools/osm/build_lamp_index.py after any lamp change).
+	var stale: int = 0
+	var idx: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/world/lamp_index.json")) as Dictionary
+	for file_name: String in DirAccess.get_files_at("res://data/world/dress"):
+		if not file_name.ends_with(".json"):
+			continue
+		var lamps: Array = (JSON.parse_string(FileAccess.get_file_as_string("res://data/world/dress/" + file_name)) as Dictionary).get("lamps", []) as Array
+		var key: String = file_name.trim_prefix("c_").trim_suffix(".json").replace("_", ",")
+		var got: Array = (idx["chunks"] as Dictionary).get(key, []) as Array
+		if got.size() != lamps.size():
+			stale += 1
+	_check("lamp_index.json matches every dress file's lamps (run build_lamp_index.py)", stale == 0, "%d chunks differ" % stale)
 	var margins_ok: bool = true
 	for n: Node in world.find_children("*", "GeometryInstance3D", true, false):
 		var gi: GeometryInstance3D = n as GeometryInstance3D

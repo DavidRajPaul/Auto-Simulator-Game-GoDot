@@ -47,6 +47,7 @@ ORDER = [
     "place_street_life.py",
     "build_landmark_compounds.py",
     "set_back_trees.py",
+    "build_lamp_index.py",  # every lamp in one file for StreetLights (after the last dress pass)
     "audit_city_density.py",
 ]
 
