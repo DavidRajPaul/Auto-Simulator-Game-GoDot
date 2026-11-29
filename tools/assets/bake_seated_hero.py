@@ -63,12 +63,14 @@ POSE = [
 # directions above only pointed the hands forward, open-palmed, over a cockpit that has no bar.
 # Now each wrist is solved onto its grip (two-bone IK, elbow down and out), the forearm is rolled
 # palm-down, and the fingers and thumb curl round the grip. Grip centres are in the AUTO's frame
-# (driver faces -Z, his right hand on +X: the throttle). AutoRickshawModel.HANDLEBAR draws the bar
-# through these same points; keep the two in step (run_phase9_tests checks the hands sit on it).
+# (driver faces -Z, his right hand on +X: the throttle). The bar is the auto model's OWN handlebar
+# (player_auto.glb, sitting a little left of centre): AutoRickshawModel.GRIP_R / GRIP_L are its
+# grip axes; these targets are those minus where the curled fist's centre lands relative to the
+# wrist target (run_phase9_tests checks the fists close round both grips).
 # Second pass (owner, same day, with photos of Chennai drivers: "like riding a Thunderbird bike"):
 # an auto's bar is LOW, just over the dash. Upper arms hang by the body, elbows near the waist, and
 # the forearm runs almost level from elbow to wrist, wrist straight, fist round the grip.
-GRIPS_AUTO = {"R": np.array([0.25, 0.27, -0.55]), "L": np.array([-0.25, 0.27, -0.55])}
+GRIPS_AUTO = {"R": np.array([0.235, 0.294, -0.635]), "L": np.array([-0.265, 0.294, -0.635])}
 DRIVER_HIP_AUTO = np.array([0.0, -0.745 + 0.80, -0.20])
 WRIST_BEHIND_GRIP = np.array([0.0, 0.01, 0.08])  # auto frame: wrist just behind the bar, straight
 ELBOW_POLE = (0.3, -0.3, -1.0)  # file frame (x outward per side): elbows back and a little out/down

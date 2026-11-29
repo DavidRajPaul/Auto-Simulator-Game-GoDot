@@ -40,10 +40,23 @@ func _run() -> void:
 		dist = 1.1
 	if OS.get_environment("SHOT_GRIP") == "1":
 		# Close on the right (throttle) fist: outside, above, front, inside-low.
-		focus = model.global_transform * AutoRickshawModel.GRIP_CENTRE
+		focus = model.global_transform * AutoRickshawModel.GRIP_R
 		dirs = [Vector3(1, 0.2, 0.1), Vector3(0.2, 1.0, 0.4), Vector3(0.15, 0.1, -1.0), Vector3(-1, -0.2, 0.2)]
 		dist = 0.45
 		model.real_body.visible = false
+	if OS.get_environment("SHOT_POV") == "1":
+		# From the driver's eyes and over each shoulder, looking down at the bar, body visible.
+		focus = model.global_transform * Vector3(-0.03, AutoRickshawModel.GRIP_R.y, AutoRickshawModel.GRIP_R.z)
+		dirs = [Vector3(0.0, 0.75, 0.62), Vector3(0.35, 0.7, 0.62), Vector3(-0.35, 0.7, 0.62), Vector3(0.0, 0.9, 0.3)]
+		dist = 0.65
+		model.driver.visible = OS.get_environment("SHOT_NO_DRIVER") != "1"
+	if OS.get_environment("SHOT_BAR") == "1":
+		# The handlebar alone, from above, behind, the side and the front, body and driver hidden.
+		focus = model.global_transform * Vector3(-0.03, AutoRickshawModel.GRIP_R.y, AutoRickshawModel.GRIP_R.z)
+		dirs = [Vector3(0.0, 1.0, 0.05), Vector3(0.0, 0.4, 1.0), Vector3(1.0, 0.1, 0.0), Vector3(0.0, 0.2, -1.0)]
+		dist = 1.0
+		model.real_body.visible = false
+		model.driver.visible = false
 	var shots: Array[Image] = []
 	for d: Vector3 in dirs:
 		cam.position = focus + d.normalized() * dist

@@ -998,9 +998,9 @@ func _test_seated_driver(city: Node) -> void:
 				feet_front = minf(feet_front, p.z)
 	_check("The driver's feet stay inside the auto (on the floor board, behind the cowl)", feet_lo > AutoRickshawModel.GROUND_Y + 0.34 and feet_front > -0.78,
 		"lowest %.3f, front %.3f" % [feet_lo - AutoRickshawModel.GROUND_Y, feet_front])
-	# Nov 29 owner photo: "it is not holding the accelerator". The real body has no bar of its own:
-	# the model draws one, and the hero's fists close round both grips (right = throttle).
-	_check("The auto has a handlebar under the driver's hands", model.get_node_or_null("Handlebar") != null or not model.uses_real_model)
+	# Nov 29 owner photos: "it is not holding the accelerator", then "why are there 2 handle bars?".
+	# The hero's fists close round the auto model's OWN handlebar grips (right = throttle).
+	_check("Only the auto's own handlebar (no extra bar drawn)", model.get_node_or_null("Handlebar") == null)
 	var wrap: Array[int] = [0, 0, 0, 0] # per side: hand vertices round the grip, above it, below it
 	if meshes.size() == 1:
 		var mi: MeshInstance3D = meshes[0] as MeshInstance3D
@@ -1008,7 +1008,7 @@ func _test_seated_driver(city: Node) -> void:
 		for v: Vector3 in mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array:
 			var p: Vector3 = xf * v
 			for side: int in 2:
-				var grip: Vector3 = AutoRickshawModel.GRIP_CENTRE * Vector3(1.0 if side == 0 else -1.0, 1.0, 1.0)
+				var grip: Vector3 = AutoRickshawModel.GRIP_R if side == 0 else AutoRickshawModel.GRIP_L
 				var r: Vector2 = Vector2(p.y - grip.y, p.z - grip.z)
 				if absf(p.x - grip.x) < AutoRickshawModel.GRIP_HALF_LEN and r.length() < 0.06:
 					if r.x > 0.015:
