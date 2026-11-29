@@ -87,6 +87,44 @@ const PLAYER_HALF_LENGTH_M: float = 1.4
 ## that the scene camera can't see are moved elsewhere, and nobody honks near it. Cars already in
 ## view drive on (round the parked auto). After the scene the bubble shrinks to nothing over
 ## SCENE_FADE_S so traffic comes back without popping in.
+## Only the nearest SHADOW_VEHICLES moving vehicles cast a shadow (Nov 28 perf pass: every vehicle
+## and rider inside the 40 m shadow range was drawn again in the shadow pass, ~9 draws at T. Nagar).
+const SHADOW_VEHICLES: int = 4
+const SHADOW_REFRESH_S: float = 0.5
+var _shadow_timer: float = 0.0
+var _shadow_on: Dictionary = {} # vehicle -> bool, what was last written
+
+func _refresh_traffic_shadows() -> void:
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	var from: Vector3 = cam.global_position if cam != null else (_player.global_position if _player != null else Vector3.ZERO)
+	var order: Array[Array] = []
+	for v: TrafficVehicleAI in pool:
+		if v.active and not v.knocked:
+			order.append([v.global_position.distance_squared_to(from), v])
+	order.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	for i: int in order.size():
+		var v: TrafficVehicleAI = order[i][1]
+		var on: bool = i < SHADOW_VEHICLES
+		if bool(_shadow_on.get(v, not on)) == on:
+			continue
+		_shadow_on[v] = on
+		var setting: GeometryInstance3D.ShadowCastingSetting = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for g: Node in v.find_children("*", "GeometryInstance3D", true, false):
+			var gi: GeometryInstance3D = g as GeometryInstance3D
+			# Parts built without a shadow (beacons, lamps) keep it off for good.
+			if not gi.has_meta("own_shadow"):
+				gi.set_meta("own_shadow", gi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+			if bool(gi.get_meta("own_shadow")):
+				gi.cast_shadow = setting
+
+## Number of moving vehicles currently casting a shadow (tests read it).
+func shadow_vehicle_count() -> int:
+	var n: int = 0
+	for v: TrafficVehicleAI in pool:
+		if v.active and bool(_shadow_on.get(v, false)):
+			n += 1
+	return n
+
 const SCENE_RADIUS_M: float = 45.0
 const SCENE_SPAWN_PAD_M: float = 25.0
 const SCENE_FADE_S: float = 6.0
@@ -301,6 +339,10 @@ func _physics_process(delta: float) -> void:
 	emergency_cooldown = maxf(0.0, emergency_cooldown - delta)
 	_yield_to_emergency()
 	_tick_scene(delta)
+	_shadow_timer -= delta
+	if _shadow_timer <= 0.0:
+		_shadow_timer = SHADOW_REFRESH_S
+		_refresh_traffic_shadows()
 	for v: TrafficVehicleAI in pool:
 		if not v.active:
 			continue
@@ -360,31 +402,60 @@ const SIGNAL_NEAR_HEAD_Y: float = 3.5 # the pole head, at a driver's eye line
 const SIGNAL_LENS_R: float = 0.15
 const SIGNAL_LENS_STEP: float = 0.4
 var _signal_glow_mesh: ArrayMesh
+var _signal_bodies: MultiMeshInstance3D
+var _signal_glows: MultiMeshInstance3D
+var _signal_slot: PackedInt32Array = PackedInt32Array() # post index -> MultiMesh instance, -1 hidden
 var _signal_shown_lit: PackedInt32Array = PackedInt32Array()
 var _signal_shown_secs: PackedInt32Array = PackedInt32Array()
 
 func _build_signal_pool() -> void:
 	var body: ArrayMesh = _signal_body_mesh()
 	_signal_glow_mesh = _signal_lamp_mesh()
+	# All posts in TWO draws (Nov 28 perf pass; was 2 per post = 16 at a big junction): one MultiMesh
+	# of pole bodies and one of glow meshes, the light and countdown per post in custom data.
+	_signal_bodies = _signal_multimesh("SignalBodies", body, false)
+	_signal_bodies.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_signal_glows = _signal_multimesh("SignalGlows", _signal_glow_mesh, true)
+	_signal_glows.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for i: int in SIGNAL_POOL_SIZE:
+		# A post is still a node (placement, tests), but draws through the two MultiMeshes.
 		var post: Node3D = Node3D.new()
 		post.name = "TrafficSignal_%d" % i
 		post.visible = false
-		var shell: MeshInstance3D = MeshInstance3D.new()
-		shell.name = "Body"
-		shell.mesh = body
-		post.add_child(shell)
-		var lamps: MeshInstance3D = MeshInstance3D.new()
-		lamps.name = "Lamps"
-		lamps.mesh = _signal_glow_mesh
-		lamps.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		post.add_child(lamps)
 		add_child(post)
 		_signal_posts.append(post)
 		_signal_post_node.append(-1)
 		_signal_post_edge.append(-1)
 		_signal_shown_lit.append(-1)
 		_signal_shown_secs.append(-1)
+
+func _signal_multimesh(nm: String, mesh: Mesh, custom: bool) -> MultiMeshInstance3D:
+	var mm: MultiMesh = MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = custom # before the count: changing it later clears the instances
+	# Compatibility (GL) renderer: custom data without per-instance colours shifts the vertex colour
+	# the shader reads its part id from (Nov 28: lenses/strip/digits mixed up). White colours fix it.
+	mm.use_colors = custom
+	mm.mesh = mesh
+	mm.instance_count = SIGNAL_POOL_SIZE
+	if custom:
+		for k: int in SIGNAL_POOL_SIZE:
+			mm.set_instance_color(k, Color.WHITE)
+	mm.visible_instance_count = 0
+	var mi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	mi.name = nm
+	mi.multimesh = mm
+	# World-space transforms round the player: never culled by the node's own box.
+	mi.custom_aabb = AABB(Vector3(-1e5, -100.0, -1e5), Vector3(2e5, 400.0, 2e5))
+	add_child(mi)
+	return mi
+
+## The lit lamp (0 red, 1 amber, 2 green) and countdown seconds a visible post shows (tests read it).
+func signal_post_glow(i: int) -> Vector2:
+	# A CPU copy: the headless (dummy) renderer keeps no MultiMesh data to read back.
+	if i >= _signal_slot.size() or _signal_slot[i] < 0:
+		return Vector2(-1.0, -1.0)
+	return Vector2(float(_signal_shown_lit[i]), float(_signal_shown_secs[i]))
 
 ## Centres of the two signal heads (pole head, arm-end head) in post space.
 static func signal_head_centres() -> Array[Vector3]:
@@ -624,19 +695,29 @@ func _refresh_signal_lights() -> void:
 		for k: int in spots.size():
 			near.append([origin.distance_to(spots[k].origin), node_id, spots[k], spot_edges[k]])
 	near.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	_signal_slot.resize(_signal_posts.size())
+	var n: int = 0
 	for i: int in _signal_posts.size():
 		var post: Node3D = _signal_posts[i]
 		if i >= near.size():
 			post.visible = false
+			_signal_slot[i] = -1
 			continue
 		post.global_transform = near[i][2] as Transform3D
 		post.visible = true
 		_signal_post_node[i] = int(near[i][1])
 		_signal_post_edge[i] = int(near[i][3])
+		_signal_bodies.multimesh.set_instance_transform(n, post.global_transform)
+		_signal_glows.multimesh.set_instance_transform(n, post.global_transform)
+		_signal_slot[i] = n
+		_signal_shown_lit[i] = -1 # slots move: write the glow again
+		n += 1
+	_signal_bodies.multimesh.visible_instance_count = n
+	_signal_glows.multimesh.visible_instance_count = n
 	_update_signal_lamps()
 
 ## The glow follows each post's own approach every frame (placement only changes once a second):
-## instance uniforms `lit` (0 red, 1 amber, 2 green) and `seconds`, set only when they change.
+## custom data (r = lit: 0 red, 1 amber, 2 green; g = seconds), written only when it changes.
 func _update_signal_lamps() -> void:
 	for i: int in _signal_posts.size():
 		var post: Node3D = _signal_posts[i]
@@ -649,9 +730,8 @@ func _update_signal_lamps() -> void:
 			continue
 		_signal_shown_lit[i] = lit
 		_signal_shown_secs[i] = secs
-		var mi: MeshInstance3D = post.get_node("Lamps") as MeshInstance3D
-		mi.set_instance_shader_parameter("lit", float(lit))
-		mi.set_instance_shader_parameter("seconds", float(secs))
+		if i < _signal_slot.size() and _signal_slot[i] >= 0:
+			_signal_glows.multimesh.set_instance_custom_data(_signal_slot[i], Color(float(lit), float(secs), 0.0, 0.0))
 
 ## Light → the glow shader's `lit` (0 red, 1 amber, 2 green).
 static func signal_lit_index(light: Light) -> int:

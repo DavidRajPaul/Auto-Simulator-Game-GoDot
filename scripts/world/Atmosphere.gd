@@ -7,6 +7,8 @@ extends Node
 const SUNRISE_MIN: float = 360.0 # 6:00 over the sea
 const SUNSET_MIN: float = 1110.0 # 18:30
 const MAX_ELEVATION_DEG: float = 72.0
+const LOW_SUN_SHADOW_H: float = 0.26 # sun height where low-sun shadows start fading
+const LOW_SUN_SHADOW_OFF_H: float = 0.13 # and are gone (shadow pass off)
 const UPDATE_INTERVAL_S: float = 0.25
 ## The sun only moves in coarse steps, eased over SUN_EASE_S. A sun that creeps every frame
 ## (or every 0.25 s) makes shadow-map texels crawl — the "fast moving shadows" seen from the
@@ -180,12 +182,19 @@ func apply(minute: float, rain: float) -> void:
 		_sun.light_color = c[8].lerp(Color(0.9, 0.9, 0.92), rain * 0.6)
 		_sun.light_energy = lerpf(0.28, 0.85, day) * lerpf(1.0, 0.35, rain)
 		# Under rain cloud the sun is a diffuse glow: shadows almost vanish (Nov 14 rain pass).
-		_sun.shadow_opacity = lerpf(1.0, 0.18, rain)
+		# Low sun (first / last ~30 min of daylight): the shadow map has to take in casters far up
+		# the sun's long line, which cost ~50 extra draws on the Mobile renderer at 18:30 (Nov 28
+		# perf pass), and those long shadows are faint in Chennai's evening haze anyway. They fade
+		# out between LOW_SUN_SHADOW_H and its off point and the shadow pass stops.
+		var low_fade: float = smoothstep(LOW_SUN_SHADOW_OFF_H, LOW_SUN_SHADOW_H, h)
+		_sun.shadow_opacity = lerpf(1.0, 0.18, rain) * low_fade
 		# ...and makes no hot spot on the wet road (it showed as a white glare near the camera).
 		_sun.light_specular = lerpf(0.5, 0.04, rain)
 		# Night: under the street lights moon shadows are lost in the city glow, and the shadow
 		# pass is a whole extra draw of everything near the camera (Nov 15: night drew 151 / 150).
-		_sun.shadow_enabled = day > 0.02
+		# The Low preset has no sun shadows at all (GameState._apply_settings); this per-frame
+		# update used to switch them back on.
+		_sun.shadow_enabled = day > 0.02 and h > LOW_SUN_SHADOW_OFF_H and int(GameState.settings.get("graphics", 1)) > 0
 
 	if _env != null:
 		# Night stays readable: sodium-lit Chennai streets, never pitch black.

@@ -1,20 +1,21 @@
 // Chennai LED signal pole (ChennaiTrafficManager signal posts): everything on the post that lights up,
 // in one opaque, unshaded surface, so the whole pole changes colour like the city's new LED poles.
-// Per post (instance uniforms, no extra material): `lit` 0 red / 1 amber / 2 green, `seconds` left
-// on the countdown. Vertex colour alpha = part: 0..2 lens (red, amber, green), 3 LED strip on the
+// Every post is one instance of ONE MultiMesh (ChennaiTrafficManager.SignalGlows): custom data
+// r = `lit` 0 red / 1 amber / 2 green, g = `seconds` left on the countdown. Vertex colour alpha = part: 0..2 lens (red, amber, green), 3 LED strip on the
 // pole and the arm (glows in the current colour), 4 countdown face (UV 0..1, two 7-segment digits).
 shader_type spatial;
 render_mode unshaded, cull_back, shadows_disabled;
 
-instance uniform float lit = 0.0;
-instance uniform float seconds = 0.0;
-
 varying float part;
+varying flat float lit;
+varying flat float seconds;
 
 const int SEGS[10] = int[](63, 6, 91, 79, 102, 109, 125, 7, 127, 111);
 
 void vertex() {
 	part = COLOR.a * 8.0;
+	lit = INSTANCE_CUSTOM.r;
+	seconds = INSTANCE_CUSTOM.g;
 }
 
 vec3 light_colour(float l) {
