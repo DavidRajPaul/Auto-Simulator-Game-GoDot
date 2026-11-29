@@ -58,6 +58,7 @@ func _ready() -> void:
 	_load()
 	SignalBus.current_bus_stops = self
 	var inst: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	inst.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF # refilled slots must not glide between spots
 	inst.name = "Shelters"
 	_mm = MultiMesh.new()
 	_mm.transform_format = MultiMesh.TRANSFORM_3D

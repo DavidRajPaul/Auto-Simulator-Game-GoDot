@@ -24,9 +24,6 @@ const BLOCK_CELL_M: float = 0.5
 ## 1 m box centred on its origin (fitted at runtime by TrafficModelFit); placed raw it sank.
 const PARKED_SCOOTER: String = "res://assets/models/traffic/two_wheeler_pack/scooter_parked.glb"
 const CHECK_INTERVAL_S: float = 0.25
-## A chunk streamed in this far from the camera hands its street lamps over fading in
-## (StreetLights.FADE_S); nearer ones (first load, teleport) light at once.
-const CHUNK_FADE_MIN_M: float = 120.0
 const CLASS_LAYER: Dictionary = {"trunk": 6, "motorway": 6, "primary": 5, "secondary": 4, "tertiary": 3,
 	"unclassified": 2, "residential": 1, "living_street": 0}
 ## osm2streets surface kinds → [colour, layer height]. "_up" (flyover decks) sit a hair higher.
@@ -346,6 +343,8 @@ func _ready() -> void:
 	lights = StreetLights.new()
 	lights.name = "StreetLights"
 	add_child(lights)
+	# Every lamp in the city, once: distant lamps never wait for their chunk to stream in.
+	lights.load_index(world_dir.path_join("lamp_index.json"))
 	if dressing_enabled:
 		add_child(BirdFlock.new()) # one draw call: crows, pigeons and kites over the street
 		add_child(Wind.new()) # shader globals: trees, splashes and dust follow one wind
@@ -483,23 +482,12 @@ func _attach_finished() -> void:
 
 var _attaching_blocking: bool = false
 
-## True when chunk `k` appears far enough from the camera for its lamps to fade in.
-func _fades_in(k: Vector2i) -> bool:
-	if _attaching_blocking or loaded.is_empty():
-		return false
-	var cam: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
-	var at: Vector3 = cam.global_position if cam != null else (_player.global_position if _player != null else Vector3.ZERO)
-	var lo: Vector2 = Vector2(k) * chunk_size
-	var nearest: Vector2 = Vector2(clampf(at.x, lo.x, lo.x + chunk_size), clampf(at.z, lo.y, lo.y + chunk_size))
-	return nearest.distance_to(Vector2(at.x, at.z)) >= CHUNK_FADE_MIN_M
-
 func _attach(k: Vector2i, node: Node3D) -> void:
 	if node == null:
 		return
 	if loaded.has(k):
 		node.free()
 		return
-	var fade_in: bool = _fades_in(k)
 	# Heights first: parked vehicles, trees and waiting props stand on this chunk's drawn ground.
 	if node.has_meta("surface_heights"):
 		_heights[k] = node.get_meta("surface_heights")
@@ -517,7 +505,7 @@ func _attach(k: Vector2i, node: Node3D) -> void:
 		for i: int in range(0, heads.size(), StreetLights.REC):
 			heads[i + 6] = surface_height(heads[i], heads[i + 2], 0.06) # the ground under the lamp
 		if lights != null:
-			lights.add_chunk(k, heads, fade_in)
+			lights.add_chunk(k, heads)
 	if node.has_meta("building_mask"):
 		_blocked[k] = node.get_meta("building_mask")
 		node.remove_meta("building_mask")

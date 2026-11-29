@@ -140,6 +140,7 @@ func _build_signs() -> void:
 	if ResourceLoader.exists(SIGNS_TEX):
 		mat.set_shader_parameter("atlas", load(SIGNS_TEX) as Texture2D)
 	_signs = MultiMeshInstance3D.new()
+	_signs.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF # refilled slots must not glide between spots
 	_signs.name = "BoothSigns"
 	_signs.multimesh = mm
 	_signs.material_override = mat

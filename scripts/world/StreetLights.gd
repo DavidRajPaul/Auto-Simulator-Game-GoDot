@@ -13,6 +13,13 @@ extends Node3D
 ##   * LENSES: one camera-facing card per lamp out to LENS_M: the bright LED lens plus a soft
 ##     atmospheric halo (bigger in rain and haze), kept at least a few pixels wide so distant rows
 ##     of lamps read as a line of lights down the road, like the reference photos.
+## Nov 29 device report ("a lot of street lights flashing … it is trying to load the distant street
+## lights"): lamps used to come only from STREAMED chunks (3 × 3 of 250 m), so the line of lights
+## ended 250-500 m ahead and a whole new row faded in at every chunk border, in view. Like GTA V's
+## "LOD lights" (the distant lights of the whole map, kept apart from streaming), every lamp in the
+## city is now loaded once from data/world/lamp_index.json (tools/osm/build_lamp_index.py). Streaming
+## only corrects the ground height under a chunk's lamps (the near pools, always inside loaded
+## chunks), and lenses fade out smoothly towards LENS_M instead of ending at a hard edge.
 ## Real light sources are not used: on the GL Compatibility renderer every light adds a pass per
 ## lit object, and the city would blow the 150 draw-call budget.
 
@@ -26,10 +33,13 @@ const LENS_M: float = 520.0
 const MAX_POOLS: int = 220
 const MAX_LENSES: int = 900
 const REFILL_M: float = 8.0
-## Nov 29 device video ("the lights are coming randomly and going"): a streamed chunk hands over or
-## takes back all its lamps at once, 250-500 m away, and their lenses popped in and out of the
-## night skyline. A chunk's lamps now fade in when it loads and fade out when it unloads.
-const FADE_S: float = 1.5
+## refill() packs (chunk slot, record offset) as slot * SLOT + offset into a 32-bit float: it must
+## stay below 2^24 to be exact. 1,000,000 per slot overflowed once 25 chunks were in range.
+const SLOT: int = 65536
+## Lenses fade from LENS_FADE_FROM × LENS_M to nothing at LENS_M (street_light_lens.gdshader fade_m).
+const LENS_FADE_FROM: float = 0.8
+## Ground under a lamp before its chunk streams in (the drawn road height).
+const GROUND_DEFAULT: float = 0.06
 ## The pools and halos are added on top of the lit scene. GL Compatibility blends them far more
 ## weakly than the Mobile renderer the phones use (Nov 28 device video: at night the whole road
 ## turned white and pools popping in and out read as a glitch). The look was signed off on GL
@@ -38,17 +48,15 @@ const FADE_S: float = 1.5
 const ADD_GAIN_POOL: float = 0.16
 const ADD_GAIN_LENS: float = 0.5
 
-var _chunks: Dictionary = {} # Vector2i -> PackedFloat32Array
+var _chunks: Dictionary = {} # Vector2i -> PackedFloat32Array: every lamp head we know, per chunk
+var _index: Dictionary = {}  # Vector2i -> PackedFloat32Array: the citywide index (ground estimated)
+var _chunk_size: float = 250.0
 var _pools: MultiMeshInstance3D
 var _lenses: MultiMeshInstance3D
 var _pool_mat: ShaderMaterial
 var _lens_mat: ShaderMaterial
 var _filled_at: Vector3 = Vector3(INF, INF, INF)
 var _dirty: bool = true
-var _born: Dictionary = {}  # Vector2i -> msec the chunk's lamps started fading in
-var _dying: Dictionary = {} # Vector2i -> [records, msec they finish fading out]
-## First fill (spawn, teleport behind the loading screen) shows lamps at once.
-var _fade_enabled: bool = false
 var on: float = 0.0
 
 ## Lamp head records from dress "lamps" ([x, z, yaw, type, reach]): where each fitting's lens is.
@@ -79,6 +87,10 @@ static func lit(minute: float) -> float:
 	return 1.0 - smoothstep(-0.04, 0.07, Atmosphere.sun_height(minute))
 
 func _ready() -> void:
+	# Refills hand an instance slot to a different lamp. With physics interpolation on, Godot drew
+	# that slot part-way between the two lamps for a frame: lights jumped across the night road
+	# (Nov 29 "flashing"). The lamps never move, so nothing here is interpolated (as StreetTrees).
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_pool_mat = ShaderMaterial.new()
 	_pool_mat.shader = load("res://shaders/street_light_pool.gdshader") as Shader
 	_lens_mat = ShaderMaterial.new()
@@ -89,6 +101,33 @@ func _ready() -> void:
 	_pool_mat.set_shader_parameter("gain", g.x)
 	_lens_mat.set_shader_parameter("gain", g.y)
 	_pool_mat.set_shader_parameter("fade_m", POOL_M)
+	_lens_mat.set_shader_parameter("fade_m", LENS_M)
+	_lens_mat.set_shader_parameter("fade_from", LENS_FADE_FROM)
+
+## Every lamp in the city (data/world/lamp_index.json), loaded once behind the loading screen.
+## Returns the number of lamp heads. Chunks that stream in later replace their entry with the same
+## lamps on the real ground height.
+func load_index(path: String) -> int:
+	var f: FileAccess = FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		push_warning("StreetLights: no lamp index at %s; lamps come from streamed chunks only" % path)
+		return 0
+	var data: Dictionary = JSON.parse_string(f.get_as_text()) as Dictionary
+	_chunk_size = float(data.get("chunk_size", 250.0))
+	var n: int = 0
+	var chunks: Dictionary = data.get("chunks", {}) as Dictionary
+	for key: String in chunks:
+		var ij: PackedStringArray = key.split(",")
+		var k: Vector2i = Vector2i(int(ij[0]), int(ij[1]))
+		var recs: PackedFloat32Array = heads(chunks[key] as Array)
+		for i: int in range(0, recs.size(), REC):
+			recs[i + 6] = GROUND_DEFAULT
+		_index[k] = recs
+		if not _chunks.has(k):
+			_chunks[k] = recs
+		n += recs.size() / REC
+	_dirty = true
+	return n
 
 ## (pool, lens) brightness scale for the renderer in use. Public for tests.
 static func additive_gain(method: String = "") -> Vector2:
@@ -118,38 +157,22 @@ func _make_multimesh(nm: String, mat: ShaderMaterial, cap: int, quad: Vector3) -
 	add_child(mi)
 	return mi
 
-func add_chunk(k: Vector2i, recs: PackedFloat32Array, fade: bool = true) -> void:
+## A streamed chunk hands over its lamp heads with the real ground height. With the citywide index
+## loaded these are the SAME lamps, so nothing appears: only the ground under them is corrected.
+func add_chunk(k: Vector2i, recs: PackedFloat32Array) -> void:
 	_chunks[k] = recs
-	_dying.erase(k)
-	if fade and _fade_enabled:
-		_born[k] = Time.get_ticks_msec()
 	_dirty = true
 
+## An unloaded chunk keeps its lamps (from the index); without an index they go.
 func remove_chunk(k: Vector2i) -> void:
-	if _chunks.has(k):
-		if _fade_enabled:
-			_dying[k] = [_chunks[k], Time.get_ticks_msec() + int(FADE_S * 1000.0)]
+	if _index.has(k):
+		_chunks[k] = _index[k]
+	else:
 		_chunks.erase(k)
-		_born.erase(k)
-		_dirty = true
-
-## Whole-scene jumps (teleport, new game) show the new area at once.
-func skip_fades() -> void:
-	_born.clear()
-	_dying.clear()
 	_dirty = true
 
-## 0..1 brightness of a chunk's lamps right now (fading in after load / out after unload).
-func chunk_fade(k: Vector2i) -> float:
-	var now: int = Time.get_ticks_msec()
-	if _dying.has(k):
-		return clampf(float(int(_dying[k][1]) - now) / (FADE_S * 1000.0), 0.0, 1.0)
-	if _born.has(k):
-		return clampf(float(now - int(_born[k])) / (FADE_S * 1000.0), 0.0, 1.0)
-	return 1.0 if _chunks.has(k) else 0.0
-
-func fading() -> bool:
-	return not _born.is_empty() or not _dying.is_empty()
+func has_index() -> bool:
+	return not _index.is_empty()
 
 func lamp_count() -> int:
 	var n: int = 0
@@ -170,21 +193,8 @@ func _process(_delta: float) -> void:
 		mat.set_shader_parameter("on", on)
 		mat.set_shader_parameter("wet", rain)
 	var at: Vector3 = cam.global_position
-	var fades: bool = fading()
-	if _dirty or fades or at.distance_to(_filled_at) > REFILL_M:
+	if _dirty or at.distance_to(_filled_at) > REFILL_M:
 		refill(at)
-	if fades:
-		_end_fades()
-	_fade_enabled = true
-
-func _end_fades() -> void:
-	var now: int = Time.get_ticks_msec()
-	for k: Vector2i in _born.keys():
-		if now - int(_born[k]) >= int(FADE_S * 1000.0):
-			_born.erase(k)
-	for k: Vector2i in _dying.keys():
-		if now >= int(_dying[k][1]):
-			_dying.erase(k)
 
 ## Fill both MultiMeshes with the lamps round `at` (nearest first). Public for tests.
 func refill(at: Vector3) -> void:
@@ -192,20 +202,21 @@ func refill(at: Vector3) -> void:
 	_filled_at = at
 	var near: Array[Vector2] = [] # (distance², flat index into _all)
 	var all: Array[PackedFloat32Array] = []
-	var fade: PackedFloat32Array = PackedFloat32Array()
-	var keys: Array = _chunks.keys() + _dying.keys()
-	for k: Vector2i in keys:
-		var recs: PackedFloat32Array = _chunks[k] if _chunks.has(k) else _dying[k][0]
-		var f: float = chunk_fade(k)
-		if f <= 0.0:
-			continue
-		var ci: int = all.size()
-		all.append(recs)
-		fade.append(f)
-		for i: int in range(0, recs.size(), REC):
-			var d2: float = Vector2(recs[i] - at.x, recs[i + 2] - at.z).length_squared()
-			if d2 < LENS_M * LENS_M:
-				near.append(Vector2(d2, float(ci * 1000000 + i)))
+	# Only the chunks that reach within LENS_M (the index covers the whole city).
+	var lo: Vector2i = Vector2i(floori((at.x - LENS_M) / _chunk_size), floori((at.z - LENS_M) / _chunk_size))
+	var hi: Vector2i = Vector2i(floori((at.x + LENS_M) / _chunk_size), floori((at.z + LENS_M) / _chunk_size))
+	for ki: int in range(lo.x, hi.x + 1):
+		for kj: int in range(lo.y, hi.y + 1):
+			var k: Vector2i = Vector2i(ki, kj)
+			if not _chunks.has(k):
+				continue
+			var recs: PackedFloat32Array = _chunks[k]
+			var ci: int = all.size()
+			all.append(recs)
+			for i: int in range(0, recs.size(), REC):
+				var d2: float = Vector2(recs[i] - at.x, recs[i + 2] - at.z).length_squared()
+				if d2 < LENS_M * LENS_M:
+					near.append(Vector2(d2, float(ci * SLOT + i)))
 	near.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
 	var pools: MultiMesh = _pools.multimesh
 	var lenses: MultiMesh = _lenses.multimesh
@@ -215,9 +226,8 @@ func refill(at: Vector3) -> void:
 		if nl >= MAX_LENSES:
 			break
 		var code: int = int(e.y)
-		var f: float = fade[code / 1000000]
-		var recs: PackedFloat32Array = all[code / 1000000]
-		var i: int = code % 1000000
+		var recs: PackedFloat32Array = all[code / SLOT]
+		var i: int = code % SLOT
 		var p: Vector3 = Vector3(recs[i], recs[i + 1], recs[i + 2])
 		var road: Vector3 = Vector3(recs[i + 3], 0.0, recs[i + 4])
 		var kind: int = int(recs[i + 5])
@@ -225,7 +235,7 @@ func refill(at: Vector3) -> void:
 		var h: float = maxf(2.0, p.y - ground)
 		var tint: Color = TINT[kind]
 		lenses.set_instance_transform(nl, Transform3D(Basis.IDENTITY, p))
-		lenses.set_instance_custom_data(nl, Color(tint.r, tint.g, tint.b, INTENSITY[kind] * f))
+		lenses.set_instance_custom_data(nl, Color(tint.r, tint.g, tint.b, INTENSITY[kind]))
 		nl += 1
 		if np < MAX_POOLS and e.x < POOL_M * POOL_M:
 			# The quad spans 2 × 2 units: scale it to the pool's reach (≈ 3 h along the road,
@@ -234,7 +244,7 @@ func refill(at: Vector3) -> void:
 			var across: Vector3 = Vector3(along.z, 0.0, -along.x)
 			var b: Basis = Basis(across * h * 2.0, Vector3.UP, along * h * 3.0)
 			pools.set_instance_transform(np, Transform3D(b, Vector3(p.x, ground + 0.07, p.z)))
-			pools.set_instance_custom_data(np, Color(tint.r, tint.g, tint.b, INTENSITY[kind] * f))
+			pools.set_instance_custom_data(np, Color(tint.r, tint.g, tint.b, INTENSITY[kind]))
 			np += 1
 	pools.visible_instance_count = np
 	lenses.visible_instance_count = nl
