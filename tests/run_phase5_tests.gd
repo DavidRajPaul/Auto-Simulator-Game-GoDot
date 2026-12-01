@@ -40,6 +40,7 @@ func _run() -> void:
 	await _test_atmosphere(main)
 	await _test_monsoon(main, world, auto, manifest)
 	await _test_back_button(main)
+	await _test_haptics(main, auto)
 	main.queue_free()
 	await _physics(2)
 
@@ -261,6 +262,37 @@ func _test_monsoon(main: Node, world: WorldChunkStreamer, auto: AutoRickshawCont
 	SignalBus.wiper_toggled.emit(false)
 	SignalBus.camera_mode_changed.emit("Chase")
 	GameState.set_rain(false)
+
+## Dec 1 owner report: "vibration on, rammed vehicles and boards, nothing". Every buzz goes through
+## Haptics (never Input.vibrate_handheld elsewhere): long enough to be felt, once per crash.
+func _test_haptics(main: Node, auto: AutoRickshawController) -> void:
+	GameState.settings["vibration"] = true
+	Haptics.clock_override = 10000 # fake clock: the merge window is wall time otherwise
+	var n0: int = Haptics.count
+	Haptics.buzz(12, 0.3)
+	_check("A buzz is never shorter than a phone motor can render", Haptics.last_ms >= Haptics.MIN_MS and Haptics.last_strength >= 0.4 and Haptics.count == n0 + 1,
+		"%d ms @ %.2f" % [Haptics.last_ms, Haptics.last_strength])
+	Haptics.clock_override += 500
+	SignalBus.player_impact.emit({"speed_mps": 1.3, "kind": "prop", "severity": 1.3 / 8.0})
+	await get_tree().process_frame
+	_check("Even the lightest counted hit buzzes (a board, a scooter shove)", Haptics.count == n0 + 2, "count %d" % (Haptics.count - n0))
+	Haptics.clock_override += 500
+	var c1: int = Haptics.count
+	SignalBus.player_impact.emit({"speed_mps": 7.0, "kind": "vehicle", "severity": 0.9})
+	SignalBus.player_collision.emit(7.0)
+	await get_tree().process_frame
+	_check("One hard crash is one buzz, long and full strength", Haptics.count == c1 + 1 and Haptics.last_ms >= 200 and Haptics.last_strength >= 0.95,
+		"%d buzzes, %d ms @ %.2f" % [Haptics.count - c1, Haptics.last_ms, Haptics.last_strength])
+	Haptics.clock_override += 500
+	GameState.settings["vibration"] = false
+	var c2: int = Haptics.count
+	SignalBus.player_impact.emit({"speed_mps": 7.0, "kind": "vehicle", "severity": 0.9})
+	await get_tree().process_frame
+	_check("Vibration OFF buzzes nothing", Haptics.count == c2)
+	GameState.settings["vibration"] = true
+	Haptics.test()
+	_check("Switching it on gives a test buzz", Haptics.last_ms >= 150 and Haptics.last_strength >= 0.99)
+	Haptics.clock_override = -1
 
 func _test_back_button(main: Node) -> void:
 	var ui: GarageUI = main.get_node("GarageUI") as GarageUI

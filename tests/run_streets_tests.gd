@@ -386,10 +386,10 @@ func _test_thunderstorm(city: Node) -> void:
 	# Distance rules.
 	_check("Thunder gets quieter with distance, from loud overhead to faint far off",
 		Thunderstorm.thunder_db(200.0) > Thunderstorm.thunder_db(1000.0) and Thunderstorm.thunder_db(1000.0) > Thunderstorm.thunder_db(8000.0)
-		and Thunderstorm.thunder_db(200.0) > -3.0 and Thunderstorm.thunder_db(9000.0) < -20.0,
+		and Thunderstorm.thunder_db(200.0) > -3.0 and Thunderstorm.thunder_db(9000.0) < -15.0 and Thunderstorm.thunder_db(1500.0) > -12.0,
 		"%.1f / %.1f / %.1f dB" % [Thunderstorm.thunder_db(200.0), Thunderstorm.thunder_db(1000.0), Thunderstorm.thunder_db(8000.0)])
 	_check("Air takes the highs: a close crack is bright, a far roll is only bass",
-		Thunderstorm.thunder_cutoff_hz(250.0) > 10000.0 and Thunderstorm.thunder_cutoff_hz(8000.0) < 1000.0)
+		Thunderstorm.thunder_cutoff_hz(250.0) > 10000.0 and Thunderstorm.thunder_cutoff_hz(8000.0) < 1500.0)
 	_check("Close, mid and far strikes pick their own recordings",
 		Thunderstorm.pool_for(400.0) == "close" and Thunderstorm.pool_for(3000.0) == "mid" and Thunderstorm.pool_for(9000.0) == "far")
 	_check("The sky glow carries further than the light on the street",
@@ -443,9 +443,17 @@ func _test_thunderstorm(city: Node) -> void:
 	ts._t += 8000.0 / Thunderstorm.SPEED_OF_SOUND_MPS
 	await get_tree().process_frame
 	_check("A far strike only rumbles: a far recording, quiet and low",
-		(ts.pools["far"] as PackedStringArray).has(str(ts.last_thunder.get("file", ""))) and float(ts.last_thunder["db"]) < -18.0
-		and float(ts.last_thunder["cutoff_hz"]) < 1000.0 and float(ts.last_thunder["pan"]) < 0.0, str(ts.last_thunder))
+		(ts.pools["far"] as PackedStringArray).has(str(ts.last_thunder.get("file", ""))) and float(ts.last_thunder["db"]) < -15.0
+		and float(ts.last_thunder["cutoff_hz"]) < 1500.0 and float(ts.last_thunder["pan"]) < 0.0, str(ts.last_thunder))
 	SignalBus.lightning_struck.disconnect(cb)
+	# Dec 1 owner report: "no lightning sounds". A storm's typical strike must be audible on a phone.
+	_check("A typical storm strike is audible: nothing within the storm's reach falls under -20 dB",
+		Thunderstorm.thunder_db(Thunderstorm.EDGE_KM * 1000.0) > -22.0 and Thunderstorm.thunder_db(Thunderstorm.CLOSEST_KM.y * 1000.0 * 1.45) > -14.0,
+		"%.1f / %.1f dB" % [Thunderstorm.thunder_db(Thunderstorm.EDGE_KM * 1000.0), Thunderstorm.thunder_db(Thunderstorm.CLOSEST_KM.y * 1450.0)])
+	ts.strike(6000.0, 0.0, false)
+	var lag: float = float((ts.pending[ts.pending.size() - 1] as Array)[0]) - ts._t
+	_check("The bang follows the flash within %.1f s even for a distant strike" % Thunderstorm.MAX_SOUND_LAG_S, lag <= Thunderstorm.MAX_SOUND_LAG_S + 0.01, "%.2f s" % lag)
+	ts.pending.clear()
 	# A storm day: strikes come by themselves, closest in the middle of the rain.
 	GameState.thunder_override = 1
 	GameState.set_rain(true, 120.0)

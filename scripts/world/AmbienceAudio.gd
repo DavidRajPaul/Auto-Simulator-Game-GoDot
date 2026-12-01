@@ -11,6 +11,8 @@ const FILES: Dictionary = {
 	"sea": "res://assets/audio/ambience/sea_waves_loop.ogg",
 	"market": "res://assets/audio/ambience/market_loop.ogg",
 	"rain": "res://assets/audio/ambience/rain_roof_loop.ogg",
+	# Heavy downpour bed (tools/assets/make_storm_rain.py), layered under the roof loop in a storm.
+	"storm_rain": "res://assets/audio/ambience/rain_storm_loop.ogg",
 	"city": "res://assets/audio/ambience/city_traffic_loop.ogg",
 	"crows": "res://assets/audio/ambience/crows_loop.ogg",
 	"birds": "res://assets/audio/ambience/birds_city_loop.ogg",
@@ -30,7 +32,7 @@ const SHOT_VOICES: int = 2
 const MARKET_ZONES: PackedStringArray = ["mylapore", "t_nagar", "anna_salai"]
 const SEA_ZONE: String = "marina"
 const SILENT_DB: float = -60.0
-const FULL_DB: Dictionary = {"sea": -8.0, "market": -12.0, "rain": -6.0, "city": -15.0, "crows": -17.0, "birds": -18.0, "night": -20.0}
+const FULL_DB: Dictionary = {"sea": -8.0, "market": -12.0, "rain": -6.0, "storm_rain": -5.0, "city": -15.0, "crows": -17.0, "birds": -18.0, "night": -20.0}
 const FADE_PER_S: float = 0.6
 
 @export var world_dir: String = "res://data/world"
@@ -38,7 +40,7 @@ const FADE_PER_S: float = 0.6
 var players: Dictionary = {} # kind -> AudioStreamPlayer
 var _zones: Array[Dictionary] = []
 var _player_pos: Vector3 = Vector3.ZERO
-var _level: Dictionary = {"sea": 0.0, "market": 0.0, "rain": 0.0, "city": 0.0, "crows": 0.0, "birds": 0.0, "night": 0.0}
+var _level: Dictionary = {"sea": 0.0, "market": 0.0, "rain": 0.0, "storm_rain": 0.0, "city": 0.0, "crows": 0.0, "birds": 0.0, "night": 0.0}
 var shot_streams: Dictionary = {} # kind -> AudioStream
 var last_shot: String = ""
 var _shot_voices: Array[AudioStreamPlayer] = []
@@ -107,7 +109,10 @@ func targets() -> Dictionary:
 	# away from the bazaars. Rain sends all three to shelter.
 	var dry: float = 0.0 if rain else 1.0
 	var dawn: float = clampf((DAWN_END_MIN - GameState.shift_minute) / 90.0, 0.0, 1.0)
-	return {"sea": sea, "market": market, "rain": 1.0 if rain else 0.0, "city": city,
+	# A thunderstorm adds the downpour bed and drowns the city out a little more.
+	var storm: float = GameState.storm_intensity()
+	city *= 1.0 - 0.4 * storm
+	return {"sea": sea, "market": market, "rain": 1.0 if rain else 0.0, "storm_rain": storm, "city": city,
 		"crows": dry * (0.0 if night else 1.0) * (1.0 - 0.6 * market) * (0.6 + 0.4 * dawn),
 		"birds": dry * dawn * (0.0 if night else 1.0),
 		"night": dry * (1.0 if night else 0.0) * (1.0 - 0.7 * market)}

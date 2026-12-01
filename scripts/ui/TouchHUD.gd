@@ -632,8 +632,7 @@ func _press(button_name: String) -> void:
 		_pressed_at[action] = Engine.get_process_frames()
 	if button_name == "SteerLeft" or button_name == "SteerRight":
 		steer_value = -1.0 if button_name == "SteerLeft" else 1.0
-	if OS.get_name() == "Android" and bool(GameState.settings.get("vibration", true)):
-		Input.vibrate_handheld(12)
+	Haptics.tick()
 
 func _release(button_name: String) -> void:
 	var e: Dictionary = _buttons[button_name]

@@ -337,6 +337,7 @@ func open_settings() -> void:
 		func(i: int) -> void:
 			GameState.set_setting("frame_rate", i)
 			open_settings())
+	_settings_hint(tr("FRAME_RATE_HINT"))
 	if DailyReminder.is_supported():
 		_choice(tr("DAILY_REMINDER"), PackedStringArray([tr("ON"), tr("OFF")]), 0 if DailyReminder.is_on() else 1,
 			func(i: int) -> void:
@@ -811,6 +812,13 @@ func _panel_text(text: String) -> void:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_panel_body.add_child(l)
+
+## One plain-language line under a setting's buttons (what the options mean).
+func _settings_hint(text: String) -> void:
+	var h: Label = UIKit.label(text, 17, UIKit.MUTED)
+	h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_panel_body.add_child(h)
 
 func _choice(title: String, options: PackedStringArray, selected: int, on_pick: Callable) -> void:
 	_panel_body.add_child(UIKit.label(title, 22, UIKit.YELLOW, true))

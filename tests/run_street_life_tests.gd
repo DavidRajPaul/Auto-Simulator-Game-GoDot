@@ -675,15 +675,32 @@ func _test_living_city() -> void:
 
 	# --- Rain splashes on the ground, rings on the road.
 	var splashes: RainSplashes = world.get_node("RainSplashes") as RainSplashes
+	GameState.thunder_override = 0 # plain rain: today's storm roll must not change the counts
 	GameState.set_rain(true, 60.0)
 	splashes.rain = 1.0
+	splashes.storm = 0.0
 	for i: int in 3:
 		await get_tree().process_frame
 	_check("Rain splashes on the ground round the camera (one MultiMesh)", splashes.splash_count() == RainSplashes.COUNT and (world._street_mat.get_shader_parameter("rain_rings") as float) > 0.5)
-	_check("Falling rain: lit streaks round the camera, one MultiMesh, world-anchored", splashes._streaks.visible and splashes._streaks.multimesh.instance_count == RainSplashes.STREAKS
+	_check("Falling rain: lit streaks round the camera, one MultiMesh, world-anchored", splashes._streaks.visible and splashes._streaks.multimesh.instance_count == RainSplashes.STREAKS + RainSplashes.STREAK_STORM_EXTRA and splashes._streaks.multimesh.visible_instance_count == RainSplashes.STREAKS
 		and splashes._streak_mat.shader.resource_path.ends_with("rain_streaks.gdshader") and not (splashes._streak_mat.shader.code.contains("unshaded")))
+	# Dec 1 owner: "improve the rain intensity" - a thunderstorm draws more from the SAME MultiMeshes.
+	GameState.thunder_override = 1
+	for i: int in 3:
+		await get_tree().process_frame
+	splashes.storm = 1.0
+	await get_tree().process_frame
+	_check("A thunderstorm rains harder: more streaks and splashes from the same two MultiMeshes",
+		GameState.storm_intensity() >= 0.5 and splashes._streaks.multimesh.visible_instance_count > RainSplashes.STREAKS
+		and splashes.splash_count() > RainSplashes.COUNT and splashes._streaks.multimesh.visible_instance_count <= splashes._streaks.multimesh.instance_count,
+		"%d streaks, %d splashes" % [splashes._streaks.multimesh.visible_instance_count, splashes.splash_count()])
+	splashes.storm = 0.0
+	GameState.thunder_override = 0
+	for i: int in 3:
+		await get_tree().process_frame
 	_check("Tyre spray is soft mist that fades before the camera, not boxes", (splashes._spray.mesh as QuadMesh).material is ShaderMaterial
 		and ((splashes._spray.mesh as QuadMesh).material as ShaderMaterial).shader.code.contains("cam_fade"))
+	GameState.thunder_override = -1
 	GameState.set_rain(false, 0.0)
 	splashes.rain = 0.0
 	for i: int in 3:

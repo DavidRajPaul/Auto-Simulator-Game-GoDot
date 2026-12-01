@@ -34,19 +34,32 @@ const FAR_M: float = 5000.0
 ## a point (-4.5 dB, not -6 dB, per doubling).
 const REF_M: float = 250.0
 const LOUDEST_DB: float = -1.0
-const DB_PER_DOUBLING: float = 4.5
-const QUIETEST_DB: float = -30.0
+## Dec 1 owner report ("I don't hear any lightning sounds"): a phone speaker has almost no bass
+## and the old model put a normal strike 2-10 km away at -17 .. -30 dB with the treble cut, which
+## is silence next to the rain loop. Storms now pass closer (CLOSEST_KM / EDGE_KM), distant
+## thunder falls off a little slower, and its low-pass keeps more of the body.
+const DB_PER_DOUBLING: float = 3.5
+const QUIETEST_DB: float = -26.0
 const CUTOFF_NEAR_HZ: float = 16000.0
-const CUTOFF_MIN_HZ: float = 320.0
+const CUTOFF_MIN_HZ: float = 450.0
+const CUTOFF_EXPONENT: float = -0.75
+## Real thunder lags the flash by d / 343 s (25 s at 8 km): in a game that reads as "no sound".
+## The lag is capped so the bang still follows the flash while the player is looking.
+const MAX_SOUND_LAG_S: float = 3.5
 
 ## Storm path: closest approach per day between these (km); the storm starts / ends this far.
-const CLOSEST_KM: Vector2 = Vector2(0.4, 3.5)
-const EDGE_KM: float = 10.0
+const CLOSEST_KM: Vector2 = Vector2(0.3, 1.5)
+const EDGE_KM: float = 6.0
 ## Seconds between strikes at the storm's peak and at its edges (scaled by a random 0.6-1.4).
-const GAP_PEAK_S: float = 8.0
-const GAP_EDGE_S: float = 28.0
-const GROUND_SHARE: float = 0.35
-const MIN_STRIKE_M: float = 160.0
+const GAP_PEAK_S: float = 6.0
+const GAP_EDGE_S: float = 20.0
+## Cloud-to-ground strikes draw a bolt; the rest are sheet flashes inside the cloud.
+const GROUND_SHARE: float = 0.6
+const MIN_STRIKE_M: float = 150.0
+## Share of automatic strikes aimed into the camera's view (+- VIEW_SPREAD rad), so the bolt is
+## actually seen instead of striking behind the player.
+const VIEW_SHARE: float = 0.75
+const VIEW_SPREAD: float = 0.6
 
 ## Light. Each stroke decays with STROKE_TAU_S; brightness at distance d is 1 / (1 + (d / LIGHT_HALF_M)^1.3).
 const STROKE_TAU_S: float = 0.07
@@ -65,7 +78,9 @@ const CLOUD_BASE_M: float = 1100.0
 const BOLT_DRAW_M: float = 330.0
 const BOLT_MAX_M: float = 9000.0
 ## Core width (m) as seen at draw distance: ~2-3 px on a phone.
-const BOLT_CORE_M: float = 0.7
+const BOLT_CORE_M: float = 1.5
+## The bolt's own afterglow: slower than the street flash so the channel is seen, not just felt.
+const BOLT_TAU_S: float = 0.16
 
 @export var environment_path: NodePath
 
@@ -195,7 +210,7 @@ static func thunder_db(distance_m: float) -> float:
 
 ## Air absorbs high frequencies over distance: a strike next door cracks, a far one only rumbles.
 static func thunder_cutoff_hz(distance_m: float) -> float:
-	return clampf(CUTOFF_NEAR_HZ * pow(maxf(distance_m, REF_M) / REF_M, -0.95), CUTOFF_MIN_HZ, CUTOFF_NEAR_HZ)
+	return clampf(CUTOFF_NEAR_HZ * pow(maxf(distance_m, REF_M) / REF_M, CUTOFF_EXPONENT), CUTOFF_MIN_HZ, CUTOFF_NEAR_HZ)
 
 static func light_falloff(distance_m: float) -> float:
 	return 1.0 / (1.0 + pow(distance_m / LIGHT_HALF_M, 1.3))
@@ -254,6 +269,12 @@ func _auto_strike() -> void:
 	var peak: float = storm_peak()
 	var d: float = maxf(MIN_STRIKE_M, storm_centre_m() * _rng.randf_range(0.55, 1.45))
 	var bearing: float = _storm_bearing + _rng.randf_range(-0.9, 0.9)
+	var cam: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam != null and _rng.randf() < VIEW_SHARE:
+		var fwd: Vector3 = -cam.global_transform.basis.z
+		fwd.y = 0.0
+		if fwd.length_squared() > 0.01:
+			bearing = atan2(fwd.z, fwd.x) + _rng.randf_range(-VIEW_SPREAD, VIEW_SPREAD)
 	strike(d, bearing, _rng.randf() < GROUND_SHARE)
 	_next_strike = _t + lerpf(GAP_EDGE_S, GAP_PEAK_S, peak) * _rng.randf_range(0.6, 1.4)
 
@@ -286,7 +307,7 @@ func strike(distance_m: float, bearing: float, to_ground: bool) -> void:
 		for i: int in 1 + _rng.randi_range(0, 2):
 			strokes.append(Vector2(t, _rng.randf_range(0.5, 1.0)))
 			t += _rng.randf_range(0.08, 0.22)
-	pending.append([_t + distance_m / SPEED_OF_SOUND_MPS, distance_m, bearing])
+	pending.append([_t + minf(distance_m / SPEED_OF_SOUND_MPS, MAX_SOUND_LAG_S), distance_m, bearing])
 	SignalBus.lightning_struck.emit(at, distance_m, to_ground)
 
 ## Flash 0..1 before distance (sum of the strokes' decaying peaks).
@@ -296,6 +317,14 @@ func flash_envelope() -> float:
 	for s: Vector2 in strokes:
 		if _t >= s.x:
 			e += s.y * exp(-(_t - s.x) / tau)
+	return minf(e, 1.3)
+
+## The bolt's brightness: the strokes again, with a slower decay, so the channel lingers.
+func bolt_envelope() -> float:
+	var e: float = 0.0
+	for s: Vector2 in strokes:
+		if _t >= s.x:
+			e += s.y * exp(-(_t - s.x) / BOLT_TAU_S)
 	return minf(e, 1.3)
 
 ## How brightly the strike lights the street right now (0 = no flash).
@@ -317,8 +346,9 @@ func _apply_flash() -> void:
 	var ground: float = flash_brightness()
 	var sky: float = env * sky_falloff(flash_distance_m)
 	_set_light(ground, sky)
-	bolt.visible = flash_to_ground and flash_distance_m < BOLT_MAX_M and env > 0.05
-	_bolt_mat.albedo_color = Color(1.0, 1.0, 1.0) * clampf(env * 1.6, 0.0, 2.0)
+	var glow: float = bolt_envelope()
+	bolt.visible = flash_to_ground and flash_distance_m < BOLT_MAX_M and glow > 0.05
+	_bolt_mat.albedo_color = Color(1.0, 1.0, 1.0) * clampf(glow * 1.8, 0.0, 2.0)
 	_lit_last_frame = true
 
 func _set_light(ground: float, sky: float) -> void:
@@ -395,21 +425,33 @@ func _pan_for(bearing: float, distance_m: float) -> float:
 func _build_bolt(flat: Vector3, distance_m: float) -> void:
 	var draw_m: float = minf(distance_m, BOLT_DRAW_M)
 	var k: float = draw_m / distance_m
-	var main: PackedVector2Array = _channel(Vector2(_rng.randf_range(-80.0, 80.0), CLOUD_BASE_M), Vector2(0.0, 0.0), 7, 0.22)
+	var main: PackedVector2Array = _channel(Vector2(_rng.randf_range(-120.0, 120.0), CLOUD_BASE_M), Vector2(0.0, 0.0), 8, 0.2)
 	var verts: PackedVector3Array = PackedVector3Array()
 	var cols: PackedColorArray = PackedColorArray()
 	# Widths are set for what the eye sees at draw distance (the node is scaled by k), so a far
-	# bolt stays a few pixels wide instead of vanishing below one.
+	# bolt stays a few pixels wide instead of vanishing below one. Three layers, like a real
+	# photograph: a wide faint violet-blue halo, a brighter blue glow, a white-hot core.
 	var core: float = BOLT_CORE_M / k
-	_ribbon(verts, cols, main, core * 5.0, Color(0.45, 0.55, 1.0, 0.22))
-	_ribbon(verts, cols, main, core, Color(1.0, 1.0, 1.0, 1.0))
-	for b: int in _rng.randi_range(2, 4):
-		var from: Vector2 = main[_rng.randi_range(main.size() / 8, main.size() / 2)]
-		var drop: float = from.y * _rng.randf_range(0.25, 0.5)
-		var to: Vector2 = from + Vector2(_rng.randf_range(-0.6, 0.6) * drop, -drop)
-		var br: PackedVector2Array = _channel(from, to, 5, 0.3)
-		_ribbon(verts, cols, br, core * 3.0, Color(0.45, 0.55, 1.0, 0.12))
-		_ribbon(verts, cols, br, core * 0.55, Color(0.9, 0.92, 1.0, 0.7))
+	_ribbon(verts, cols, main, core * 14.0, Color(0.5, 0.45, 1.0, 0.07), 0.6)
+	_ribbon(verts, cols, main, core * 5.0, Color(0.55, 0.65, 1.0, 0.25), 0.6)
+	_ribbon(verts, cols, main, core, Color(1.0, 1.0, 1.0, 1.0), 0.7)
+	# Forks: 4-7 branches off the upper two thirds of the channel, each leaning away from the
+	# main stroke and heading down, thinning as they go; some fork again.
+	var forks: int = _rng.randi_range(4, 7)
+	for b: int in forks:
+		var from: Vector2 = main[_rng.randi_range(main.size() / 12, main.size() * 2 / 3)]
+		var drop: float = from.y * _rng.randf_range(0.2, 0.5)
+		var lean: float = _rng.randf_range(0.25, 0.9) * (1.0 if _rng.randf() < 0.5 else -1.0)
+		var to: Vector2 = from + Vector2(lean * drop, -drop)
+		var br: PackedVector2Array = _channel(from, to, 6, 0.3)
+		_ribbon(verts, cols, br, core * 4.0, Color(0.55, 0.65, 1.0, 0.14), 0.3)
+		_ribbon(verts, cols, br, core * 0.6, Color(0.92, 0.94, 1.0, 0.8), 0.35)
+		if _rng.randf() < 0.5:
+			var from2: Vector2 = br[_rng.randi_range(br.size() / 6, br.size() * 2 / 3)]
+			var drop2: float = maxf(from2.y, 10.0) * _rng.randf_range(0.15, 0.35)
+			var to2: Vector2 = from2 + Vector2(-signf(lean) * _rng.randf_range(0.3, 0.9) * drop2, -drop2)
+			var sub: PackedVector2Array = _channel(from2, to2, 5, 0.3)
+			_ribbon(verts, cols, sub, core * 0.4, Color(0.9, 0.93, 1.0, 0.65), 0.25)
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
@@ -437,15 +479,19 @@ func _channel(a: Vector2, b: Vector2, levels: int, rough: float) -> PackedVector
 		pts = nxt
 	return pts
 
-func _ribbon(verts: PackedVector3Array, cols: PackedColorArray, pts: PackedVector2Array, width: float, c: Color) -> void:
+## `taper` is the width at the far end as a share of the start (a stroke thins towards its tip).
+func _ribbon(verts: PackedVector3Array, cols: PackedColorArray, pts: PackedVector2Array, width: float, c: Color, taper: float = 1.0) -> void:
+	var n: float = float(maxi(pts.size() - 1, 1))
 	for i: int in pts.size() - 1:
 		var p: Vector2 = pts[i]
 		var q: Vector2 = pts[i + 1]
-		var side: Vector2 = (q - p).orthogonal().normalized() * width * 0.5
-		var a: Vector3 = Vector3(p.x - side.x, p.y - side.y, 0.0)
-		var b: Vector3 = Vector3(p.x + side.x, p.y + side.y, 0.0)
-		var cc: Vector3 = Vector3(q.x + side.x, q.y + side.y, 0.0)
-		var d: Vector3 = Vector3(q.x - side.x, q.y - side.y, 0.0)
+		var side_dir: Vector2 = (q - p).orthogonal().normalized()
+		var w0: float = width * lerpf(1.0, taper, float(i) / n) * 0.5
+		var w1: float = width * lerpf(1.0, taper, float(i + 1) / n) * 0.5
+		var a: Vector3 = Vector3(p.x - side_dir.x * w0, p.y - side_dir.y * w0, 0.0)
+		var b: Vector3 = Vector3(p.x + side_dir.x * w0, p.y + side_dir.y * w0, 0.0)
+		var cc: Vector3 = Vector3(q.x + side_dir.x * w1, q.y + side_dir.y * w1, 0.0)
+		var d: Vector3 = Vector3(q.x - side_dir.x * w1, q.y - side_dir.y * w1, 0.0)
 		verts.append_array(PackedVector3Array([a, b, cc, a, cc, d]))
 		for j: int in 6:
 			cols.append(c)

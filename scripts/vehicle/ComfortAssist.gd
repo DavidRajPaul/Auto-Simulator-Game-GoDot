@@ -34,12 +34,12 @@ func _ready() -> void:
 	SignalBus.speed_updated.connect(func(k: float) -> void: _speed_kmh = k)
 	SignalBus.recover_requested.connect(recover)
 	# Haptics.
-	SignalBus.horn_blasted.connect(func(_o: Vector3, _f: Vector3, _r: float, _t: int) -> void: vibrate(30))
-	SignalBus.player_collision.connect(func(i: float) -> void: vibrate(clampi(int(i * 25.0), 40, 300)))
-	SignalBus.near_miss.connect(func(_c: float) -> void: vibrate(40))
+	SignalBus.horn_blasted.connect(func(_o: Vector3, _f: Vector3, _r: float, _t: int) -> void: vibrate(45))
+	# Crashes buzz through CollisionFX -> Haptics.impact (scaled by severity), once per hit.
+	SignalBus.near_miss.connect(func(_c: float) -> void: vibrate(60))
 	SignalBus.haggle_resolved.connect(func(r: Dictionary) -> void:
 		if bool(r["accepted"]):
-			vibrate(70))
+			vibrate(90))
 
 func _physics_process(delta: float) -> void:
 	if _player == null:
@@ -225,5 +225,4 @@ func _route_remaining() -> float:
 # --- Haptics -------------------------------------------------------------------------------
 
 func vibrate(ms: int) -> void:
-	if bool(GameState.settings.get("vibration", true)) and OS.has_feature("mobile"):
-		Input.vibrate_handheld(ms, 0.6)
+	Haptics.tap(ms)
