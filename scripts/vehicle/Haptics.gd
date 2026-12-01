@@ -49,7 +49,7 @@ static func buzz(ms: int, strength: float = 1.0) -> void:
 		return
 	var now: int = _now()
 	var s: float = clampf(strength, 0.4, 1.0)
-	if now - _last_at_ms < MERGE_WINDOW_MS and s <= _last_strength:
+	if now >= _last_at_ms and now - _last_at_ms < MERGE_WINDOW_MS and s <= _last_strength:
 		return
 	_last_at_ms = now
 	_last_strength = s
@@ -73,7 +73,7 @@ static func tap(ms: int = 60) -> void:
 static func tick() -> void:
 	if not enabled() or not available():
 		return
-	if _now() - _last_at_ms < MERGE_WINDOW_MS:
+	if _now() >= _last_at_ms and _now() - _last_at_ms < MERGE_WINDOW_MS:
 		return
 	Input.vibrate_handheld(30, 0.5)
 

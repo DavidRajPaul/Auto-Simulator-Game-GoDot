@@ -64,7 +64,10 @@ func _ready() -> void:
 	add_child(_player)
 	_call_player = AudioStreamPlayer3D.new()
 	_call_player.name = "Call"
-	_call_player.unit_size = 12.0
+	# A rider calls from the kerb 20-40 m away; at unit 12 / 0 dB that landed level with the engine
+	# (about -24 LUFS) and was lost on a phone speaker (Dec 1 audibility pass).
+	_call_player.unit_size = 18.0
+	_call_player.volume_db = 3.0
 	_call_player.max_distance = 80.0
 	add_child(_call_player)
 
@@ -152,7 +155,12 @@ func busy() -> bool:
 	return _left > 0.0 or not _queue.is_empty()
 
 
+func _exit_tree() -> void:
+	Dialogue.set_talking(&"savari", false)
+
+
 func _process(delta: float) -> void:
+	Dialogue.set_talking(&"savari", _left > 0.0 and _player.playing)
 	if _left <= 0.0:
 		return
 	_left -= delta

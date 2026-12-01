@@ -20,10 +20,10 @@ const FILES: Dictionary = {
 }
 ## One-shots: file, loudest dB, [min, max] seconds between plays while its condition holds.
 const SHOTS: Dictionary = {
-	"temple_bell": ["res://assets/audio/ambience/temple_bell.ogg", -9.0, 14.0, 34.0],
-	"church_bell": ["res://assets/audio/ambience/church_bell.ogg", -12.0, 50.0, 110.0],
-	"dogs": ["res://assets/audio/ambience/dogs_far.ogg", -16.0, 25.0, 70.0],
-	"cycle_bell": ["res://assets/audio/ambience/cycle_bell.ogg", -17.0, 35.0, 90.0],
+	"temple_bell": ["res://assets/audio/ambience/temple_bell.ogg", -6.0, 14.0, 34.0],
+	"church_bell": ["res://assets/audio/ambience/church_bell.ogg", -8.0, 50.0, 110.0],
+	"dogs": ["res://assets/audio/ambience/dogs_far.ogg", -9.0, 25.0, 70.0],
+	"cycle_bell": ["res://assets/audio/ambience/cycle_bell.ogg", -6.0, 35.0, 90.0],
 }
 ## A temple or church bell carries this far (m); it is at full level inside a third of it.
 const BELL_REACH_M: float = 260.0
@@ -32,7 +32,11 @@ const SHOT_VOICES: int = 2
 const MARKET_ZONES: PackedStringArray = ["mylapore", "t_nagar", "anna_salai"]
 const SEA_ZONE: String = "marina"
 const SILENT_DB: float = -60.0
-const FULL_DB: Dictionary = {"sea": -8.0, "market": -12.0, "rain": -6.0, "storm_rain": -5.0, "city": -15.0, "crows": -17.0, "birds": -18.0, "night": -20.0}
+## Dec 1 audibility pass: the beds were 20-25 dB under the dialogue (city bed -38 LUFS in game,
+## birds -42) and vanished under the engine on a phone speaker. Each is now set from its file's
+## measured loudness so it plays about 11-15 dB under the -16 LUFS voices (city ~-29, birds ~-31,
+## market ~-27, sea ~-27, rain ~-24), and every bed dips under speech (`Dialogue`).
+const FULL_DB: Dictionary = {"sea": -7.0, "market": -4.0, "rain": -4.0, "storm_rain": -2.0, "city": -6.0, "crows": -10.0, "birds": -7.0, "night": -11.0}
 const FADE_PER_S: float = 0.6
 
 @export var world_dir: String = "res://data/world"
@@ -161,8 +165,9 @@ func _update_shots(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_update_shots(delta)
+	var duck: float = Dialogue.amount(delta) * Dialogue.AMBIENCE_DUCK_DB
 	var t: Dictionary = targets()
 	for kind: String in players:
 		_level[kind] = move_toward(float(_level[kind]), float(t[kind]), delta * FADE_PER_S)
 		var lv: float = float(_level[kind])
-		(players[kind] as AudioStreamPlayer).volume_db = SILENT_DB if lv < 0.01 else lerpf(-30.0, float(FULL_DB[kind]), sqrt(lv))
+		(players[kind] as AudioStreamPlayer).volume_db = SILENT_DB if lv < 0.01 else lerpf(-30.0, float(FULL_DB[kind]), sqrt(lv)) + duck

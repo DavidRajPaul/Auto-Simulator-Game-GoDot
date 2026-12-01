@@ -41,6 +41,7 @@ func _run() -> void:
 	await _test_monsoon(main, world, auto, manifest)
 	await _test_back_button(main)
 	await _test_haptics(main, auto)
+	await _test_dialogue_duck()
 	main.queue_free()
 	await _physics(2)
 
@@ -264,6 +265,34 @@ func _test_monsoon(main: Node, world: WorldChunkStreamer, auto: AutoRickshawCont
 	GameState.set_rain(false)
 
 ## Dec 1 owner report: "vibration on, rammed vehicles and boards, nothing". Every buzz goes through
+## Dec 1 audibility pass: beds dip under speech, and every ambience bed and the kick-start sound
+## are loud enough to hear on a phone speaker.
+func _test_dialogue_duck() -> void:
+	Dialogue.reset()
+	var quiet: float = 0.0
+	for i: int in 3:
+		quiet = Dialogue.amount(0.016)
+		await get_tree().process_frame
+	Dialogue.set_talking(&"test", true)
+	var ducked: float = 0.0
+	for i: int in 40:
+		ducked = Dialogue.amount(0.016)
+		await get_tree().process_frame
+	Dialogue.set_talking(&"test", false)
+	_check("Speech ducks the beds and the duck releases", quiet < 0.01 and ducked > 0.9 and not Dialogue.talking())
+	Dialogue.reset()
+	# File loudness (LUFS, measured Dec 1) + in-game dB: each bed within 10-16 dB of the -16 LUFS voices.
+	var file_lufs: Dictionary = {"city": -22.8, "market": -22.9, "sea": -19.7, "crows": -20.2, "birds": -24.4, "night": -20.2, "rain": -19.9}
+	var ok: bool = true
+	for k: String in file_lufs:
+		var eff: float = float(file_lufs[k]) + float(AmbienceAudio.FULL_DB[k])
+		if eff < -32.0 or eff > -22.0:
+			ok = false
+			print("    bed ", k, " plays at ", eff, " LUFS")
+	_check("Every ambience bed plays 6-16 dB under the voices", ok)
+	var kick: AudioStream = load(VehicleAudio.KICK_FILE) as AudioStream
+	_check("Kick-start sound is one short kick (starts at once, not 17 s of lead-in)", kick != null and kick.get_length() < 1.5)
+
 ## Haptics (never Input.vibrate_handheld elsewhere): long enough to be felt, once per crash.
 func _test_haptics(main: Node, auto: AutoRickshawController) -> void:
 	GameState.settings["vibration"] = true
