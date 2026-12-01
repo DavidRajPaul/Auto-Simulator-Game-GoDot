@@ -518,6 +518,13 @@ func _ad_button(row: HBoxContainer, text: String, placement: String, context: Di
 	b.custom_minimum_size = Vector2(170, 64)
 	row.add_child(b)
 
+## One plain-language line under a setting's buttons (what the options mean).
+func _settings_hint(text: String) -> void:
+	var h: Label = UIKit.label(text, 17, UIKit.MUTED)
+	h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_modal_body.add_child(h)
+
 func _choice_row(title: String, options: PackedStringArray, selected: int, on_pick: Callable) -> void:
 	_modal_body.add_child(UIKit.label(title, 22, UIKit.YELLOW, true))
 	var row: HBoxContainer = HBoxContainer.new()
@@ -598,6 +605,7 @@ func _render_settings() -> void:
 		func(i: int) -> void:
 			GameState.set_setting("frame_rate", i)
 			open_pause())
+	_settings_hint(tr("FRAME_RATE_HINT"))
 	_choice_row(tr("LANGUAGE"), PackedStringArray(["English", "தமிழ்"]), 0 if str(s["language"]) == "en" else 1,
 		func(i: int) -> void:
 			GameState.set_setting("language", "en" if i == 0 else "ta")
@@ -605,7 +613,10 @@ func _render_settings() -> void:
 	_choice_row(tr("VIBRATION"), PackedStringArray([tr("ON"), tr("OFF")]), 0 if bool(s.get("vibration", true)) else 1,
 		func(i: int) -> void:
 			GameState.set_setting("vibration", i == 0)
+			if i == 0:
+				Haptics.test() # feel it straight away
 			open_pause())
+	_settings_hint(tr("VIBRATION_HINT"))
 	_choice_row(tr("GUIDE_ARROW"), PackedStringArray([tr("ON"), tr("OFF")]), 0 if bool(s.get("guidance_arrow", true)) else 1,
 		func(i: int) -> void:
 			GameState.set_setting("guidance_arrow", i == 0)

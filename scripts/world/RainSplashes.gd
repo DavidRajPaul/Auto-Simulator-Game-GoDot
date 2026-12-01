@@ -14,14 +14,24 @@ extends Node3D
 ##    drawn as soft round mist puffs (shaders/rain_mist.gdshader) that fade before the camera.
 ## The wet road's ripples are drawn by street_surface.gdshader itself.
 const COUNT: int = 380
+## Thunderstorm (Dec 1 owner: "improve the rain intensity"): more drops, faster and longer, drawn
+## from the SAME two MultiMeshes (extra instances are allocated once; `visible_instance_count`
+## says how many draw), so a storm costs fill rate, never a draw call. Low preset gets half.
+const SPLASH_STORM_EXTRA: int = 220
 const RADIUS_M: float = 12.0
 const STREAKS: int = 1400
+const STREAK_STORM_EXTRA: int = 900
+const STORM_RISE_PER_S: float = 0.15
 const STREAK_RADIUS_M: float = 16.0
 const STREAK_HEIGHT_M: float = 12.0
 const SPRAY_MIN_MPS: float = 4.0
 const FADE_PER_S: float = 0.35
 
 var rain: float = 0.0
+## Smoothed GameState.storm_intensity(): 0 in plain rain, 0.5 .. 1 in a thunderstorm.
+var storm: float = 0.0
+var _shown_splashes: int = -1
+var _shown_streaks: int = -1
 var _splashes: MultiMeshInstance3D
 var _mat: ShaderMaterial
 var _streaks: MultiMeshInstance3D
@@ -41,8 +51,8 @@ func _ready() -> void:
 	var mm: MultiMesh = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = splash_mesh()
-	mm.instance_count = COUNT
-	for i: int in COUNT:
+	mm.instance_count = COUNT + SPLASH_STORM_EXTRA
+	for i: int in COUNT + SPLASH_STORM_EXTRA:
 		mm.set_instance_transform(i, Transform3D.IDENTITY)
 	# The splashes move in the shader: never cull the batch by its rest bounds.
 	mm.custom_aabb = AABB(Vector3(-8000.0, -50.0, -8000.0), Vector3(16000.0, 150.0, 16000.0))
@@ -59,7 +69,7 @@ func _ready() -> void:
 	_streak_mat.set_shader_parameter("height", STREAK_HEIGHT_M)
 	_streaks = MultiMeshInstance3D.new()
 	_streaks.name = "Streaks"
-	_streaks.multimesh = _identity_multimesh(streak_mesh(), STREAKS)
+	_streaks.multimesh = _identity_multimesh(streak_mesh(), STREAKS + STREAK_STORM_EXTRA)
 	_streaks.material_override = _streak_mat
 	_streaks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_streaks.visible = false
@@ -166,10 +176,24 @@ func _make_particles(n: String, amount: int, life: float) -> CPUParticles3D:
 	add_child(p)
 	return p
 
+## How many splashes / streaks draw right now: the plain-rain count, plus the storm's share.
+func _apply_storm_counts() -> void:
+	var gain: float = 0.5 if int(GameState.settings.get("graphics", 1)) == 0 else 1.0
+	var splashes: int = COUNT + int(float(SPLASH_STORM_EXTRA) * storm * gain)
+	var streaks: int = STREAKS + int(float(STREAK_STORM_EXTRA) * storm * gain)
+	if splashes != _shown_splashes:
+		_shown_splashes = splashes
+		_splashes.multimesh.visible_instance_count = splashes
+	if streaks != _shown_streaks:
+		_shown_streaks = streaks
+		_streaks.multimesh.visible_instance_count = streaks
+
 func _process(delta: float) -> void:
 	rain = move_toward(rain, 1.0 if GameState.is_raining else 0.0, delta * FADE_PER_S)
+	storm = move_toward(storm, GameState.storm_intensity(), delta * STORM_RISE_PER_S)
 	_splashes.visible = rain > 0.02
 	_streaks.visible = _splashes.visible
+	_apply_storm_counts()
 	var cam: Camera3D = get_viewport().get_camera_3d()
 	if _splashes.visible and cam != null:
 		var c: Vector3 = cam.global_position
@@ -182,7 +206,9 @@ func _process(delta: float) -> void:
 		_mat.set_shader_parameter("intensity", rain)
 		_streak_mat.set_shader_parameter("centre", cam.global_position)
 		_streak_mat.set_shader_parameter("ground_y", SignalBus.surface_height(cam.global_position.x, cam.global_position.z, 0.06))
-		_streak_mat.set_shader_parameter("intensity", rain)
+		_streak_mat.set_shader_parameter("intensity", rain * (1.0 + 0.35 * storm))
+		_streak_mat.set_shader_parameter("fall_speed", 9.0 + 3.0 * storm)
+		_streak_mat.set_shader_parameter("streak_m", 0.55 + 0.2 * storm)
 	# Tyre spray: from behind the rear wheels while the auto runs on a wet road.
 	var spraying: bool = rain > 0.5 and _player_speed > SPRAY_MIN_MPS
 	if spraying:
@@ -201,4 +227,4 @@ func _on_pothole(pos: Vector3, _severity: float) -> void:
 	_burst.emitting = true
 
 func splash_count() -> int:
-	return COUNT if _splashes.visible else 0
+	return _splashes.multimesh.visible_instance_count if _splashes.visible else 0

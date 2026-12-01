@@ -12,6 +12,7 @@ Anything CC BY must be credited in the in-game Credits screen (`scripts/ui/MainM
 |---|---|---|---|
 | UI clicks, fare coin, level-up, goal, error | `assets/audio/ui/*.ogg` | [Kenney Interface Sounds](https://github.com/Calinou/kenney-interface-sounds) | CC0 |
 | Rain on the canopy | `assets/audio/ambience/rain_roof_loop.ogg` | [BigSoundBank #1293 Rain on car roof](https://bigsoundbank.com/detail-1293-rain-on-car-roof.html) | CC0 |
+| Storm downpour bed | `assets/audio/ambience/rain_storm_loop.ogg` | generated (`tools/assets/make_storm_rain.py`); replace with a real heavy-rain recording when one is found | ours |
 | Marina sea waves | `assets/audio/ambience/sea_waves_loop.ogg` | [BigSoundBank #0698 Sea Waves](https://bigsoundbank.com/sea-waves_s0698.html) | CC0 |
 | Market crowd (placeholder, French market) | `assets/audio/ambience/market_loop.ogg` | [BigSoundBank #2728 Outdoor Market #1](https://bigsoundbank.com/sound-2728-marche-exterieur-1.html) | CC0 |
 | Bus/lorry honk-back | `assets/audio/traffic/truck_horn.ogg` | [BigSoundBank #2721 Truck Horn](https://bigsoundbank.com/sound-2721-truck-horn.html) | CC0 |

@@ -29,10 +29,11 @@ GRAPHICS,Graphics,கிராஃபிக்ஸ்
 GFX_LOW,Low,லோ
 GFX_MED,Medium,மீடியம்
 GFX_HIGH,High,ஹை
-FRAME_RATE,Frame rate,ஃபிரேம் ரேட்
-FPS_AUTO,Auto,ஆட்டோ
-FPS_30,Smooth 30,ஸ்மூத் 30
-FPS_60,Always 60,எப்போதும் 60
+FRAME_RATE,Smoothness,சீரான ஓட்டம்
+FPS_AUTO,Smart,ஸ்மார்ட்
+FPS_30,Battery saver,பேட்டரி சேவர்
+FPS_60,Extra smooth,ரொம்ப ஸ்மூத்
+FRAME_RATE_HINT,"Smart picks the best for your phone. Battery saver is steady and keeps the phone cool. Extra smooth moves fastest but uses more battery.","ஸ்மார்ட் உன் போனுக்கு ஏத்தபடி தானா மாறும். பேட்டரி சேவர் சீரா ஓடும், போன் சூடாகாது. ரொம்ப ஸ்மூத் வேகமா ஓடும், பேட்டரி அதிகம் செலவாகும்."
 LANGUAGE,Language,லாங்குவேஜ்
 VOLUME,Volume,வால்யூம்
 FILL_LPG,Fill LPG,எல்பிஜி ஃபில் பண்ணு
@@ -71,6 +72,7 @@ NEXT_DAY,Start next day,அடுத்த நாளை ஆரம்பி
 RESET_PROGRESS,Reset progress,ப்ரோக்ரஸை ரீசெட் பண்ணு
 RESET_AUTO,Reset auto,ஆட்டோவை ரீசெட் பண்ணு
 VIBRATION,Vibration,அதிர்வு
+VIBRATION_HINT,"The phone buzzes when you crash, honk, or settle a fare. Switching it on gives a test buzz.","மோதும்போது, ஹாரன் அடிக்கும்போது, கட்டணம் பேசி முடிக்கும்போது போன் அதிரும். ஆன் பண்ணினா ஒரு டெஸ்ட் அதிர்வு வரும்."
 GUIDE_ARROW,Guide arrow,வழிகாட்டி அம்பு
 GUIDE_RIDER,Rider,பாசஞ்சர்
 GUIDE_DROP,Drop,டிராப்

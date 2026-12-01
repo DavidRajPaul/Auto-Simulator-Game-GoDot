@@ -906,6 +906,13 @@ func rain_progress() -> float:
 		return 0.0
 	return clampf((shift_minute - rain_window.x) / (rain_window.y - rain_window.x), 0.0, 1.0)
 
+## 0 outside a thunderstorm; inside one 0.5 (the storm's edges) .. 1 (overhead). Rain, its sound
+## and the lightning all get heavier with it (Dec 1 owner report: "improve the rain intensity").
+func storm_intensity() -> float:
+	if not is_thunderstorm():
+		return 0.0
+	return 0.5 + 0.5 * pow(sin(PI * rain_progress()), 1.3)
+
 ## Force weather (tests, debug menu). duration in game minutes.
 func set_rain(on: bool, duration_min: float = 180.0) -> void:
 	# Vector2 is 32-bit: start a hair early so float rounding can't put "now" outside the window.

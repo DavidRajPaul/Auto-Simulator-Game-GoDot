@@ -70,8 +70,7 @@ func _on_impact(info: Dictionary) -> void:
 	if sev >= 0.35:
 		_burst(_debris, at + Vector3(0, 0.5, 0), n + Vector3(0, 1.0, 0), roundi(lerpf(4.0, 14.0, sev)))
 	SignalBus.camera_shake.emit(lerpf(0.15, 1.0, sev))
-	if sev >= HARD_SEVERITY and bool(GameState.settings.get("vibration", true)):
-		Input.vibrate_handheld(roundi(lerpf(40.0, 160.0, sev)))
+	Haptics.impact(sev)
 
 func _burst(e: CPUParticles3D, at: Vector3, dir: Vector3, amount: int) -> void:
 	e.global_position = at
