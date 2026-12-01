@@ -58,8 +58,12 @@ static func level_for_xp(total_xp: int) -> int:
 		lvl += 1
 	return lvl
 
+## Translated rank name (`RANK_<n>` in ui.csv; Tamil shows the same Tanglish name in Tamil script).
 static func title(level: int) -> String:
-	return TITLES[clampi(level, 1, MAX_LEVEL) - 1]
+	var n: int = clampi(level, 1, MAX_LEVEL)
+	var key: String = "RANK_%d" % n
+	var t: String = String(TranslationServer.translate(key))
+	return TITLES[n - 1] if t == key or t == "" else t
 
 ## Cash bonus paid when reaching `level`.
 static func level_reward_inr(level: int) -> int:

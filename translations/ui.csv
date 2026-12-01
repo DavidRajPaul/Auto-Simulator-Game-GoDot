@@ -24,6 +24,9 @@ OK,OK,சரி
 CONTROLS,Controls,கன்ட்ரோல்ஸ்
 CTRL_WHEEL,Handlebar drag,ஹேண்டிலை டிராக் பண்ணு
 CTRL_ARCADE,Arrow buttons,அம்பு பட்டன்ஸ்
+CTRL_HINT_0,Put your thumb on the handlebar and slide it left or right to steer.,ஹேண்டில் மேல கட்டைவிரலை வச்சு இடது வலது தள்ளு.
+CTRL_HINT_1,Hold the left or right arrow to steer.,இடது இல்ல வலது அம்பை அழுத்தி பிடி.
+CTRL_HINT_2,"Hold the phone the way you like to drive, then tilt it like a handlebar. The way you hold it when you start is straight.","உனக்கு வசதியா போனை பிடி, அப்புறம் ஹேண்டில் மாதிரி சாய்ச்சு ஓட்டு. ஆரம்பிக்கும்போது பிடிச்ச நிலைதான் நேர்."
 CTRL_TILT,Tilt phone,போனை சாய்ச்சு
 GRAPHICS,Graphics,கிராஃபிக்ஸ்
 GFX_LOW,Low,லோ
@@ -1356,3 +1359,25 @@ VO_SQ17_D17,"Madam, I only signed for the rice.","மேடம், நான் 
 VO_SQ17_P04,"Volunteer. Congratulations. There is no pay, but there is tea.","வாலண்டியர். வாழ்த்துகள். சம்பளம் இல்ல, ஆனா டீ இருக்கு."
 VO_SQ17_P05,"Go, go. Tell Vasanthi madam we are fine. And thank you, really.","போங்க போங்க. வசந்தி மேடத்துக்குச் சொல்லுங்க, நாங்க நல்லா இருக்கோம்னு. உண்மையிலேயே நன்றி."
 VO_SQ17_D18,"Three bundles, forty people, one stove, one rule. Chennai does not need a lorry. It needs a stubborn auto. And the biscuits did not rattle once.","மூணு மூட்டை, நாப்பது பேரு, ஒரு அடுப்பு, ஒரு விதி. சென்னைக்கு லாரி வேணாம். பிடிவாதமான ஒரு ஆட்டோ போதும். பிஸ்கட் ஒரு தடவை கூட சத்தம் போடல."
+RANK_1,Puthu Driver,புது டிரைவர்
+RANK_2,Stand Member,ஸ்டாண்ட் மெம்பர்
+RANK_3,Meter Maestro,மீட்டர் மேஸ்ட்ரோ
+RANK_4,Gap-la Guru,கேப்-ல குரு
+RANK_5,Mylapore Regular,மயிலாப்பூர் ரெகுலர்
+RANK_6,Marina Night Rider,மெரினா நைட் ரைடர்
+RANK_7,Usman Road Pro,உஸ்மான் ரோடு ப்ரோ
+RANK_8,Anna Salai Ace,அண்ணா சாலை ஏஸ்
+RANK_9,Monsoon Warrior,மழைக்கால வீரன்
+RANK_10,Stand Leader,ஸ்டாண்ட் லீடர்
+RANK_11,Kapali Koil Express,கபாலி கோயில் எக்ஸ்பிரஸ்
+RANK_12,T. Nagar Tiger,தி. நகர் டைகர்
+RANK_13,Gemini Flyer,ஜெமினி ஃப்ளையர்
+RANK_14,Mount Road Master,மவுண்ட் ரோடு மாஸ்டர்
+RANK_15,Chennai Captain,சென்னை கேப்டன்
+RANK_16,Madras Maverick,மெட்ராஸ் மேவரிக்
+RANK_17,Singara Star,சிங்கார ஸ்டார்
+RANK_18,Auto Annachi,ஆட்டோ அண்ணாச்சி
+RANK_19,Stand Thalaivar,ஸ்டாண்ட் தலைவர்
+RANK_20,Madras Legend,மெட்ராஸ் லெஜண்ட்
+STEER_HINT_DRAG,◀  drag to steer  ▶,◀  இழுத்து ஓட்டு  ▶
+STEER_HINT_TILT,◀  tilt to steer  ▶,◀  சாய்ச்சு ஓட்டு  ▶

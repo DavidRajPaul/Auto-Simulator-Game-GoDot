@@ -529,7 +529,7 @@ func set_control_scheme(scheme: int) -> void:
 			_force_release(n)
 	var hint: Label = _texts.get_node("SteerHint") as Label
 	hint.visible = control_scheme != 1
-	hint.text = "◀  drag to steer  ▶" if drag else "tilt phone to steer"
+	hint.text = tr("STEER_HINT_DRAG") if drag else tr("STEER_HINT_TILT")
 	if not drag:
 		_steer_touch_index = -1
 	if control_scheme != 2:
