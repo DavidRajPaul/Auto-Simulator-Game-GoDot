@@ -403,7 +403,10 @@ func _layout() -> void:
 	_handlebar.size = steer.size
 	_handlebar.position = Vector2.ZERO
 	var hint: Label = _texts.get_node("SteerHint") as Label
-	hint.position = steer.position + Vector2(steer.size.x * 0.18, steer.size.y * 0.72)
+	# Above the bar, centred: the steering column runs down the middle of the lower half.
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.size = Vector2(steer.size.x, hint.size.y)
+	hint.position = steer.position + Vector2(0.0, steer.size.y * 0.04)
 
 	# Bottom-right: tall gas pedal at the edge, wider brake pedal beside it, handbrake further in.
 	var accel: Rect2 = Rect2(vp.x - mr - b * 1.0, vp.y - mb - b * 1.95, b * 1.0, b * 1.95)

@@ -19,8 +19,14 @@ func _run() -> void:
 		GameState.set_setting("graphics", int(OS.get_environment("SHOT_GFX")))
 	if OS.has_environment("SHOT_MIN"):
 		GameState.shift_minute = float(OS.get_environment("SHOT_MIN"))
+	# SHOT_CONTROLS=0|1|2: steering scheme (0 handlebar); SHOT_STEER=-1..1 turns the handlebar.
+	if OS.has_environment("SHOT_CONTROLS"):
+		GameState.set_setting("control_scheme", int(OS.get_environment("SHOT_CONTROLS")))
 	var city: Node = (load("res://scenes/main_chennai.tscn") as PackedScene).instantiate()
 	add_child(city)
+	if OS.has_environment("SHOT_STEER"):
+		for h: Node in city.find_children("*", "TouchHUD", true, false):
+			(h as TouchHUD).set_steer(float(OS.get_environment("SHOT_STEER")))
 	for i: int in 30:
 		await get_tree().physics_frame
 	var rig: CameraRig = city.get_node("CameraRig") as CameraRig
