@@ -185,7 +185,7 @@ func _render_service() -> void:
 				_service_msg.text = tr("WRONG_FUEL_EV") if _service_kind == "ev" else tr("WRONG_FUEL_LPG")
 			else:
 				var cost: int = GameState.fuel_cost_to_fill()
-				var b: Button = _button("%s  ₹%d" % [tr("CHARGE_EV") if is_ev else tr("FILL_LPG"), cost] if cost > 0 else tr("TANK_FULL"),
+				var b: Button = _button("%s  ₹%s" % [tr("CHARGE_EV") if is_ev else tr("FILL_LPG"), UIKit.inr(cost)] if cost > 0 else tr("TANK_FULL"),
 					Color(0.1, 0.5, 0.25), func() -> void:
 						GameState.buy_fuel()
 						_render_service())
@@ -211,7 +211,7 @@ func _on_fuel(level: float, _capacity: float) -> void:
 		for c: Node in _service_bar.get_children():
 			c.queue_free()
 		_service_msg.text = tr("OUT_OF_FUEL")
-		_service_bar.add_child(_button("%s  ₹%d" % [tr("TOW"), ServicePoints.TOW_COST_INR], Color(0.6, 0.2, 0.15), _tow))
+		_service_bar.add_child(_button("%s  ₹%s" % [tr("TOW"), UIKit.inr(ServicePoints.TOW_COST_INR)], Color(0.6, 0.2, 0.15), _tow))
 		# Opt-in rescues instead of a forced ad: half a tank, or a free tow.
 		if AdMonetizationManager.can_offer_rewarded("ad_fuel_rescue"):
 			_service_bar.add_child(_button("▶ " + tr("AD_FUEL_RESCUE"), Color(0.12, 0.5, 0.22), func() -> void:
@@ -597,6 +597,7 @@ func _render_settings() -> void:
 		func(i: int) -> void:
 			GameState.set_setting("control_scheme", i)
 			open_pause())
+	_settings_hint(tr("CTRL_HINT_%d" % int(s["control_scheme"])))
 	_choice_row(tr("GRAPHICS"), PackedStringArray([tr("GFX_LOW"), tr("GFX_MED"), tr("GFX_HIGH")]), int(s["graphics"]),
 		func(i: int) -> void:
 			GameState.set_setting("graphics", i)
@@ -680,7 +681,7 @@ func _render_garage() -> void:
 	match _current_tab:
 		"TAB_REPAIR":
 			var cost: int = GameState.repair_cost()
-			_row("%s: %d%%" % [tr("CONDITION"), roundi(GameState.condition)], ("%s ₹%d" % [tr("REPAIR_ALL"), cost]) if cost > 0 else tr("NOTHING_TO_REPAIR"),
+			_row("%s: %d%%" % [tr("CONDITION"), roundi(GameState.condition)], ("%s ₹%s" % [tr("REPAIR_ALL"), UIKit.inr(cost)]) if cost > 0 else tr("NOTHING_TO_REPAIR"),
 				cost > 0 and GameState.wallet_inr > 0, func() -> void:
 					GameState.repair()
 					_render_garage())
@@ -693,7 +694,7 @@ func _render_garage() -> void:
 				var u: Dictionary = GameState.UPGRADES[kind]
 				var lvl: int = GameState.upgrade_level(GameState.active_vehicle, kind)
 				var cost: int = GameState.next_upgrade_cost(kind)
-				_row("%s — %s %d/3\n%s" % [u["name"], tr("LEVEL"), lvl, u["desc"]], tr("MAXED") if cost < 0 else "%s ₹%d" % [tr("BUY"), cost],
+				_row("%s — %s %d/3\n%s" % [u["name"], tr("LEVEL"), lvl, u["desc"]], tr("MAXED") if cost < 0 else "%s ₹%s" % [tr("BUY"), UIKit.inr(cost)],
 					cost >= 0 and GameState.wallet_inr >= cost, func() -> void:
 						GameState.buy_upgrade(k)
 						_render_garage())
@@ -702,7 +703,7 @@ func _render_garage() -> void:
 				var tier: int = i
 				var h: Dictionary = GameState.HORNS[i]
 				var owned: bool = i <= GameState.horns_owned
-				var label: String = tr("EQUIPPED") if GameState.horn_equipped == i else (tr("EQUIP") if owned else "%s ₹%d" % [tr("BUY"), int(h["cost"])])
+				var label: String = tr("EQUIPPED") if GameState.horn_equipped == i else (tr("EQUIP") if owned else "%s ₹%s" % [tr("BUY"), UIKit.inr(int(h["cost"]))])
 				var can: bool = GameState.horn_equipped != i and (owned or (i == GameState.horns_owned + 1 and GameState.wallet_inr >= int(h["cost"])))
 				if not owned and not GameState.is_unlocked("horn:%d" % i):
 					label = _locked_label("horn:%d" % i)
@@ -717,7 +718,7 @@ func _render_garage() -> void:
 				var owned: bool = GameState.paints_owned.has(i)
 				var trying: bool = GameState.trial_paint == i
 				var worn: bool = GameState.paint_equipped == i and GameState.trial_paint < 0
-				var label: String = tr("EQUIPPED") if worn else (tr("EQUIP") if owned else "%s ₹%d" % [tr("BUY"), int(p["cost"])])
+				var label: String = tr("EQUIPPED") if worn else (tr("EQUIP") if owned else "%s ₹%s" % [tr("BUY"), UIKit.inr(int(p["cost"]))])
 				var unlocked: bool = owned or GameState.is_unlocked("paint:%d" % i)
 				if not unlocked:
 					label = _locked_label("paint:%d" % i)
@@ -773,9 +774,9 @@ func _inr(v: int) -> String:
 func _on_shift_ended(summary: Dictionary) -> void:
 	_shift_title = "%s %d — %s" % [tr("DAY"), int(summary["day"]), tr("SHIFT_OVER")]
 	_open_modal(_shift_title, "shift_summary")
-	_row("%s:  ₹%d\n%s:  %d\n%s:  ₹%d\n%s:  ₹%d\n%s:  ₹%d    %s:  ★%.1f" % [
-		tr("EARNED"), int(summary["earned"]), tr("RIDES"), int(summary["rides"]), tr("FUEL_SPENT"), int(summary["fuel_spent"]),
-		tr("REPAIRS"), int(summary["repairs"]), tr("WALLET"), int(summary["wallet"]), tr("RATING"), float(summary["rating"])], "", false, Callable())
+	_row("%s:  ₹%s\n%s:  %d\n%s:  ₹%s\n%s:  ₹%s\n%s:  ₹%s    %s:  ★%.1f" % [
+		tr("EARNED"), UIKit.inr(int(summary["earned"])), tr("RIDES"), int(summary["rides"]), tr("FUEL_SPENT"), UIKit.inr(int(summary["fuel_spent"])),
+		tr("REPAIRS"), UIKit.inr(int(summary["repairs"])), tr("WALLET"), UIKit.inr(int(summary["wallet"])), tr("RATING"), float(summary["rating"])], "", false, Callable())
 	_render_progress()
 	_row("", tr("NEXT_DAY"), true, func() -> void:
 		GameState.start_next_day()

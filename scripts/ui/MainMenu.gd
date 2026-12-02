@@ -329,6 +329,7 @@ func open_settings() -> void:
 		func(i: int) -> void:
 			GameState.set_setting("control_scheme", i)
 			open_settings())
+	_settings_hint(tr("CTRL_HINT_%d" % int(s["control_scheme"])))
 	_choice(tr("GRAPHICS"), PackedStringArray([tr("GFX_LOW"), tr("GFX_MED"), tr("GFX_HIGH")]), int(s["graphics"]),
 		func(i: int) -> void:
 			GameState.set_setting("graphics", i)

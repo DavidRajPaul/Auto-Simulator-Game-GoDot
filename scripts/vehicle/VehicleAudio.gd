@@ -105,7 +105,7 @@ func _process(delta: float) -> void:
 	if not _engine_running or _dead:
 		return
 	_misfire_t = maxf(_misfire_t - delta, 0.0)
-	var base_db: float = _engine_base_db() + (SICK_DB if _burning else 0.0)
+	var base_db: float = _engine_base_db() + (SICK_DB if _burning else 0.0) + Dialogue.amount(delta) * Dialogue.ENGINE_DUCK_DB
 	_engine.volume_db = base_db + (MISFIRE_DB if _misfire_t > 0.0 else 0.0)
 	var t: float = clampf(_speed_kmh / TOP_SPEED_KMH, 0.0, 1.0)
 	var target_pitch: float = lerpf(IDLE_PITCH, TOP_PITCH, sqrt(t))

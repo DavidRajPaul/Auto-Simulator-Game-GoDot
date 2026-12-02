@@ -72,7 +72,7 @@ var _icon_tex: Texture2D
 var gear: int = 1
 var indicator: int = 0
 var _steer_zone: Panel
-var _handlebar: Panel
+var _handlebar: HandlebarDial
 var _steer_touch_index: int = -1
 var _steer_touch_origin_x: float = 0.0
 var _speed_label: Label
@@ -232,15 +232,17 @@ func _process(delta: float) -> void:
 			if _banner != null:
 				_banner.visible = false
 	if control_scheme == 2:
-		_tilt_steer()
+		_tilt_steer(delta)
 	if Input.is_action_just_pressed("wiper_toggle"):
 		_toggle_wiper()
-	_handlebar.rotation = -steer_value * 0.6
+	_handlebar.steer = steer_value
 
 func _notification(what: int) -> void:
 	# A finger lifted while the app was in the background never sends its release.
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
 		release_all()
+	if what == NOTIFICATION_APPLICATION_RESUMED or what == NOTIFICATION_WM_SIZE_CHANGED:
+		recalibrate_tilt()
 
 # --- Building --------------------------------------------------------------
 
@@ -275,8 +277,9 @@ func _build_dashboard() -> void:
 
 func _build_controls() -> void:
 	_steer_zone = _make_panel("SteerZone", PANEL_DARK)
-	_handlebar = _make_panel("Handlebar", Color(0.12, 0.12, 0.12, 0.95))
-	_handlebar.reparent(_steer_zone)
+	_handlebar = HandlebarDial.new()
+	_handlebar.name = "Handlebar"
+	_steer_zone.add_child(_handlebar)
 	var hint: Label = _make_label("◀  drag to steer  ▶", 18, Color(1, 1, 1, 0.7), false)
 	hint.name = "SteerHint"
 	_add_button("Accelerate", "", "accelerate", Color(0.12, 0.5, 0.18, 0.78), "accel")
@@ -397,11 +400,13 @@ func _layout() -> void:
 	steer_top_y = sl.position.y
 	steer_end_x = sr.end.x
 	_place(_steer_zone, steer)
-	_handlebar.size = Vector2(steer.size.x * 0.82, b * 0.3)
-	_handlebar.position = Vector2(steer.size.x * 0.09, steer.size.y * 0.42)
-	_handlebar.pivot_offset = _handlebar.size * 0.5
+	_handlebar.size = steer.size
+	_handlebar.position = Vector2.ZERO
 	var hint: Label = _texts.get_node("SteerHint") as Label
-	hint.position = steer.position + Vector2(steer.size.x * 0.18, steer.size.y * 0.72)
+	# Above the bar, centred: the steering column runs down the middle of the lower half.
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.size = Vector2(steer.size.x, hint.size.y)
+	hint.position = steer.position + Vector2(0.0, steer.size.y * 0.04)
 
 	# Bottom-right: tall gas pedal at the edge, wider brake pedal beside it, handbrake further in.
 	var accel: Rect2 = Rect2(vp.x - mr - b * 1.0, vp.y - mb - b * 1.95, b * 1.0, b * 1.95)
@@ -511,7 +516,7 @@ func _place_button(button_name: String, r: Rect2) -> void:
 func set_control_scheme(scheme: int) -> void:
 	control_scheme = clampi(scheme, 0, 2)
 	var drag: bool = control_scheme == 0
-	_steer_zone.visible = drag
+	_steer_zone.visible = control_scheme != 1 # tilt shows the bar as a live indicator
 	for n: String in ["SteerLeft", "SteerRight"]:
 		var e: Dictionary = _buttons[n]
 		var on: bool = control_scheme == 1
@@ -524,11 +529,12 @@ func set_control_scheme(scheme: int) -> void:
 			_force_release(n)
 	var hint: Label = _texts.get_node("SteerHint") as Label
 	hint.visible = control_scheme != 1
-	hint.text = "◀  drag to steer  ▶" if drag else "tilt phone to steer"
+	hint.text = tr("STEER_HINT_DRAG") if drag else tr("STEER_HINT_TILT")
 	if not drag:
 		_steer_touch_index = -1
 	if control_scheme != 2:
 		set_steer(0.0)
+	recalibrate_tilt()
 
 ## Which visible button is under `pos` (padded hit areas; the closest centre wins).
 func button_at(pos: Vector2) -> String:
@@ -666,14 +672,49 @@ func release_all() -> void:
 		_steer_touch_index = -1
 		set_steer(0.0)
 
-## Tilt steering: phone held landscape like a handlebar. Gravity along the device's
-## Y axis grows as it's rolled; flip for reverse-landscape.
-func _tilt_steer() -> void:
+## Tilt steering. Dec 1 owner report: "tilt to steer did not work on my tablet". Causes: (1) Godot's
+## Android sensors are OFF unless `input_devices/sensors/enable_gravity|accelerometer` are set, so
+## `Input.get_gravity()` was always zero and this returned early; (2) it read one fixed axis, wrong on
+## a tablet whose natural orientation differs. Now the roll is the angle of gravity inside the SCREEN
+## plane (Godot already remaps sensors to the screen orientation) against the pose the player held
+## when tilt mode started, so any orientation / holding angle works.
+const TILT_DEADZONE_DEG: float = 4.0
+const TILT_FULL_DEG: float = 28.0
+const TILT_MIN_PLANE: float = 2.5   # m/s^2 of gravity in the screen plane; below that the device is flat
+const TILT_SMOOTH_K: float = 14.0
+
+var _tilt_ref: Vector2 = Vector2.ZERO
+var _tilt_value: float = 0.0
+
+## Pure maths (tested): screen-plane gravity `g` against the neutral direction `ref` -> -1..1.
+static func tilt_to_steer(g: Vector2, ref: Vector2) -> float:
+	if ref.length_squared() < 0.0001 or g.length() < TILT_MIN_PLANE:
+		return 0.0
+	var deg: float = rad_to_deg(atan2(ref.x * g.y - ref.y * g.x, ref.dot(g)))
+	var mag: float = absf(deg)
+	if mag <= TILT_DEADZONE_DEG:
+		return 0.0
+	var t: float = clampf((mag - TILT_DEADZONE_DEG) / (TILT_FULL_DEG - TILT_DEADZONE_DEG), 0.0, 1.0)
+	return signf(deg) * pow(t, 1.3)
+
+## Hold the device as you want "straight" and call this (done when tilt mode starts and on resume).
+func recalibrate_tilt() -> void:
+	_tilt_ref = Vector2.ZERO
+	_tilt_value = 0.0
+
+func _tilt_steer(delta: float) -> void:
 	var gv: Vector3 = Input.get_gravity()
 	if gv.length_squared() < 0.01:
+		gv = Input.get_accelerometer()
+	if gv.length_squared() < 0.01:
 		return # no sensor (desktop / emulator)
-	var flip: float = -1.0 if DisplayServer.screen_get_orientation() == DisplayServer.SCREEN_REVERSE_LANDSCAPE else 1.0
-	set_steer(clampf(gv.y / 5.5, -1.0, 1.0) * flip)
+	var plane: Vector2 = Vector2(gv.x, gv.y)
+	if _tilt_ref == Vector2.ZERO:
+		if plane.length() < TILT_MIN_PLANE:
+			return # lying flat: wait until it is held up
+		_tilt_ref = plane.normalized()
+	_tilt_value = lerpf(_tilt_value, tilt_to_steer(plane, _tilt_ref), 1.0 - exp(-TILT_SMOOTH_K * delta))
+	set_steer(_tilt_value)
 
 ## -1 = full left, +1 = full right. Public so tests and tilt-steering can reuse it.
 func set_steer(value: float) -> void:

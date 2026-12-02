@@ -176,6 +176,7 @@ func _ready() -> void:
 			_on_rough("jolt"))
 
 func _exit_tree() -> void:
+	Dialogue.set_talking(&"quest", false)
 	if SignalBus.quest_cinematic_provider == Callable(self, "can_play"):
 		SignalBus.quest_cinematic_provider = Callable()
 	end_story()
@@ -618,6 +619,7 @@ func _speak_scene_line() -> void:
 
 func _process(delta: float) -> void:
 	_voice_left = maxf(0.0, _voice_left - delta)
+	Dialogue.set_talking(&"quest", _voice_left > 0.0 and _voice.playing)
 	if _drive_left > 0.0:
 		_drive_left -= delta
 		if _drive_left <= 0.0 or cinematic:

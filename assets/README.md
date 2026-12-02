@@ -51,7 +51,7 @@ the in-game Credits text (`CREDITS` in `scripts/ui/MainMenu.gd`).
 |---|---|---|---|
 | `vehicle/engine_lpg_loop.ogg` | Stock LPG auto engine loop (`VehicleAudio.gd`) | kalhan, Freesound #261059 | CC BY 4.0 |
 | `vehicle/engine_diesel_loop.ogg` | Madras King Deluxe diesel engine | recordx_media, Pixabay #199866 | Pixabay |
-| `vehicle/kick_start.ogg` | Kick-start | kalhan, Freesound #261063 | CC BY 4.0 |
+| `vehicle/kick_start.ogg` | Kick-start (one kick cut from the recording, normalised) | kalhan, Freesound #261063 | CC BY 4.0 |
 | `vehicle/horn_bulb.ogg` | Bulb "pom-pom" horn | alex_jauk, Pixabay | Pixabay |
 | `vehicle/horn_air.ogg` | Twin / musical air-horn (pitch-shifted) | goose278, Freesound #174819 | CC0 |
 | `vehicle/indicator_tick.ogg` | Indicator relay | ProductionNow, Freesound #195994 | CC0 |

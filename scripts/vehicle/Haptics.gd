@@ -33,6 +33,11 @@ static var last_ms: int = 0
 static var last_strength: float = 0.0
 static var count: int = 0
 
+## Forget the last buzz (tests, and a fresh start): the merge window must not carry over.
+static func reset() -> void:
+	_last_at_ms = -100000
+	_last_strength = 0.0
+
 static func _now() -> int:
 	return clock_override if clock_override >= 0 else Time.get_ticks_msec()
 
@@ -49,7 +54,7 @@ static func buzz(ms: int, strength: float = 1.0) -> void:
 		return
 	var now: int = _now()
 	var s: float = clampf(strength, 0.4, 1.0)
-	if now - _last_at_ms < MERGE_WINDOW_MS and s <= _last_strength:
+	if now >= _last_at_ms and now - _last_at_ms < MERGE_WINDOW_MS and s <= _last_strength:
 		return
 	_last_at_ms = now
 	_last_strength = s
@@ -73,12 +78,11 @@ static func tap(ms: int = 60) -> void:
 static func tick() -> void:
 	if not enabled() or not available():
 		return
-	if _now() - _last_at_ms < MERGE_WINDOW_MS:
+	if _now() >= _last_at_ms and _now() - _last_at_ms < MERGE_WINDOW_MS:
 		return
 	Input.vibrate_handheld(30, 0.5)
 
 ## Settings switch turned on: the player feels what it does (and learns if the phone has it off).
 static func test() -> void:
-	_last_at_ms = -100000
-	_last_strength = 0.0
+	reset()
 	buzz(160, 1.0)
