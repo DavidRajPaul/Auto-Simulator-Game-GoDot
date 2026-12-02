@@ -33,6 +33,11 @@ static var last_ms: int = 0
 static var last_strength: float = 0.0
 static var count: int = 0
 
+## Forget the last buzz (tests, and a fresh start): the merge window must not carry over.
+static func reset() -> void:
+	_last_at_ms = -100000
+	_last_strength = 0.0
+
 static func _now() -> int:
 	return clock_override if clock_override >= 0 else Time.get_ticks_msec()
 
@@ -79,6 +84,5 @@ static func tick() -> void:
 
 ## Settings switch turned on: the player feels what it does (and learns if the phone has it off).
 static func test() -> void:
-	_last_at_ms = -100000
-	_last_strength = 0.0
+	reset()
 	buzz(160, 1.0)

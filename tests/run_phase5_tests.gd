@@ -297,6 +297,7 @@ func _test_dialogue_duck() -> void:
 func _test_haptics(main: Node, auto: AutoRickshawController) -> void:
 	GameState.settings["vibration"] = true
 	Haptics.clock_override = 10000 # fake clock: the merge window is wall time otherwise
+	Haptics.reset() # an earlier suite's buzz (real clock) must not fall inside the fake window
 	var n0: int = Haptics.count
 	Haptics.buzz(12, 0.3)
 	_check("A buzz is never shorter than a phone motor can render", Haptics.last_ms >= Haptics.MIN_MS and Haptics.last_strength >= 0.4 and Haptics.count == n0 + 1,
