@@ -53,6 +53,23 @@ const SKY_KEYS: Array[Array] = [
 	[1440.0, "050a1c", "0b1430", "2a2438", "141a34", "3a4058", "12162a", "2a3048", "6a78a0", "8c9edb", "454355"],
 ]
 
+## Colour grade through the day: minute, brightness, contrast, saturation. Warm golden hours are
+## richer, noon stays restrained (glare), night is a little muted. 0 and 1440 must match.
+const GRADE_KEYS: Array[Array] = [
+	[0.0, 1.02, 1.06, 1.02],
+	[300.0, 1.02, 1.06, 1.02],
+	[390.0, 1.01, 1.05, 1.14], # sunrise
+	[720.0, 1.0, 1.08, 1.08], # noon
+	[960.0, 1.0, 1.08, 1.1],
+	[1095.0, 1.0, 1.1, 1.18], # golden evening
+	[1200.0, 1.02, 1.06, 1.02], # night
+	[1440.0, 1.02, 1.06, 1.02],
+]
+## Soft glow on lamps, signals and bright sky only (values above the HDR threshold).
+const GLOW_INTENSITY: float = 0.4
+const GLOW_BLOOM: float = 0.05
+const GLOW_HDR_THRESHOLD: float = 1.0
+
 @export var environment_path: NodePath
 @export var sun_path: NodePath
 
@@ -155,6 +172,31 @@ static func sky_colours(minute: float) -> Array[Color]:
 		out.append(Color(str(a[k])).lerp(Color(str(b[k])), f))
 	return out
 
+## (brightness, contrast, saturation) at this minute. Rain takes some colour and contrast out.
+static func grade(minute: float, rain: float) -> Vector3:
+	var m: float = fposmod(minute, 1440.0)
+	var i: int = 0
+	while i < GRADE_KEYS.size() - 2 and m >= float(GRADE_KEYS[i + 1][0]):
+		i += 1
+	var a: Array = GRADE_KEYS[i]
+	var b: Array = GRADE_KEYS[i + 1]
+	var f: float = smoothstep(float(a[0]), float(b[0]), m)
+	var day_grade: Vector3 = Vector3(a[1], a[2], a[3]).lerp(Vector3(b[1], b[2], b[3]), f)
+	return day_grade.lerp(Vector3(day_grade.x, 1.03, 0.92), rain)
+
+## The Low graphics preset skips grading and glow.
+func _apply_grade(minute: float, rain: float) -> void:
+	var quality: int = int(GameState.settings.get("graphics", 1))
+	var g: Vector3 = grade(minute, rain)
+	_env.adjustment_enabled = quality > 0
+	_env.adjustment_brightness = g.x
+	_env.adjustment_contrast = g.y
+	_env.adjustment_saturation = g.z
+	_env.glow_enabled = quality > 0
+	_env.glow_intensity = GLOW_INTENSITY
+	_env.glow_bloom = GLOW_BLOOM
+	_env.glow_hdr_threshold = GLOW_HDR_THRESHOLD
+
 func apply(minute: float, rain: float) -> void:
 	var t: float = (minute - SUNRISE_MIN) / (SUNSET_MIN - SUNRISE_MIN)
 	var h: float = sun_height(minute)
@@ -197,6 +239,7 @@ func apply(minute: float, rain: float) -> void:
 		_sun.shadow_enabled = day > 0.02 and h > LOW_SUN_SHADOW_OFF_H and int(GameState.settings.get("graphics", 1)) > 0
 
 	if _env != null:
+		_apply_grade(minute, rain)
 		# Night stays readable: sodium-lit Chennai streets, never pitch black.
 		_env.ambient_light_color = c[9].lerp(Color(0.38, 0.4, 0.44) * lerpf(0.75, 1.0, day), rain * 0.7)
 		var horizon: Color = c[2].lerp(c[3], 0.5)
