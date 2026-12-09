@@ -271,6 +271,15 @@ func _advance_goal(kind: String, amount: int) -> void:
 
 # --- Rewards engine ----------------------------------------------------------------
 
+## Festival on today's date ("pongal", "deepavali" or ""). `festival_override` is for tests and
+## screenshots only; it is never saved.
+var festival_override: String = ""
+
+func festival() -> String:
+	if festival_override != "":
+		return festival_override
+	return FestivalCalendar.festival_on(Time.get_date_dict_from_system())
+
 ## The one entry point for bonus rewards (daily, achievements, ads). Idempotent by `id`.
 func grant_reward(source: String, inr: int, xp: int, id: String = "") -> Dictionary:
 	var g: Dictionary = rewards.grant(source, inr, xp, id, RewardsEngine.today_string())

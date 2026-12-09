@@ -1729,6 +1729,7 @@ func _street_dressing(m: MeshBuf, dress: Dictionary) -> void:
 			Vector2(float(x[3]), float(x[4])), concrete)
 	for stall: Array in dress.get("stalls", []):
 		_stall(m, stall)
+	var festival_on: bool = GameState.festival() != ""
 	for w: Array in dress.get("wires", []):
 		var a: Vector3 = Vector3(float(w[0]), 0.0, float(w[1]))
 		var b: Vector3 = Vector3(float(w[2]), 0.0, float(w[3]))
@@ -1737,6 +1738,9 @@ func _street_dressing(m: MeshBuf, dress: Dictionary) -> void:
 		for k: int in 2:
 			var off: Vector3 = across * (float(k) - 0.5) * 1.1 + Vector3(0.0, POLE_ARM_Y + 0.05, 0.0)
 			_wire(m, a + off, b + off, 0.35 + 0.12 * float(k))
+		# A festival hangs bunting on every third span of wire, not only near the temples.
+		if festival_on and (int(absf(w[0]) + absf(w[1])) % 3 == 0):
+			_bunting(m, a, b, int(absf(w[0])))
 	_street_life(m, dress)
 
 func _pole(m: MeshBuf, base: Vector3, along: Vector2, col: Color) -> void:
@@ -1899,13 +1903,16 @@ func _bunting(m: MeshBuf, a: Vector3, b: Vector3, seed_i: int) -> void:
 	var sag: float = 0.9
 	var n: int = int(length / 0.55)
 	var cord: Color = Color(0.85, 0.82, 0.75)
+	var palette: Array[Color] = FestivalCalendar.palette(GameState.festival())
+	if palette.is_empty():
+		palette = FLAG_COLOURS
 	var prev: Vector3 = a + lift
 	for k: int in range(1, n + 1):
 		var t: float = float(k) / float(n)
 		var p: Vector3 = a.lerp(b, t) + lift - Vector3(0.0, sag * 4.0 * t * (1.0 - t), 0.0)
 		_face(m, [prev, p, p + Vector3(0.0, 0.025, 0.0), prev + Vector3(0.0, 0.025, 0.0)], across, cord)
 		var mid: Vector3 = prev.lerp(p, 0.5) - Vector3(0.0, 0.3, 0.0)
-		var col: Color = FLAG_COLOURS[(k + seed_i) % FLAG_COLOURS.size()]
+		var col: Color = palette[(k + seed_i) % palette.size()]
 		var e0: Vector3 = prev.lerp(p, 0.1)
 		var e1: Vector3 = prev.lerp(p, 0.9)
 		_tri_facing(m, e0, e1, mid, across, col)
