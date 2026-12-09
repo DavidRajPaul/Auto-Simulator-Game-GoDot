@@ -32,6 +32,7 @@ GRAPHICS,Graphics,கிராஃபிக்ஸ்
 GFX_LOW,Low,லோ
 GFX_MED,Medium,மீடியம்
 GFX_HIGH,High,ஹை
+GFX_HINT,Best for this phone: %s,இந்த போனுக்கு சிறந்தது: %s
 FRAME_RATE,Smoothness,சீரான ஓட்டம்
 FPS_AUTO,Smart,ஸ்மார்ட்
 FPS_30,Battery saver,பேட்டரி சேவர்

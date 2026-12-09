@@ -257,6 +257,14 @@ func _test_graphics_choice() -> void:
 		GS.gpu_tier("Adreno (TM) 618") == 1 and GS.gpu_tier("Adreno (TM) 650") == 1 and GS.gpu_tier("Mali-G68 MC4") == 1 and GS.gpu_tier("Mali-G78 MP14") == 1)
 	_check("Flagship GPUs may use High", GS.gpu_tier("Adreno (TM) 740") == 2 and GS.gpu_tier("Mali-G710 MC10") == 2 and GS.gpu_tier("Immortalis-G715") == 2)
 	_check("Unknown GPU → Medium", GS.gpu_tier("llvmpipe") == 1)
+	_check("RAM tiers: 3 GB Low, 6 GB Medium, 8 GB High", GS.tier_by_ram(3.0) == 0 and GS.tier_by_ram(6.0) == 1 and GS.tier_by_ram(8.0) == 2 and GS.tier_by_ram(0.0) == 1)
+	GameState.settings["graphics"] = 0
+	var low_share: float = GameState.traffic_share()
+	GameState.settings["graphics"] = 2
+	var high_share: float = GameState.traffic_share()
+	GameState.settings["graphics"] = 1
+	_check("Low runs 75 % of the traffic, High all of it", is_equal_approx(low_share, 0.75) and is_equal_approx(high_share, 1.0))
+	_check("The suggested preset is one of the three", GameState.recommended_graphics() >= 0 and GameState.recommended_graphics() <= 2)
 	var phone: Vector2 = Vector2(2400, 1080)
 	var tablet: Vector2 = Vector2(2560, 1600)
 	for g: int in 3:
