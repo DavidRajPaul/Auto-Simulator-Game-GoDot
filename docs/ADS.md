@@ -20,11 +20,13 @@ on-screen placeholder ads (`MockAdProvider`) are used automatically.
 
 ## Test ads now, real ads after approval
 
-Real ids already filled in (Nov 27): app `~4014084312`, rewarded `/3387398358`, interstitial
-`/8284501810`, banner `/6842908112`. Only `use_test_ads` / `is_real` remain to flip after approval.
+**Switched to real ads on 9 Dec 2026** (AdMob approved 30 Nov): `use_test_ads = false` and
+`is_real=true`. Real ids: app `~4014084312`, rewarded `/3387398358`, interstitial `/8284501810`,
+banner `/6842908112`. **Debug APKs still show Google's demo ads**; only a release build (the AAB
+from Play) serves real ones, so **add every tester's phone, and your own, as an AdMob test device
+and never tap an ad that is not labelled "Test Ad"**.
 
-Today the game uses **Google's official test app id and test ad units**. They are safe to tap and
-earn nothing. Keep them until AdMob has approved the account, and **never tap your own real ads**.
+To go back to Google's test ads (safe to tap, no earnings), set `use_test_ads = true` and `is_real=false`.
 
 To switch to real ads (after the AdMob account is approved):
 

@@ -321,6 +321,7 @@ func _update_density() -> void:
 	zone_id = zone_at(_player.global_position) if _player != null else ""
 	density = TrafficDensity.density(minute, weekday, zone_id)
 	target_active = mini(TrafficDensity.active_vehicles(density, MAX_POOL), MAX_POOL)
+	target_active = maxi(roundi(float(target_active) * GameState.traffic_share()), mini(target_active, 4))
 	if GameState.tutorial_active:
 		target_active = mini(target_active, tutorial_max_active) # first ride: quiet streets
 	speed_factor = TrafficDensity.speed_factor(minute, weekday, density)

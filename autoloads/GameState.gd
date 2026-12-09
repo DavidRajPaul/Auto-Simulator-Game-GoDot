@@ -45,6 +45,15 @@ const PAINTS: Array[Dictionary] = [
 	{"name": "Mylapore Saffron", "cost": 310, "body": Color(0.95, 0.45, 0.08), "canopy": Color(0.4, 0.05, 0.08), "prestige": 0.3},
 	{"name": "Neon Night", "cost": 530, "body": Color(0.75, 0.1, 0.85), "canopy": Color(0.05, 0.05, 0.1), "prestige": 0.5},
 ]
+## Dashboard charms (cosmetic; each adds a little Alangaram prestige). Index 0 = none.
+## Models: scripts/vehicle/AutoCharms.gd, all under 400 triangles.
+const CHARMS: Array[Dictionary] = [
+	{"name": "No charm", "cost": 0, "desc": "Clean windscreen", "prestige": 0.0},
+	{"name": "Nimbu-Mirchi String", "cost": 150, "desc": "Lemon and chillies against the evil eye", "prestige": 0.1},
+	{"name": "Jasmine Garland", "cost": 240, "desc": "Fresh malli across the windscreen", "prestige": 0.15},
+	{"name": "Dash Bobblehead", "cost": 360, "desc": "Nods along every pothole", "prestige": 0.2},
+	{"name": "Bhopu Bulb Horn", "cost": 280, "desc": "Green rubber bulb and chrome coil on the pillar", "prestige": 0.1},
+]
 const REPAIR_COST_PER_POINT: int = 4
 
 ## Shift: 06:00 → 22:00 in 12 real minutes (GDD "Madras day" session length).
@@ -91,6 +100,8 @@ var horns_owned: int = 0 # highest tier bought (all lower tiers usable)
 var horn_equipped: int = 0
 var paints_owned: PackedInt32Array = [0]
 var paint_equipped: int = 0
+var charms_owned: PackedInt32Array = [0]
+var charm_equipped: int = 0
 ## Rewarded-ad trials (AdConfig "ad_test_drive" / "ad_paint_trial"): an auto or a paint the player
 ## doesn't own, lent until the end of today's shift. The auto goes back to `trial_return`.
 var trial_vehicle: String = ""
@@ -516,7 +527,7 @@ func effective_stats(vehicle_id: String) -> VehicleStats:
 
 ## Alangaram prestige 0–1: paint plus visible upgrades.
 func prestige() -> float:
-	var p: float = float(PAINTS[shown_paint()]["prestige"])
+	var p: float = float(PAINTS[shown_paint()]["prestige"]) + float(CHARMS[charm_equipped]["prestige"])
 	for kind: String in UPGRADES:
 		p += 0.05 * upgrade_level(active_vehicle, kind)
 	p += 0.1 * horn_equipped
@@ -672,6 +683,17 @@ func buy_paint(index: int) -> bool:
 		paints_owned.append(index)
 	paint_equipped = index
 	trial_paint = -1 # choosing a paint of your own ends a paint trial
+	_loadout_changed()
+	return true
+
+func buy_charm(index: int) -> bool:
+	if index < 0 or index >= CHARMS.size():
+		return false
+	if not charms_owned.has(index):
+		if not is_unlocked("charm:%d" % index) or not spend(int(CHARMS[index]["cost"])):
+			return false
+		charms_owned.append(index)
+	charm_equipped = index
 	_loadout_changed()
 	return true
 
@@ -980,8 +1002,7 @@ func set_setting(key: String, value: Variant) -> void:
 func _auto_graphics_once() -> void:
 	if OS.get_name() != "Android":
 		return
-	var ram_gb: float = float(OS.get_memory_info().get("physical", 0)) / 1073741824.0
-	var by_ram: int = 0 if ram_gb > 0.0 and ram_gb < 4.5 else (1 if ram_gb < 7.0 else 2)
+	var by_ram: int = tier_by_ram(_device_ram_gb())
 	if settings.has("graphics_auto_v2"):
 		return
 	var untouched: bool = not settings.has("graphics_auto") or int(settings.get("graphics", 1)) == by_ram
@@ -989,6 +1010,24 @@ func _auto_graphics_once() -> void:
 		settings["graphics"] = mini(by_ram, gpu_tier(RenderingServer.get_video_adapter_name()))
 	settings["graphics_auto"] = true
 	settings["graphics_auto_v2"] = true
+
+static func tier_by_ram(ram_gb: float) -> int:
+	return 0 if ram_gb > 0.0 and ram_gb < 4.5 else (1 if ram_gb < 7.0 else 2)
+
+func _device_ram_gb() -> float:
+	return float(OS.get_memory_info().get("physical", 0)) / 1073741824.0
+
+## The preset this phone is best on (RAM and GPU together): what a first launch picks, and what the
+## Settings screen suggests if the player has moved away from it.
+func recommended_graphics() -> int:
+	return mini(tier_by_ram(_device_ram_gb()), gpu_tier(RenderingServer.get_video_adapter_name()))
+
+## Share of the normal traffic the city runs per preset. Cars are the biggest CPU cost on budget
+## phones; the street still looks busy because parked vehicles, shops and people are unchanged.
+const TRAFFIC_SHARE: Array[float] = [0.75, 0.9, 1.0]
+
+func traffic_share() -> float:
+	return TRAFFIC_SHARE[clampi(int(settings.get("graphics", 1)), 0, 2)]
 
 ## Highest preset a GPU family is trusted with: 0 Low, 1 Medium, 2 High. Entry and mid-range
 ## mobile GPUs (Mali-G3x/G5x/G6x/T, PowerVR, Adreno 5xx and 60x-61x) never start on High; only
@@ -1069,7 +1108,7 @@ func to_dict() -> Dictionary:
 		"fine_due": fine_due_inr,
 		"fines_issued": fines_issued, "warned_day": warned_day, "respect": stand_respect_xp, "rating": star_rating,
 		"rides": completed_savaris, "owned": Array(owned_vehicles), "active": active_vehicle, "upgrades": upgrades,
-		"horns_owned": horns_owned, "horn": horn_equipped, "paints": Array(paints_owned), "paint": paint_equipped,
+		"horns_owned": horns_owned, "horn": horn_equipped, "paints": Array(paints_owned), "paint": paint_equipped, "charms": Array(charms_owned), "charm": charm_equipped,
 		"trial": {"vehicle": trial_vehicle, "return": trial_return, "day": trial_day, "paint": trial_paint, "paint_day": trial_paint_day},
 		"fuel": fuel_level, "condition": condition, "parked": parked_autos.duplicate(true), "damage": component_damage.duplicate(true), "marks": damage_marks.duplicate(true), "day": day, "minute": shift_minute, "day_stats": day_stats,
 		"settings": settings, "rain": [rain_window.x, rain_window.y], "progress": progress.to_dict(),
@@ -1115,6 +1154,8 @@ func from_dict(d: Dictionary) -> void:
 	horn_equipped = clampi(int(d.get("horn", 0)), 0, horns_owned)
 	paints_owned = PackedInt32Array(d.get("paints", [0]))
 	paint_equipped = int(d.get("paint", 0)) if paints_owned.has(int(d.get("paint", 0))) else 0
+	charms_owned = PackedInt32Array(d.get("charms", [0]))
+	charm_equipped = int(d.get("charm", 0)) if charms_owned.has(int(d.get("charm", 0))) and int(d.get("charm", 0)) < CHARMS.size() else 0
 	if trial_paint_day != saved_day or trial_paint <= 0 or trial_paint >= PAINTS.size() or paints_owned.has(trial_paint):
 		trial_paint = -1
 	fuel_level = float(d.get("fuel", -1.0))
