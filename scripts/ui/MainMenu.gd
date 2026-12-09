@@ -334,6 +334,7 @@ func open_settings() -> void:
 		func(i: int) -> void:
 			GameState.set_setting("graphics", i)
 			open_settings())
+	_settings_hint(tr("GFX_HINT") % [[tr("GFX_LOW"), tr("GFX_MED"), tr("GFX_HIGH")][GameState.recommended_graphics()]])
 	_choice(tr("FRAME_RATE"), PackedStringArray([tr("FPS_AUTO"), tr("FPS_30"), tr("FPS_60")]), int(s.get("frame_rate", 0)),
 		func(i: int) -> void:
 			GameState.set_setting("frame_rate", i)

@@ -993,8 +993,7 @@ func set_setting(key: String, value: Variant) -> void:
 func _auto_graphics_once() -> void:
 	if OS.get_name() != "Android":
 		return
-	var ram_gb: float = float(OS.get_memory_info().get("physical", 0)) / 1073741824.0
-	var by_ram: int = 0 if ram_gb > 0.0 and ram_gb < 4.5 else (1 if ram_gb < 7.0 else 2)
+	var by_ram: int = tier_by_ram(_device_ram_gb())
 	if settings.has("graphics_auto_v2"):
 		return
 	var untouched: bool = not settings.has("graphics_auto") or int(settings.get("graphics", 1)) == by_ram
@@ -1002,6 +1001,24 @@ func _auto_graphics_once() -> void:
 		settings["graphics"] = mini(by_ram, gpu_tier(RenderingServer.get_video_adapter_name()))
 	settings["graphics_auto"] = true
 	settings["graphics_auto_v2"] = true
+
+static func tier_by_ram(ram_gb: float) -> int:
+	return 0 if ram_gb > 0.0 and ram_gb < 4.5 else (1 if ram_gb < 7.0 else 2)
+
+func _device_ram_gb() -> float:
+	return float(OS.get_memory_info().get("physical", 0)) / 1073741824.0
+
+## The preset this phone is best on (RAM and GPU together): what a first launch picks, and what the
+## Settings screen suggests if the player has moved away from it.
+func recommended_graphics() -> int:
+	return mini(tier_by_ram(_device_ram_gb()), gpu_tier(RenderingServer.get_video_adapter_name()))
+
+## Share of the normal traffic the city runs per preset. Cars are the biggest CPU cost on budget
+## phones; the street still looks busy because parked vehicles, shops and people are unchanged.
+const TRAFFIC_SHARE: Array[float] = [0.75, 0.9, 1.0]
+
+func traffic_share() -> float:
+	return TRAFFIC_SHARE[clampi(int(settings.get("graphics", 1)), 0, 2)]
 
 ## Highest preset a GPU family is trusted with: 0 Low, 1 Medium, 2 High. Entry and mid-range
 ## mobile GPUs (Mali-G3x/G5x/G6x/T, PowerVR, Adreno 5xx and 60x-61x) never start on High; only
