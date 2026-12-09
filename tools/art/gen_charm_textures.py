@@ -13,7 +13,7 @@ rng = np.random.default_rng(7)
 # name: (cx, cy, w, h) in cells
 CELLS = {"face": (0, 0, 2, 2), "turban": (2, 0, 1, 1), "robe": (3, 0, 1, 1), "lemon": (2, 1, 1, 1),
          "chilli": (3, 1, 1, 1), "jasmine": (0, 2, 1, 1), "thread": (1, 2, 1, 1), "rubber": (2, 2, 1, 1),
-         "metal": (3, 2, 1, 1), "leaf": (0, 3, 1, 1)}
+         "metal": (3, 2, 1, 1), "leaf": (0, 3, 1, 1), "brass": (1, 3, 1, 1)}
 alb = np.zeros((S, S, 3), np.float32)
 hgt = np.zeros((S, S), np.float32)
 
@@ -90,6 +90,14 @@ x, y = cell_grid(1, 1)
 bn = np.asarray(Image.fromarray((noise(C, 3, 1, 5) * 255).astype(np.uint8)).resize((C, C), Image.BICUBIC), np.float32) / 255
 rgb = mix(col(150, 150, 156), col(215, 215, 222), bn)
 put("metal", rgb, 0.1 * bn)
+
+# --- brass horn: warm gold with long brushed streaks and a few dull patches
+x, y = cell_grid(1, 1)
+bn = np.asarray(Image.fromarray((noise(C, 4, 1, 9) * 255).astype(np.uint8)).resize((C, C), Image.BICUBIC), np.float32) / 255
+dull = noise(C, C, 8)
+rgb = mix(col(150, 105, 30), col(238, 196, 90), bn)
+rgb = mix(rgb, col(120, 90, 40), (dull > 0.7).astype(np.float32) * 0.4)
+put("brass", rgb, 0.15 * bn)
 
 # --- leaf / calyx
 n = noise(C, C, 2)

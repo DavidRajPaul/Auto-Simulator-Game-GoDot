@@ -22,7 +22,7 @@ const UNLOCKS: Dictionary = {
 	3: "UNLOCK_DISPATCH_TEASER", 4: "UNLOCK_AIR_HORN", 5: "UNLOCK_EV", 6: "UNLOCK_NEON", 10: "UNLOCK_GOLD_METER",
 }
 ## Garage items that need a driver level ("kind:id" → level).
-const REQUIRED_LEVEL: Dictionary = {"horn:2": 4, "vehicle:namma_green_ev": 5, "paint:4": 6, "charm:2": 2, "charm:3": 3}
+const REQUIRED_LEVEL: Dictionary = {"horn:2": 4, "vehicle:namma_green_ev": 5, "paint:4": 6, "charm:2": 2, "charm:3": 3, "charm:4": 2}
 
 const RIDE_XP_BASE: int = 20
 const RIDE_XP_COMFORT: int = 10 # × comfort (0–1)

@@ -52,6 +52,7 @@ const CHARMS: Array[Dictionary] = [
 	{"name": "Nimbu-Mirchi String", "cost": 150, "desc": "Lemon and chillies against the evil eye", "prestige": 0.1},
 	{"name": "Jasmine Garland", "cost": 240, "desc": "Fresh malli across the windscreen", "prestige": 0.15},
 	{"name": "Dash Bobblehead", "cost": 360, "desc": "Nods along every pothole", "prestige": 0.2},
+	{"name": "Brass Bulb Horn", "cost": 280, "desc": "Pom-pom! The driver squeezes it on the side", "prestige": 0.1},
 ]
 const REPAIR_COST_PER_POINT: int = 4
 

@@ -12,12 +12,18 @@ const NONE: int = 0
 const LEMON_CHILLI: int = 1
 const GARLAND: int = 2
 const BOBBLEHEAD: int = 3
+const BULB_HORN: int = 4
 const GROUND_Y: float = AutoRickshawModel.GROUND_Y
 const G: float = 9.8
 ## Hang points inside the windscreen header (model space; the auto drives along -Z).
 const HANG_POINT: Vector3 = Vector3(0.30, GROUND_Y + 1.60, -0.64)
-const GARLAND_LEFT: Vector3 = Vector3(-0.42, GROUND_Y + 1.60, -0.64)
-const GARLAND_RIGHT: Vector3 = Vector3(0.44, GROUND_Y + 1.60, -0.64)
+## The garland lies along the dash lip under the windscreen, so it never crosses the view of the road.
+const DASH_Y: float = GROUND_Y + 1.14
+const GARLAND_LEFT: Vector3 = Vector3(-0.42, DASH_Y + 0.05, -0.62)
+const GARLAND_RIGHT: Vector3 = Vector3(0.44, DASH_Y + 0.05, -0.62)
+## Brass bulb horn clamped to the right handlebar, trumpet pointing out over the open right side.
+const BULB_MOUNT: Vector3 = Vector3(0.27, 0.27, -0.40)
+const BULB_SQUEEZE_S: float = 0.24
 const BOBBLE_BASE: Vector3 = Vector3(0.40, GROUND_Y + 1.125, -0.60)
 ## Fixed physics step and solver settings.
 const STEP: float = 1.0 / 120.0
@@ -31,7 +37,6 @@ const FLOWER_SCALE: float = 1.45
 ## (z) and the dash top stops anything that swings down (y).
 const GLASS_Z: float = -0.70
 const DRIVER_Z: float = -0.40
-const DASH_Y: float = GROUND_Y + 1.14
 ## Bobblehead spring: natural frequency (Hz) and damping ratio (low, so it nods a few times).
 const BOBBLE_HZ: float = 3.2
 const BOBBLE_ZETA: float = 0.09
@@ -41,7 +46,7 @@ const BOBBLE_LEN: float = 0.04
 const CELLS: Dictionary = {
 	"face": Rect2(0, 0, 2, 2), "turban": Rect2(2, 0, 1, 1), "robe": Rect2(3, 0, 1, 1), "lemon": Rect2(2, 1, 1, 1),
 	"chilli": Rect2(3, 1, 1, 1), "jasmine": Rect2(0, 2, 1, 1), "thread": Rect2(1, 2, 1, 1), "rubber": Rect2(2, 2, 1, 1),
-	"metal": Rect2(3, 2, 1, 1), "leaf": Rect2(0, 3, 1, 1),
+	"metal": Rect2(3, 2, 1, 1), "leaf": Rect2(0, 3, 1, 1), "brass": Rect2(1, 3, 1, 1),
 }
 
 ## Mirrors the in-game charm: -1 follows GameState shown charm, otherwise forced (previews).
@@ -68,6 +73,9 @@ var _lemon: Node3D
 var _chillies: Node3D
 ## Bobblehead state: angle about X (nod) and Z (side tilt) plus their rates.
 var _head: Node3D
+var _bulb_horn: Node3D
+var _bulb: MeshInstance3D
+var _squeeze: float = 0.0
 var _nod: Vector2 = Vector2.ZERO
 var _nod_rate: Vector2 = Vector2.ZERO
 
@@ -124,6 +132,7 @@ func _ready() -> void:
 		return
 	SignalBus.vehicle_loadout_changed.connect(func(_s: VehicleStats) -> void: refresh())
 	SignalBus.vehicle_dynamics.connect(apply_dynamics)
+	SignalBus.horn_blasted.connect(func(_o: Vector3, _f: Vector3, _r: float, _t: int) -> void: squeeze())
 	refresh()
 
 func refresh() -> void:
@@ -137,6 +146,11 @@ func apply_dynamics(lat_g: float, lon_g: float, jolt: float) -> void:
 		_jolt = maxf(_jolt, minf(jolt, 4.0))
 		_jolt_t = 0.0
 
+## The driver squeezes the bulb (called on every horn blast).
+func squeeze() -> void:
+	if _bulb != null:
+		_squeeze = 1.0
+
 func set_charm(index: int) -> void:
 	charm = index
 	for c: Node in get_children():
@@ -148,6 +162,9 @@ func set_charm(index: int) -> void:
 	_lemon = null
 	_chillies = null
 	_head = null
+	_bulb_horn = null
+	_bulb = null
+	_squeeze = 0.0
 	triangle_count = 0
 	draw_calls = 0
 	_nod = Vector2.ZERO
@@ -159,8 +176,10 @@ func set_charm(index: int) -> void:
 			_build_garland()
 		BOBBLEHEAD:
 			_build_bobblehead()
+		BULB_HORN:
+			_build_bulb_horn()
 	set_physics_process(false)
-	set_process(_chain != null or _head != null)
+	set_process(_chain != null or _head != null or _bulb != null)
 
 func _process(delta: float) -> void:
 	_acc += minf(delta, STEP * float(MAX_STEPS))
@@ -172,6 +191,7 @@ func _process(delta: float) -> void:
 ## One physics step: the auto's acceleration acts on the charm as an opposite force.
 func step(dt: float) -> void:
 	_t += dt
+	_squeeze = maxf(0.0, _squeeze - dt / BULB_SQUEEZE_S)
 	# A bump is an up-then-down kick that dies out in about a tenth of a second.
 	var vertical: float = 0.0
 	if _jolt > 0.0:
@@ -213,6 +233,11 @@ func _confine_chain() -> void:
 		_chain.p[i] = v
 
 func _pose() -> void:
+	if _bulb != null:
+		# Quick squash, slower rubber recovery.
+		var k: float = pow(_squeeze, 0.5)
+		_bulb.scale = Vector3(1.0 + 0.22 * k, 1.0 - 0.38 * k, 1.0 + 0.22 * k)
+		return
 	if _head != null:
 		_head.rotation = Vector3(_nod.y, 0.0, -_nod.x)
 		return
@@ -548,3 +573,31 @@ func _sph(polar: float, azimuth: float) -> Vector3:
 
 func _wrap(angle: float) -> float:
 	return fposmod(angle + PI, TAU) - PI
+
+# ---------------------------------------------------------------- brass bulb horn
+
+## The classic auto "pom-pom" horn: a black rubber bulb behind a flared brass trumpet, clamped to
+## the handlebar. Built along +Y (bulb at the origin, bell at the top), then tilted forward / out.
+func _build_bulb_horn() -> void:
+	_bulb_horn = Node3D.new()
+	_bulb_horn.name = "BulbHorn"
+	_bulb_horn.position = BULB_MOUNT
+	# +Y of the build points out to the right, a little forward and up.
+	var axis: Vector3 = Vector3(1.0, 0.10, -0.30).normalized()
+	var side: Vector3 = axis.cross(Vector3.UP).normalized()
+	_bulb_horn.basis = Basis(side, axis, side.cross(axis).normalized())
+	add_child(_bulb_horn)
+	var bs: SurfaceTool = _begin()
+	# Bulb: a plump egg that tapers into the neck.
+	_lathe(bs, Vector3.ZERO, PackedVector2Array([Vector2(0.0, -0.045), Vector2(0.018, -0.040), Vector2(0.034, -0.022), Vector2(0.038, 0.0), Vector2(0.031, 0.02), Vector2(0.016, 0.035), Vector2(0.010, 0.045)]), 12, "rubber")
+	_bulb = _commit(bs, "Bulb", _bulb_horn)
+	var ts: SurfaceTool = _begin()
+	# Neck clip, then the trumpet: narrow tube flaring into a wide bell.
+	_lathe(ts, Vector3(0, 0.04, 0), PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.014, 0.0), Vector2(0.014, 0.012), Vector2(0.0, 0.012)]), 10, "brass")
+	var bell: PackedVector2Array = PackedVector2Array([Vector2(0.009, 0.0), Vector2(0.010, 0.05), Vector2(0.014, 0.10), Vector2(0.024, 0.145), Vector2(0.042, 0.18), Vector2(0.056, 0.19)])
+	_lathe(ts, Vector3(0, 0.052, 0), bell, 14, "brass")
+	# Rim lip and the clamp strap to the handlebar.
+	_lathe(ts, Vector3(0, 0.239, 0), PackedVector2Array([Vector2(0.050, 0.0), Vector2(0.058, 0.0), Vector2(0.058, 0.006), Vector2(0.050, 0.006)]), 14, "brass")
+	_lathe(ts, Vector3(0, 0.0, 0), PackedVector2Array([Vector2(0.038, -0.004), Vector2(0.041, -0.004), Vector2(0.041, 0.004), Vector2(0.038, 0.004)]), 12, "metal")
+	_commit(ts, "Trumpet", _bulb_horn)
+	_bulb.position = Vector3.ZERO

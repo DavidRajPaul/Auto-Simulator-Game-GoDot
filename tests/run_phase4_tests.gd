@@ -720,7 +720,21 @@ func _test_charm_physics() -> void:
 		charms.apply_dynamics(0.0, 0.0, 0.0)
 		charms.step(AutoCharms.STEP)
 	_check("...and nods itself out over a second or two", absf(charms._nod.x) < 0.05)
+	charms.set_charm(AutoCharms.BULB_HORN)
+	charms.squeeze()
+	charms.step(0.05)
+	charms._pose()
+	var squashed: float = charms._bulb.scale.y
+	for i: int in 60:
+		charms.step(AutoCharms.STEP)
+	charms._pose()
+	_check("The bulb horn squeezes on a horn blast and springs back", squashed < 0.8 and absf(charms._bulb.scale.y - 1.0) < 0.01)
+	SignalBus.horn_blasted.emit(Vector3.ZERO, Vector3.FORWARD, 10.0, 0)
+	charms.step(0.05)
+	charms._pose()
+	_check("...whenever the horn icon is pressed", charms._bulb.scale.y < 0.85)
 	charms.set_charm(AutoCharms.GARLAND)
+	_check("The garland lies on the dash, below the road view", charms._chain.p[charms._chain.p.size() / 2].y <= AutoCharms.DASH_Y + 0.06)
 	_check("Charms stay light: under 900 triangles, at most 5 draw calls", charms.triangle_count < 900 and charms.draw_calls <= 5)
 	charms.queue_free()
 
