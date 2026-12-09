@@ -32,9 +32,9 @@ func _run() -> void:
 		charms.set_charm(sp[0] as int)
 		var close: bool = (sp[2] as int) == 1
 		if close:
-			var focus: Vector3 = model.global_transform * (AutoCharms.BULB_MOUNT + Vector3(0.12, 0.0, 0.0))
+			var focus: Vector3 = model.global_transform * (Vector3(0.48, 0.45, -0.62))
 			cam.fov = 40.0
-			cam.global_position = focus + Vector3(0.3, 0.45, 0.9)
+			cam.global_position = focus + Vector3(0.9, 0.3, 0.2)
 			cam.look_at(focus, Vector3.UP)
 		else:
 			cam.fov = 75.0

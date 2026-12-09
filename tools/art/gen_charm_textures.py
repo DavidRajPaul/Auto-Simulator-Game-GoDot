@@ -13,7 +13,7 @@ rng = np.random.default_rng(7)
 # name: (cx, cy, w, h) in cells
 CELLS = {"face": (0, 0, 2, 2), "turban": (2, 0, 1, 1), "robe": (3, 0, 1, 1), "lemon": (2, 1, 1, 1),
          "chilli": (3, 1, 1, 1), "jasmine": (0, 2, 1, 1), "thread": (1, 2, 1, 1), "rubber": (2, 2, 1, 1),
-         "metal": (3, 2, 1, 1), "leaf": (0, 3, 1, 1), "brass": (1, 3, 1, 1)}
+         "metal": (3, 2, 1, 1), "leaf": (0, 3, 1, 1), "brass": (1, 3, 1, 1), "bulb": (2, 3, 1, 1), "chrome": (3, 3, 1, 1)}
 alb = np.zeros((S, S, 3), np.float32)
 hgt = np.zeros((S, S), np.float32)
 
@@ -98,6 +98,18 @@ dull = noise(C, C, 8)
 rgb = mix(col(150, 105, 30), col(238, 196, 90), bn)
 rgb = mix(rgb, col(120, 90, 40), (dull > 0.7).astype(np.float32) * 0.4)
 put("brass", rgb, 0.15 * bn)
+
+# --- green rubber bulb: matte teal with fine mottling
+n = noise(C, C, 2)
+x, y = cell_grid(1, 1)
+rgb = mix(col(40, 140, 120), col(70, 175, 150), n)
+put("bulb", rgb, 0.2 * n)
+
+# --- chrome: smooth tube shading across u (bright core line, darker edges), constant along v
+x, y = cell_grid(1, 1)
+band = 0.5 + 0.5 * np.cos((x - 0.35) * 2 * np.pi)
+rgb = mix(col(110, 112, 118), col(235, 238, 245), band ** 1.6)
+put("chrome", rgb, np.zeros((C, C), np.float32))
 
 # --- leaf / calyx
 n = noise(C, C, 2)

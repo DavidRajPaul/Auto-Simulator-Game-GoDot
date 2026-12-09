@@ -17,12 +17,20 @@ const GROUND_Y: float = AutoRickshawModel.GROUND_Y
 const G: float = 9.8
 ## Hang points inside the windscreen header (model space; the auto drives along -Z).
 const HANG_POINT: Vector3 = Vector3(0.30, GROUND_Y + 1.60, -0.64)
-## The garland lies along the dash lip under the windscreen, so it never crosses the view of the road.
+## The garland is tied low on the two pillars and sags to the dash lip: it curves and swings, but stays
+## in the bottom edge of the view and never crosses the road.
 const DASH_Y: float = GROUND_Y + 1.14
-const GARLAND_LEFT: Vector3 = Vector3(-0.42, DASH_Y + 0.05, -0.62)
-const GARLAND_RIGHT: Vector3 = Vector3(0.44, DASH_Y + 0.05, -0.62)
-## Brass bulb horn clamped to the right handlebar, trumpet pointing out over the open right side.
-const BULB_MOUNT: Vector3 = Vector3(0.27, 0.27, -0.40)
+const GARLAND_LEFT: Vector3 = Vector3(-0.42, DASH_Y + 0.13, -0.64)
+const GARLAND_RIGHT: Vector3 = Vector3(0.44, DASH_Y + 0.13, -0.64)
+## Bhopu horn (as on real Chennai autos): a green rubber bulb inside the cab beside the driver's
+## right hand, a chrome tube over the front-right pillar and a coiled horn clamped to the outside
+## of the pillar. Positions are model space.
+const BULB_POS: Vector3 = Vector3(0.44, 0.52, -0.50)
+const HORN_CLAMP: Vector3 = Vector3(0.47, 0.52, -0.67)
+## Coil centre, 2.5 cm off the front-right panel (outer face x = 0.43 there), plane turned to follow it.
+const HORN_COIL: Vector3 = Vector3(0.455, 0.37, -0.745)
+const HORN_COIL_YAW: float = 0.62
+const HORN_COIL_R: float = 0.07
 const BULB_SQUEEZE_S: float = 0.24
 const BOBBLE_BASE: Vector3 = Vector3(0.40, GROUND_Y + 1.125, -0.60)
 ## Fixed physics step and solver settings.
@@ -46,7 +54,7 @@ const BOBBLE_LEN: float = 0.04
 const CELLS: Dictionary = {
 	"face": Rect2(0, 0, 2, 2), "turban": Rect2(2, 0, 1, 1), "robe": Rect2(3, 0, 1, 1), "lemon": Rect2(2, 1, 1, 1),
 	"chilli": Rect2(3, 1, 1, 1), "jasmine": Rect2(0, 2, 1, 1), "thread": Rect2(1, 2, 1, 1), "rubber": Rect2(2, 2, 1, 1),
-	"metal": Rect2(3, 2, 1, 1), "leaf": Rect2(0, 3, 1, 1), "brass": Rect2(1, 3, 1, 1),
+	"metal": Rect2(3, 2, 1, 1), "leaf": Rect2(0, 3, 1, 1), "brass": Rect2(1, 3, 1, 1), "bulb": Rect2(2, 3, 1, 1), "chrome": Rect2(3, 3, 1, 1),
 }
 
 ## Mirrors the in-game charm: -1 follows GameState shown charm, otherwise forced (previews).
@@ -229,7 +237,7 @@ func _confine_chain() -> void:
 			continue
 		var v: Vector3 = _chain.p[i]
 		v.z = clampf(v.z, GLASS_Z, DRIVER_Z)
-		v.y = maxf(v.y, DASH_Y)
+		v.y = maxf(v.y, DASH_Y + 0.012)
 		_chain.p[i] = v
 
 func _pose() -> void:
@@ -576,28 +584,63 @@ func _wrap(angle: float) -> float:
 
 # ---------------------------------------------------------------- brass bulb horn
 
-## The classic auto "pom-pom" horn: a black rubber bulb behind a flared brass trumpet, clamped to
-## the handlebar. Built along +Y (bulb at the origin, bell at the top), then tilted forward / out.
+## The bhopu horn from the reference photos. The bulb is its own mesh (it squashes); the chrome
+## tube, coil, clamp plate and bracket are one static mesh joined to the pillar.
 func _build_bulb_horn() -> void:
 	_bulb_horn = Node3D.new()
 	_bulb_horn.name = "BulbHorn"
-	_bulb_horn.position = BULB_MOUNT
-	# +Y of the build points out to the right, a little forward and up.
-	var axis: Vector3 = Vector3(1.0, 0.10, -0.30).normalized()
-	var side: Vector3 = axis.cross(Vector3.UP).normalized()
-	_bulb_horn.basis = Basis(side, axis, side.cross(axis).normalized())
 	add_child(_bulb_horn)
+	# Bulb: a pear of green rubber. Local +Y is the neck and points forward (-Z) along the tube.
+	var node: Node3D = Node3D.new()
+	node.name = "BulbPivot"
+	node.position = BULB_POS
+	node.basis = Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP)
+	_bulb_horn.add_child(node)
 	var bs: SurfaceTool = _begin()
-	# Bulb: a plump egg that tapers into the neck.
-	_lathe(bs, Vector3.ZERO, PackedVector2Array([Vector2(0.0, -0.045), Vector2(0.018, -0.040), Vector2(0.034, -0.022), Vector2(0.038, 0.0), Vector2(0.031, 0.02), Vector2(0.016, 0.035), Vector2(0.010, 0.045)]), 12, "rubber")
-	_bulb = _commit(bs, "Bulb", _bulb_horn)
+	_lathe(bs, Vector3.ZERO, PackedVector2Array([Vector2(0.0, -0.06), Vector2(0.022, -0.054), Vector2(0.040, -0.034), Vector2(0.046, -0.008), Vector2(0.040, 0.016), Vector2(0.026, 0.034), Vector2(0.016, 0.046), Vector2(0.012, 0.056), Vector2(0.0, 0.056)]), 14, "bulb")
+	_bulb = _commit(bs, "Bulb", node)
 	var ts: SurfaceTool = _begin()
-	# Neck clip, then the trumpet: narrow tube flaring into a wide bell.
-	_lathe(ts, Vector3(0, 0.04, 0), PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.014, 0.0), Vector2(0.014, 0.012), Vector2(0.0, 0.012)]), 10, "brass")
-	var bell: PackedVector2Array = PackedVector2Array([Vector2(0.009, 0.0), Vector2(0.010, 0.05), Vector2(0.014, 0.10), Vector2(0.024, 0.145), Vector2(0.042, 0.18), Vector2(0.056, 0.19)])
-	_lathe(ts, Vector3(0, 0.052, 0), bell, 14, "brass")
-	# Rim lip and the clamp strap to the handlebar.
-	_lathe(ts, Vector3(0, 0.239, 0), PackedVector2Array([Vector2(0.050, 0.0), Vector2(0.058, 0.0), Vector2(0.058, 0.006), Vector2(0.050, 0.006)]), 14, "brass")
-	_lathe(ts, Vector3(0, 0.0, 0), PackedVector2Array([Vector2(0.038, -0.004), Vector2(0.041, -0.004), Vector2(0.041, 0.004), Vector2(0.038, 0.004)]), 12, "metal")
-	_commit(ts, "Trumpet", _bulb_horn)
-	_bulb.position = Vector3.ZERO
+	var neck: Vector3 = BULB_POS + Vector3(0, 0, -0.056)
+	# Chrome tube: neck clip, straight run over the pillar, then it drops to the top of the coil.
+	_cone_tube(ts, neck, neck + Vector3(0, 0, -0.025), 0.016, 0.016, 8, "chrome", Vector3.ZERO, 1)
+	var run_start: Vector3 = neck + Vector3(0, 0, -0.025)
+	var coil_top: Vector3 = HORN_COIL + Vector3(0, HORN_COIL_R, 0)
+	_cone_tube(ts, run_start, HORN_CLAMP, 0.0085, 0.0085, 6, "chrome", Vector3.ZERO, 2)
+	var bend: Vector3 = HORN_CLAMP.lerp(coil_top, 0.55)
+	bend.x += 0.012
+	_cone_tube(ts, HORN_CLAMP, bend, 0.0085, 0.0085, 6, "chrome", Vector3.ZERO, 1)
+	_cone_tube(ts, bend, coil_top, 0.0085, 0.0085, 6, "chrome", Vector3.ZERO, 1)
+	# Ferrule rings where the tube is joined.
+	for f: float in [0.35, 0.8]:
+		var at: Vector3 = run_start.lerp(HORN_CLAMP, f)
+		_cone_tube(ts, at, at + Vector3(0, 0, -0.012), 0.0115, 0.0115, 8, "chrome", Vector3.ZERO, 1)
+	var cb: Basis = Basis(Vector3.UP, HORN_COIL_YAW)
+	# The coil: about one and a half turns, tightening, in the Y-Z plane, ending in a flared bell.
+	var segs: int = 22
+	var prev: Vector3 = coil_top
+	var last_dir: Vector3 = Vector3.ZERO
+	for i: int in segs:
+		var f: float = float(i + 1) / float(segs)
+		var phi: float = TAU * 1.12 * f
+		var r: float = HORN_COIL_R * lerpf(1.0, 0.52, f)
+		var pt: Vector3 = HORN_COIL + cb * Vector3(0.0, cos(phi) * r, -sin(phi) * r)
+		_cone_tube(ts, prev, pt, lerpf(0.0085, 0.012, f), lerpf(0.0085, 0.012, f + 0.05), 6, "chrome", Vector3.ZERO, 1)
+		last_dir = (pt - prev).normalized()
+		prev = pt
+	# Bell mouth: flares outwards (+X) from the end of the coil.
+	_cone_tube(ts, prev, prev + cb * Vector3(0.05, 0, 0), 0.012, 0.034, 10, "chrome", Vector3.ZERO, 3)
+	# Clamp plate and bracket tying the coil to the front panel (x 0.46 is the pillar's outer face).
+	_box_mesh(ts, HORN_COIL + cb * Vector3(-0.018, HORN_COIL_R * 0.95, 0.0), Vector3(0.05, 0.03, 0.05), "chrome")
+	_box_mesh(ts, HORN_COIL + cb * Vector3(-0.018, -HORN_COIL_R * 0.55, HORN_COIL_R * 0.7), Vector3(0.05, 0.022, 0.03), "chrome")
+	_box_mesh(ts, HORN_CLAMP + Vector3(-0.012, -0.012, 0.0), Vector3(0.05, 0.035, 0.03), "chrome")
+	_commit(ts, "Horn", _bulb_horn)
+
+## Axis-aligned box with a texture cell (clamps, brackets).
+func _box_mesh(st: SurfaceTool, centre: Vector3, size: Vector3, cell: String) -> void:
+	var h: Vector3 = size * 0.5
+	var c: Array[Vector3] = []
+	for i: int in 8:
+		c.append(centre + Vector3(h.x * (1.0 if (i & 1) != 0 else -1.0), h.y * (1.0 if (i & 2) != 0 else -1.0), h.z * (1.0 if (i & 4) != 0 else -1.0)))
+	var uv: Vector2 = _uv(cell, 0.5, 0.5)
+	for f: Array in [[0, 1, 3, 2], [5, 4, 6, 7], [4, 0, 2, 6], [1, 5, 7, 3], [2, 3, 7, 6], [4, 5, 1, 0]]:
+		_quad_uv(st, c[f[0] as int], c[f[1] as int], c[f[2] as int], c[f[3] as int], uv, uv, uv, uv)
