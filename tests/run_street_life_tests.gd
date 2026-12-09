@@ -20,8 +20,27 @@ func _ready() -> void:
 	print("\n=== Namma Auto — Chennai vehicles and street life tests ===")
 	_run.call_deferred()
 
+## Nine stall kinds; the coffee kadai and coconut cart replace only petti kadais and vegetable stalls,
+## the same stall always becomes the same kind, and a good share of them are swapped.
+func _test_stall_variants() -> void:
+	_check("Nine stall kinds, the two new ones under 1,000 triangles",
+		StreetStallKit.arrays().size() == 9 and (StreetStallKit.arrays()[7]["v"] as PackedVector3Array).size() / 3 < 1000 and (StreetStallKit.arrays()[8]["v"] as PackedVector3Array).size() / 3 < 1000)
+	var swapped: int = 0
+	var stable: bool = true
+	var others_kept: bool = true
+	for i: int in 300:
+		var x: float = float(i) * 13.7
+		var z: float = float(i) * -9.3
+		var k: int = StreetStallKit.variant_kind(4, x, z)
+		swapped += 1 if k == 7 else 0
+		stable = stable and k == StreetStallKit.variant_kind(4, x, z)
+		others_kept = others_kept and StreetStallKit.variant_kind(2, x, z) == 2 and StreetStallKit.variant_kind(6, x, z) == 6
+	_check("About a third of petti kadais become filter-coffee kadais, always the same ones", swapped > 60 and swapped < 140 and stable)
+	_check("Fancy stores and flower carts are never swapped", others_kept)
+
 func _run() -> void:
 	_test_models()
+	_test_stall_variants()
 	_test_paint()
 	_test_people_paint()
 	_test_parking_mix()
