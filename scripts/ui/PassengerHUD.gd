@@ -683,6 +683,8 @@ func _on_ride_completed(b: Dictionary) -> void:
 	_fare_rows.add_child(UIKit.label(tr("FARE_BILL"), 15, Color("8a5a00"), true))
 	var lines: Array = [[tr("METER_FARE"), int(b["fare"]), false], [tr("COMFORT_TIP"), int(b["comfort_tip"]), true],
 		[tr("GOOD_DEAL_BONUS"), int(b.get("streak_bonus", 0)), true], [tr("GETHU_BONUS"), int(b["gethu_bonus"]), true]]
+	if int(b.get("festival_bonus", 0)) > 0:
+		lines.append([tr("FESTIVAL_BONUS"), int(b["festival_bonus"]), true])
 	for ln: Array in lines:
 		var row: HBoxContainer = HBoxContainer.new()
 		var l: Label = UIKit.label(str(ln[0]), 17, UIKit.PLUM)

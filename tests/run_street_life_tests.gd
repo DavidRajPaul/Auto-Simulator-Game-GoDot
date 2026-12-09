@@ -21,6 +21,7 @@ func _ready() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
+	_test_festivals()
 	_test_models()
 	_test_paint()
 	_test_people_paint()
@@ -884,6 +885,15 @@ func _test_living_city() -> void:
 			break
 	_check("By mid-morning she has finished", lady != null and lady.role == "" and lady.pose.mode == PoseModifier.Mode.NONE)
 	city.queue_free()
+
+func _test_festivals() -> void:
+	_check("Pongal runs 13-16 January", FestivalCalendar.festival_on({"year": 2027, "month": 1, "day": 14}) == "pongal" and FestivalCalendar.festival_on({"year": 2027, "month": 1, "day": 17}) == "")
+	_check("Deepavali 2026 is on 7-9 November", FestivalCalendar.festival_on({"year": 2026, "month": 11, "day": 8}) == "deepavali" and FestivalCalendar.festival_on({"year": 2026, "month": 11, "day": 7}) == "deepavali" and FestivalCalendar.festival_on({"year": 2026, "month": 11, "day": 12}) == "")
+	_check("An ordinary day has no festival", FestivalCalendar.festival_on({"year": 2026, "month": 6, "day": 3}) == "")
+	_check("Each festival has its own bunting palette", FestivalCalendar.palette("pongal").size() >= 3 and FestivalCalendar.palette("deepavali") != FestivalCalendar.palette("pongal"))
+	GameState.festival_override = "pongal"
+	_check("The festival override wins over the calendar", GameState.festival() == "pongal")
+	GameState.festival_override = ""
 
 func _check(name: String, ok: bool, detail: String = "") -> void:
 	if ok:

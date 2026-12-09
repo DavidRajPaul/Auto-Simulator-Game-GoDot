@@ -852,6 +852,10 @@ HAGGLE_PLUS,₹%d more,₹%d கூட
 HAGGLE_LET_GO,Let this ride go,இந்தச் சவாரி வேண்டாம்
 HAGGLE_DEAL,“%s”  Deal at ₹%d,“%s”  ₹%d-க்கு ஒப்பந்தம்
 HAGGLE_STREAK,%d good deals in a row! Bonus at the drop.,தொடர்ந்து %d நல்ல பேரம்! இறக்கும்போது போனஸ்.
+FEST_PONGAL,Pongal,பொங்கல்
+FEST_DEEPAVALI,Deepavali,தீபாவளி
+FEST_BANNER,%s special: every ride pays 15% extra!,%s சிறப்பு: ஒவ்வொரு சவாரிக்கும் 15% கூடுதல்!
+FESTIVAL_BONUS,Festival bonus,பண்டிகை போனஸ்
 GOOD_DEAL_BONUS,Good deal bonus,நல்ல பேர போனஸ்
 CLUE_LATE,Looks in a hurry,அவசரத்தில் இருக்காங்க
 CLUE_BAGS,Carrying heavy bags,கனமான பைகள்

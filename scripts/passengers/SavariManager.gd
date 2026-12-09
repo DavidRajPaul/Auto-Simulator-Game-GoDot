@@ -762,6 +762,9 @@ func complete_ride() -> void:
 	b["near_misses"] = near_misses
 	# Unique per ride: rewarded "2× fare" can be claimed once for this ride only.
 	b["ride_id"] = "d%d-r%d-%d" % [GameState.day, GameState.completed_savaris + 1, Time.get_ticks_msec()]
+	var festival: String = GameState.festival()
+	b["festival_bonus"] = roundi(float(b["total"]) * FestivalCalendar.FARE_BONUS) if festival != "" else 0
+	b["total"] = int(b["total"]) + int(b["festival_bonus"])
 	GameState.add_inr(int(b["total"]))
 	GameState.record_ride_rating(float(b["stars"]))
 	SignalBus.passenger_alighted.emit()

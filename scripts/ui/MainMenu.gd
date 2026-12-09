@@ -742,7 +742,11 @@ func take_shown_vehicle() -> void:
 func _next_tip() -> void:
 	if _ticker == null:
 		return
-	_ticker.text = tr(TIP_KEYS[_tip_index % TIP_KEYS.size()])
+	var fest: String = GameState.festival()
+	if fest != "" and _tip_index % 2 == 0:
+		_ticker.text = tr("FEST_BANNER") % tr(FestivalCalendar.name_key(fest))
+	else:
+		_ticker.text = tr(TIP_KEYS[_tip_index % TIP_KEYS.size()])
 	_tip_index += 1
 	_ticker.modulate.a = 0.0
 	create_tween().tween_property(_ticker, "modulate:a", 1.0, 0.4)
