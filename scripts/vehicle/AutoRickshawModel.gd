@@ -69,6 +69,8 @@ func _ready() -> void:
 	var ctrl: AutoRickshawController = get_parent() as AutoRickshawController
 	_live = ctrl != null and ctrl.use_player_profile
 	if _live:
+		add_child(AutoCharms.new())
+	if _live:
 		SignalBus.player_impact.connect(_on_player_impact)
 		_build_mirror_debris()
 
