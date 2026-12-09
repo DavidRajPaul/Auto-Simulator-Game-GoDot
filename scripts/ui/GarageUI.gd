@@ -670,7 +670,7 @@ func _render_garage() -> void:
 		c.queue_free()
 	var tabs: HBoxContainer = HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 8)
-	for key: String in ["TAB_REPAIR", "TAB_UPGRADES", "TAB_HORN", "TAB_PAINT", "TAB_AUTOS"]:
+	for key: String in ["TAB_REPAIR", "TAB_UPGRADES", "TAB_HORN", "TAB_PAINT", "TAB_CHARMS", "TAB_AUTOS"]:
 		var k: String = key
 		var b: Button = UIKit.button(tr(key), UIKit.Tone.ORANGE if key == _current_tab else UIKit.Tone.PURPLE, func() -> void:
 			_current_tab = k
@@ -733,6 +733,19 @@ func _render_garage() -> void:
 				# Rewarded: wear a paint you don't own (even a locked one) for the rest of the shift.
 				if not owned and not trying:
 					_ad_button(paint_row, tr("PAINT_TRY"), "ad_paint_trial", {"paint": i})
+		"TAB_CHARMS":
+			for i: int in GameState.CHARMS.size():
+				var idx: int = i
+				var c: Dictionary = GameState.CHARMS[i]
+				var owned: bool = GameState.charms_owned.has(i)
+				var worn: bool = GameState.charm_equipped == i
+				var label: String = tr("EQUIPPED") if worn else (tr("EQUIP") if owned else "%s ₹%s" % [tr("BUY"), UIKit.inr(int(c["cost"]))])
+				var unlocked: bool = owned or GameState.is_unlocked("charm:%d" % i)
+				if not unlocked:
+					label = _locked_label("charm:%d" % i)
+				_row("%s\n%s" % [c["name"], c["desc"]], label, unlocked and not worn and (owned or GameState.wallet_inr >= int(c["cost"])), func() -> void:
+					GameState.buy_charm(idx)
+					_render_garage())
 		"TAB_AUTOS":
 			if GameState.owned_vehicles.size() < GameState.VEHICLE_ORDER.size() and AdMonetizationManager.can_offer_rewarded("ad_test_drive"):
 				_fine_note(tr("TEST_DRIVE_NOTE"))

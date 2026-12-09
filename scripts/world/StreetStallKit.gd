@@ -1,7 +1,9 @@
 class_name StreetStallKit
 extends RefCounted
 ## Chennai kerb stalls as plain triangles, merged into each chunk's building mesh. +Z faces the
-## road, y = 0 is the pavement. Types: 0-1 vegetable, 2-3 fancy store, 4-5 petti kadai, 6 flower cart.
+## road, y = 0 is the pavement. Types: 0-1 vegetable, 2-3 fancy store, 4-5 petti kadai, 6 flower cart,
+## 7 filter-coffee kadai, 8 tender-coconut cart. 7 and 8 are not in the map data: WorldChunkStreamer
+## swaps some petti kadais and vegetable stalls for them (`variant_kind`), same footprint.
 ##
 ## Nov 27 owner report: "the shops look very low poly, make them realistic". Every stall used to be a
 ## handful of boxes (~300 triangles). They are now modelled the way the real ones are put together:
@@ -28,18 +30,33 @@ const BASKET: Color = Color(0.62, 0.47, 0.25)
 const GARLAND: Array[Color] = [Color(0.98, 0.96, 0.86), Color(0.96, 0.55, 0.1), Color(0.9, 0.2, 0.3), Color(0.98, 0.85, 0.2)]
 const TARP: Array[Color] = [Color(0.12, 0.35, 0.72), Color(0.14, 0.5, 0.3), Color(0.85, 0.2, 0.5), Color(0.95, 0.72, 0.1), Color(0.1, 0.42, 0.62), Color(0.16, 0.5, 0.36), Color(0.82, 0.25, 0.3)]
 
+const KINDS: int = 9
+
+## Which kind a mapped stall is drawn as. Some petti kadais become filter-coffee kadais and some
+## vegetable stalls tender-coconut carts, picked by the stall's position so it never changes
+## between visits. Both new kinds fit inside the old stall footprint (3.4 m x 2.4 m).
+static func variant_kind(kind: int, x: float, z: float) -> int:
+	var h: int = absi(int(floorf(x * 7.0)) * 73856093 ^ int(floorf(z * 7.0)) * 19349663)
+	if (kind == 4 or kind == 5) and h % 3 == 0:
+		return 7
+	if (kind == 0 or kind == 1) and h % 4 == 0:
+		return 8
+	return kind
+
 static var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 static func arrays() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for kind: int in 7:
+	for kind: int in KINDS:
 		_rng.seed = 7919 * (kind + 1)
 		var st: SurfaceTool = MeshKit.begin()
 		match kind:
 			0, 1: _vegetable(st, TARP[kind], kind == 1)
 			2, 3: _fancy(st, TARP[kind], kind == 3)
 			4, 5: _petti(st, TARP[kind], kind == 5)
-			_: _flower(st, TARP[kind])
+			6: _flower(st, TARP[kind])
+			7: _filter_coffee(st)
+			_: _tender_coconut(st)
 		st.generate_normals()
 		var a: Array = st.commit_to_arrays()
 		var colours: PackedColorArray = a[Mesh.ARRAY_COLOR]
@@ -413,3 +430,69 @@ static func _flower(st: SurfaceTool, cloth: Color) -> void:
 		_ball(st, Vector3(x, end_y, 0.53), 0.04, c1, 5)
 		MeshKit.box(st, Vector3(x, end_y - 0.07, 0.53), Vector3(0.025, 0.08, 0.01), Color(0.95, 0.75, 0.2))
 	_umbrella(st, Vector3(0.0, 0.0, -0.2), 1.35, cloth)
+
+
+## Filter-coffee (kaapi) kadai: a green-and-cream counter with a tall steel kettle and a davara-
+## tumbler stack, a glass case of vadai and bajji, a menu board and two stools. Faces +Z.
+static func _filter_coffee(st: SurfaceTool) -> void:
+	var w: float = 2.4
+	var paint: Color = Color(0.1, 0.42, 0.3)
+	var cream: Color = Color(0.96, 0.9, 0.72)
+	for x: float in [-w * 0.5 + 0.08, w * 0.5 - 0.08]:
+		_pole(st, Vector3(x, 0, -0.7), Vector3(x, 2.3, -0.7), 0.04, STEEL.darkened(0.2))
+		_pole(st, Vector3(x, 0, 0.55), Vector3(x, 2.15, 0.55), 0.04, STEEL.darkened(0.2))
+	MeshKit.box(st, Vector3(0, 0.5, -0.1), Vector3(w, 1.0, 1.0), paint)
+	MeshKit.box(st, Vector3(0, 0.5, 0.41), Vector3(w - 0.1, 0.5, 0.04), cream)
+	MeshKit.box(st, Vector3(0, 1.03, -0.1), Vector3(w + 0.1, 0.06, 1.1), WOOD_LIGHT)
+	_tarp(st, Color(0.85, 0.3, 0.12), w + 0.5, 1.9, 2.3, 2.1, 0.08)
+	MeshKit.box(st, Vector3(0, 1.0, -0.7), Vector3(w, 2.0, 0.05), paint.darkened(0.15))
+	# Menu board on the back wall: a cream panel with painted bands (no text).
+	MeshKit.box(st, Vector3(0, 1.75, -0.66), Vector3(1.2, 0.5, 0.03), Color(0.08, 0.1, 0.1))
+	for i: int in 4:
+		MeshKit.box(st, Vector3(-0.42 + float(i) * 0.28, 1.78, -0.64), Vector3(0.2, 0.34, 0.01), Color.from_hsv(0.12 + 0.07 * float(i), 0.25, 0.95))
+	# Steel kettle on a burner, and the stack of davara-tumblers.
+	_lathe(st, Vector3(-0.7, 1.06, -0.1), PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.2, 0.0), Vector2(0.22, 0.3), Vector2(0.16, 0.42), Vector2(0.05, 0.46)]), 8, STEEL.lightened(0.25))
+	MeshKit.tube(st, Vector3(-0.5, 1.28, -0.1), Vector3(-0.36, 1.42, -0.1), 0.02, STEEL, 4)
+	for i: int in 3:
+		_lathe(st, Vector3(0.3 + float(i) * 0.22, 1.06, 0.1), PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.06, 0.0), Vector2(0.075, 0.12)]), 6, STEEL.lightened(0.3))
+		_lathe(st, Vector3(0.3 + float(i) * 0.22, 1.06, 0.3), PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.09, 0.0), Vector2(0.09, 0.07)]), 6, Color(0.55, 0.3, 0.1))
+	# Glass case of snacks on the right of the counter.
+	MeshKit.box(st, Vector3(0.78, 1.28, -0.05), Vector3(0.55, 0.4, 0.5), Color(0.85, 0.92, 0.95))
+	for i: int in 4:
+		_ball(st, Vector3(0.62 + float(i % 2) * 0.28, 1.14 + float(i / 2) * 0.2, -0.05), 0.07, _vary(Color(0.8, 0.5, 0.15), 0.06), 5)
+	# Hanging banana bunch and two stools out front.
+	_bananas(st, Vector3(-w * 0.5 + 0.3, 2.05, 0.4))
+	_stool(st, Vector3(-0.45, 0, 0.95), Color(0.1, 0.42, 0.3))
+	_stool(st, Vector3(0.45, 0, 0.95), Color(0.85, 0.15, 0.15))
+
+## Tender-coconut (elaneer) cart: a wooden cart on two spoked wheels under a shade cloth, a
+## pyramid of green coconuts, a machete, and a stack of sugarcane. Faces +Z.
+static func _tender_coconut(st: SurfaceTool) -> void:
+	var green: Color = Color(0.5, 0.66, 0.2)
+	MeshKit.box(st, Vector3(0, 0.62, 0), Vector3(1.9, 0.12, 1.1), WOOD)
+	for x: float in [-0.85, 0.85]:
+		MeshKit.box(st, Vector3(x, 0.32, 0), Vector3(0.08, 0.6, 1.0), WOOD.darkened(0.1))
+		MeshKit.tube(st, Vector3(x - 0.05, 0.3, 0.0), Vector3(x + 0.05, 0.3, 0.0), 0.3, Color(0.15, 0.12, 0.1), 10) # wheel
+	MeshKit.box(st, Vector3(0, 0.78, 0.5), Vector3(1.9, 0.2, 0.05), WOOD_LIGHT)
+	MeshKit.tube(st, Vector3(-0.95, 0.62, 0.1), Vector3(-1.55, 0.45, 0.1), 0.03, WOOD, 4) # pulling handle
+	# Pyramid of coconuts: 6 + 3 + 1.
+	var rows: Array = [[6, 0.78, 0.56], [3, 0.97, 0.3], [1, 1.14, 0.0]]
+	for r: Array in rows:
+		var n: int = int(r[0])
+		for i: int in n:
+			var cx: float = (float(i) - float(n - 1) * 0.5) * 0.24
+			var cz: float = float(r[2]) * 0.2 - 0.05 + (0.08 if i % 2 == 0 else -0.04)
+			_ball(st, Vector3(cx, float(r[1]) + 0.12, cz), 0.15, _vary(green, 0.07), 6)
+	# Cut coconut with a straw, and a machete (a blade and a handle).
+	_ball(st, Vector3(0.62, 0.84, 0.32), 0.1, Color(0.92, 0.88, 0.7), 6)
+	MeshKit.tube(st, Vector3(0.62, 0.92, 0.32), Vector3(0.7, 1.15, 0.3), 0.012, Color(0.9, 0.2, 0.2), 4)
+	MeshKit.box(st, Vector3(-0.6, 0.73, 0.55), Vector3(0.4, 0.015, 0.07), STEEL.lightened(0.3))
+	MeshKit.box(st, Vector3(-0.35, 0.73, 0.55), Vector3(0.12, 0.03, 0.04), WOOD.darkened(0.3))
+	# Sugarcane bundle leaning at the back, and a shade cloth on two poles.
+	for i: int in 6:
+		var o: float = (float(i) - 2.5) * 0.06
+		MeshKit.tube(st, Vector3(1.0 + o, 0.7, -0.35), Vector3(1.15 + o, 2.0, -0.55), 0.028, _vary(Color(0.42, 0.18, 0.3), 0.06), 5)
+		MeshKit.tube(st, Vector3(1.15 + o, 2.0, -0.55), Vector3(1.2 + o, 2.4, -0.6), 0.018, LEAF, 4)
+	for x: float in [-0.85, 0.85]:
+		_pole(st, Vector3(x, 0.6, -0.5), Vector3(x, 2.2, -0.5), 0.03, BAMBOO)
+	_tarp(st, Color(0.95, 0.72, 0.1), 2.3, 1.5, 2.25, 2.05, 0.08)
