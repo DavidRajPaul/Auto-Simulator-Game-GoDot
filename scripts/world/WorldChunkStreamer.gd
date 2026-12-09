@@ -1933,7 +1933,7 @@ func _block_stalls(root: Node3D, k: Vector2i, stalls: Array) -> void:
 ## Kerb stalls merge into the chunk's one building mesh, like the transformers: no nodes, no
 ## draw calls, so the city can carry hundreds of them.
 func _stall(m: MeshBuf, s: Array) -> void:
-	var kind: int = int(s[3])
+	var kind: int = StreetStallKit.variant_kind(int(s[3]), float(s[0]), float(s[1]))
 	if kind < 0 or kind >= _stall_kit.size():
 		return
 	var at: Vector3 = Vector3(float(s[0]), 0.0, float(s[1]))
@@ -2974,7 +2974,7 @@ func _obstacle_faces(faces: PackedVector3Array, dress: Dictionary) -> void:
 		# Both poles and the plinth between them, out to the tank behind the pole line.
 		_obox_faces(faces, base + out * XFMR_OUT * 0.5, Vector2(XFMR_OUT * 0.5 + 0.45, XFMR_HALF_SPAN + 0.25), float(x[2]), COLLIDER_H_M)
 	for st: Array in dress.get("stalls", []):
-		var kind: int = int(st[3])
+		var kind: int = StreetStallKit.variant_kind(int(st[3]), float(st[0]), float(st[1]))
 		if kind < 0 or kind >= _stall_boxes.size():
 			continue
 		var r: Rect2 = _stall_boxes[kind]
