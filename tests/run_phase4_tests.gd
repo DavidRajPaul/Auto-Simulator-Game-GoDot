@@ -133,6 +133,7 @@ func _test_purchases() -> void:
 	GameState.reset_profile()
 	GameState.from_dict(charm_save)
 	_check("Charms survive save/load", GameState.charm_equipped == 1 and GameState.charms_owned.has(1))
+	_test_charm_physics()
 	GameState.reset_profile()
 	GameState.from_dict({"rides": 1})
 	_check("A save with no charm keys wears no charm", GameState.charm_equipped == 0 and GameState.charms_owned == PackedInt32Array([0]))
@@ -671,6 +672,57 @@ func _physics(frames: int) -> void:
 func _process_frames(frames: int) -> void:
 	for i: int in frames:
 		await get_tree().process_frame
+
+func _test_charm_physics() -> void:
+	var charms: AutoCharms = AutoCharms.new()
+	charms.forced_charm = 1
+	add_child(charms)
+	var base_x: float = charms._chain.p[2].x
+	var rest_x: float = charms._chain.p[0].x
+	for i: int in 120:
+		charms.apply_dynamics(0.5, 0.0, 0.0)
+		charms.step(AutoCharms.STEP)
+	_check("A lemon-chilli string swings left when the auto turns right", charms._chain.p[2].x < base_x - 0.02)
+	var peak: float = 0.0
+	for i: int in 360:
+		charms.apply_dynamics(0.0, 0.0, 0.0)
+		charms.step(AutoCharms.STEP)
+		peak = maxf(peak, absf(charms._chain.p[2].x - rest_x))
+	_check("...overshoots and rocks back (a pendulum, not a slide)", peak > 0.01)
+	for i: int in 1200:
+		charms.step(AutoCharms.STEP)
+	_check("...and settles hanging straight down", absf(charms._chain.p[2].x - rest_x) < 0.01 and charms._chain.p[2].y < charms._chain.p[0].y - 0.15)
+	var z0: float = charms._chain.p[2].z
+	for i: int in 90:
+		charms.apply_dynamics(0.0, -0.6, 0.0)
+		charms.step(AutoCharms.STEP)
+	_check("Braking throws the charm forward, towards the windscreen", charms._chain.p[2].z < z0 - 0.01)
+	var length: float = charms._chain.p[0].distance_to(charms._chain.p[1]) + charms._chain.p[1].distance_to(charms._chain.p[2])
+	_check("The thread never stretches", absf(length - 0.19) < 0.01)
+	charms.set_charm(AutoCharms.GARLAND)
+	var mid: int = charms._chain.p.size() / 2
+	var y0: float = charms._chain.p[mid].y
+	for i: int in 30:
+		charms.apply_dynamics(0.0, 0.0, 2.0)
+		charms.step(AutoCharms.STEP)
+	_check("A garland sags between its pins and is moved by a bump", charms._chain.p[mid].y < charms._chain.p[0].y - 0.04)
+	_check("Its ends stay pinned to the pillars", charms._chain.p[0].is_equal_approx(AutoCharms.GARLAND_LEFT) and charms._chain.p[charms._chain.p.size() - 1].is_equal_approx(AutoCharms.GARLAND_RIGHT))
+	var inside: bool = true
+	for p: Vector3 in charms._chain.p:
+		inside = inside and p.z >= AutoCharms.GLASS_Z - 0.001 and p.y >= AutoCharms.DASH_Y - 0.001
+	_check("It stays inside the cab (not through the glass or dash)", inside)
+	charms.set_charm(AutoCharms.BOBBLEHEAD)
+	for i: int in 40:
+		charms.apply_dynamics(0.4, 0.0, 0.0)
+		charms.step(AutoCharms.STEP)
+	_check("A bobblehead leans away from a right turn", charms._nod.x < -0.01)
+	for i: int in 720:
+		charms.apply_dynamics(0.0, 0.0, 0.0)
+		charms.step(AutoCharms.STEP)
+	_check("...and nods itself out over a second or two", absf(charms._nod.x) < 0.05)
+	charms.set_charm(AutoCharms.GARLAND)
+	_check("Charms stay light: under 900 triangles, at most 5 draw calls", charms.triangle_count < 900 and charms.draw_calls <= 5)
+	charms.queue_free()
 
 func _check(test_name: String, ok: bool, detail: String = "") -> void:
 	if ok:

@@ -33,7 +33,10 @@ func _run() -> void:
 			var dir: Vector3 = Vector3(0.1, 0.18, 1.0) if view == 0 else Vector3(0.35, 0.12, -1.0)
 			cam.position = focus + dir.normalized() * (0.75 if view == 0 else 0.95)
 			cam.look_at(focus, Vector3.UP)
-			for i: int in 8:
+			var g: float = float(OS.get_environment("SHOT_G")) if OS.has_environment("SHOT_G") else 0.0
+			for i: int in 40:
+				charms.apply_dynamics(g, 0.0, 0.0)
+				charms.step(AutoCharms.STEP * 3.0)
 				await get_tree().process_frame
 			var img: Image = get_viewport().get_texture().get_image()
 			img.resize(427, 360)
