@@ -123,6 +123,20 @@ func _test_purchases() -> void:
 	_check("Paint adds prestige (better Meter Mela odds)", GameState.buy_paint(2) and GameState.prestige() > 0.3)
 	_check("Equipping an owned paint is free", GameState.buy_paint(0) and GameState.buy_paint(2))
 	GameState.reset_profile()
+	GameState.wallet_inr = 1000
+	GameState.progress.xp = 0
+	_check("Charm 2 is locked until driver level 2", not GameState.buy_charm(2) and GameState.wallet_inr == 1000)
+	_check("Nimbu-mirchi costs ₹150 and is worn", GameState.buy_charm(1) and GameState.charm_equipped == 1 and GameState.wallet_inr == 850)
+	_check("A charm adds a little prestige", GameState.prestige() > 0.0)
+	_check("Equipping an owned charm is free", GameState.buy_charm(0) and GameState.buy_charm(1) and GameState.wallet_inr == 850)
+	var charm_save: Dictionary = JSON.parse_string(JSON.stringify(GameState.to_dict())) as Dictionary
+	GameState.reset_profile()
+	GameState.from_dict(charm_save)
+	_check("Charms survive save/load", GameState.charm_equipped == 1 and GameState.charms_owned.has(1))
+	GameState.reset_profile()
+	GameState.from_dict({"rides": 1})
+	_check("A save with no charm keys wears no charm", GameState.charm_equipped == 0 and GameState.charms_owned == PackedInt32Array([0]))
+	GameState.reset_profile()
 
 ## Exit gate: with the revised starter fuel consumption, the second auto must remain affordable within 14 rides.
 func _test_economy_exit_gate() -> void:
