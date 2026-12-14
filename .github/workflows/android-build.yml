@@ -142,10 +142,30 @@ jobs:
     needs: [test, asset_integrity]
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: write # publishing the GitHub Release on a v* tag
     env:
       HAS_RELEASE_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v5
+
+      - name: Release builds need the upload key
+        # Without it the AAB is debug-signed and Play rejects it, so fail here instead.
+        if: env.HAS_RELEASE_KEY != 'true' && (startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/tags/v'))
+        run: |
+          echo "::error::Add the secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEY_ALIAS and ANDROID_KEYSTORE_PASSWORD, then re-run the failed jobs."
+          exit 1
+
+      - name: Release preflight
+        if: startsWith(github.base_ref || github.ref_name, 'release/') || startsWith(github.ref, 'refs/tags/v')
+        run: python3 tools/release/preflight.py --strict
+
+      - name: A tagged release must not ship test ads
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          if grep -qE '^use_test_ads *= *true' data/monetization/ad_config.tres; then
+            echo "::error::use_test_ads is still true: switch to real ads before tagging."; exit 1
+          fi
 
       - uses: actions/setup-java@v5
         with:
@@ -213,7 +233,7 @@ jobs:
           SENTRY_DSN: ${{ secrets.GLITCHTIP_DSN }}
         run: |
           NAME=$(grep -m1 '^version/name=' export_presets.cfg | cut -d'"' -f2)
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then ENVIRONMENT=production; elif [ "$GITHUB_REF" = refs/heads/main ]; then ENVIRONMENT=main; else ENVIRONMENT=pr; fi
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then ENVIRONMENT=production; elif [[ "$GITHUB_REF" == refs/heads/release/* ]]; then ENVIRONMENT=release; elif [ "$GITHUB_REF" = refs/heads/main ]; then ENVIRONMENT=main; else ENVIRONMENT=pr; fi
           python3 tools/sentry/stamp_sentry_settings.py \
             --release "namma-auto@${NAME}+${{ github.run_number }}" --dist "${{ github.run_number }}" \
             --environment "$ENVIRONMENT" --smoke-test "${{ inputs.sentry_smoke_test || false }}"
