@@ -485,6 +485,8 @@ func _test_hail_rider(sm: SavariManager) -> void:
 	for h: Dictionary in sm.hails.duplicate():
 		(h["node"] as Node3D).visible = false
 	sm.hails.clear()
+	# 5 km out the manager drops this hail at once and gives its slot (and character) to the next.
+	sm.set_physics_process(false)
 	var hail: Dictionary = sm.spawn_hail_at(Vector3(5000.0, 0.08, 5000.0), it)
 	_check("Hail spawned", not hail.is_empty())
 	if hail.is_empty():
@@ -509,6 +511,7 @@ func _test_hail_rider(sm: SavariManager) -> void:
 	_check("…waving: the hand is up above the shoulder", hand_y > shoulder_y + 0.2, "hand %.2f vs shoulder %.2f" % [hand_y, shoulder_y])
 	n.visible = false
 	sm.hails.clear()
+	sm.set_physics_process(true)
 
 func _test_traffic_models(tm: ChennaiTrafficManager) -> void:
 	var bus_models: int = 0
