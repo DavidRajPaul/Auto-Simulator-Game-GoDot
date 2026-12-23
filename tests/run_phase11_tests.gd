@@ -31,7 +31,9 @@ func _run() -> void:
 	await _physics(90)
 	var dir: TutorialDirector = city.get_node("TutorialDirector") as TutorialDirector
 	_check("Director never auto-starts in test runs", not dir.is_running())
+	await _test_offer(dir)
 	await _test_full_ride(city, dir)
+	await _test_tips(dir)
 	await _test_replay_and_skip(dir)
 	await _test_resume(dir)
 	city.queue_free()
@@ -47,7 +49,14 @@ func _test_data() -> void:
 	_check("first_ride.tres loads as TutorialScript", data != null)
 	if data == null:
 		return
-	_check("Ten steps, kick-start first, free roam last", data.steps.size() == 10 and data.steps[0].id == "kick_start" and data.steps[9].id == "free_roam")
+	var ids: Array[String] = []
+	for st: TutorialStep in data.steps:
+		ids.append(st.id)
+	_check("Four short steps: drive, pick up, bargain, drop off", ids == ["pull_out", "pick_up", "haggle", "drop_off"], str(ids))
+	for k: String in ["TUT_LABEL", "TUT_OFFER_TITLE", "TUT_OFFER_BODY", "TUT_OFFER_YES", "TUT_OFFER_NO", "TIP_HORN", "TIP_INDICATOR", "TIP_COMFORT"]:
+		for loc: String in ["en", "ta"]:
+			TranslationServer.set_locale(loc)
+			_check("%s has %s text" % [k, loc], tr(k) != k)
 	var bad_on: Array[String] = []
 	var missing: Array[String] = []
 	TranslationServer.set_locale("en")
@@ -64,7 +73,7 @@ func _test_data() -> void:
 			missing.append("ta:" + s.line_key)
 	TranslationServer.set_locale("en")
 	_check("Every line and nudge has English and Tamil text", missing.is_empty(), str(missing))
-	_check("Ride steps resume at the pick-up", data.steps[6].resume_to == 5 and data.steps[7].resume_to == 5 and data.steps[8].resume_to == 5)
+	_check("Ride steps resume at the pick-up", data.steps[2].resume_to == 1 and data.steps[3].resume_to == 1)
 
 func _test_save_migration() -> void:
 	GameState.reset_profile()
@@ -72,13 +81,78 @@ func _test_save_migration() -> void:
 	_check("Old save with rides skips the tutorial", bool(GameState.settings["first_ride_done"]) and not GameState.settings.has("tutorial_step"))
 	GameState.from_dict({"rides": 0, "settings": {"language": "en"}})
 	_check("Old save with no rides gets the tutorial", not bool(GameState.settings["first_ride_done"]))
-	GameState.settings["first_ride_step"] = 4
+	GameState.settings["first_ride_step"] = 2
 	var d: Dictionary = JSON.parse_string(JSON.stringify(GameState.to_dict())) as Dictionary
 	GameState.settings["first_ride_step"] = 0
 	GameState.from_dict(d)
-	_check("Tutorial step survives save/load", int(GameState.settings["first_ride_step"]) == 4)
+	_check("Tutorial step survives save/load", int(GameState.settings["first_ride_step"]) == 2)
 	GameState.new_career()
 	_check("New career queues the tutorial again", not bool(GameState.settings["first_ride_done"]) and int(GameState.settings["first_ride_step"]) == 0)
+
+# --- "New to driving an auto?" ------------------------------------------------------------------
+
+func _test_offer(dir: TutorialDirector) -> void:
+	var modals: Array[bool] = []
+	var on_modal: Callable = func(open: bool) -> void: modals.append(open)
+	SignalBus.ui_modal_changed.connect(on_modal)
+	GameState.settings["first_ride_step"] = 0
+	GameState.settings["first_ride_done"] = false
+	dir._pending_start = -1 # what _ready does for a new driver
+	await _physics(3)
+	_check("First launch asks before teaching", dir.offer != null and not dir.is_running())
+	_check("The game waits for the answer", get_tree().paused and modals == [true])
+	SignalBus.back_requested.emit()
+	var garage: GarageUI = dir.get_parent().get_node("GarageUI") as GarageUI
+	_check("Back does not open Pause under the card", not garage.is_open() and get_tree().paused)
+	dir.offer.no_button.pressed.emit()
+	await _physics(3)
+	_check("Skip starts free driving at once", dir.offer == null and not dir.is_running() and not get_tree().paused and modals == [true, false] and bool(GameState.settings["first_ride_done"]) and _finished == [true])
+	GameState.settings["first_ride_done"] = false
+	dir._pending_start = -1
+	await _physics(3)
+	dir.offer.yes_button.pressed.emit()
+	await _physics(3)
+	_check("Teach me starts step 1", dir.offer == null and dir.current_step_id() == "pull_out" and not get_tree().paused)
+	dir.skip()
+	await _physics(2)
+	SignalBus.ui_modal_changed.disconnect(on_modal)
+	_finished.clear()
+	_completed.clear()
+
+# --- One-time tips ------------------------------------------------------------------------------
+
+func _test_tips(dir: TutorialDirector) -> void:
+	var tips: DrivingTips = dir.get_node("DrivingTips") as DrivingTips
+	var said: Array[String] = []
+	var on_hint: Callable = func(t: String, _s: float) -> void: said.append(t)
+	SignalBus.hint_requested.connect(on_hint)
+	SignalBus.traffic_bumped.emit(null, 1.0)
+	_check("Tips are off in test runs unless asked for", said.is_empty())
+	tips.enabled = true
+	GameState.tutorial_active = true
+	SignalBus.traffic_bumped.emit(null, 1.0)
+	_check("No tips during the tutorial", said.is_empty())
+	GameState.tutorial_active = false
+	SignalBus.traffic_bumped.emit(null, 1.0)
+	SignalBus.traffic_bumped.emit(null, 1.0)
+	_check("First traffic bump teaches the horn, once", said == [tr("TIP_HORN")], str(said))
+	tips._wait_s = 0.0
+	SignalBus.ride_updated.emit({"comfort": 0.5, "remaining_m": 900.0, "time_left_s": 60.0, "destination": "x", "fare": 50, "near_misses": 0, "archetype": "x"})
+	_check("An uncomfortable rider teaches smooth driving", said.back() == tr("TIP_COMFORT") and said.size() == 2, str(said))
+	tips._wait_s = 0.0
+	var gps: GpsRoute = GpsRoute.new()
+	gps.length = 500.0
+	gps.maneuvers = [{"s": 200.0, "turn": GpsRoute.Turn.LEFT, "road": "", "road_ta": ""}]
+	tips._gps = gps
+	var info: Dictionary = {"comfort": 1.0, "remaining_m": 450.0, "time_left_s": 60.0, "destination": "x", "fare": 50, "near_misses": 0, "archetype": "x"}
+	SignalBus.ride_updated.emit(info)
+	_check("No indicator tip far from the turn", said.size() == 2)
+	info["remaining_m"] = 350.0
+	SignalBus.ride_updated.emit(info)
+	_check("A turn 50 m ahead teaches the indicator", said.back() == tr("TIP_INDICATOR") and said.size() == 3, str(said))
+	tips.enabled = false
+	tips._gps = null
+	SignalBus.hint_requested.disconnect(on_hint)
 
 # --- The bot plays the whole ride --------------------------------------------------------------
 
@@ -91,20 +165,20 @@ func _test_full_ride(city: Node, dir: TutorialDirector) -> void:
 	var wallet0: int = GameState.wallet_inr
 	dir.start(0)
 	await _physics(4)
-	_check("Tutorial starts at the kick-start", dir.is_running() and dir.current_step_id() == "kick_start" and GameState.tutorial_active)
-	_check("Engine is switched off and KICK is shown", auto.is_engine_stalled and (hud._buttons["KickStart"]["panel"] as Control).visible)
-	_check("Mentor card shows the line", overlay.card.visible and overlay.line_label.text.contains("KICK"), overlay.line_label.text)
-	_check("Spotlight is on the KICK button", overlay.is_spotlight_on())
+	_check("Tutorial starts at driving, engine already running", dir.is_running() and dir.current_step_id() == "pull_out" and GameState.tutorial_active and not auto.is_engine_stalled)
+	_check("Mentor card shows the line", overlay.card.visible and overlay.line_label.text.contains("ACCEL"), overlay.line_label.text)
+	_check("The strip says it is a tutorial and how long it is", overlay.step_label.text == "%s 1 / 4" % tr("TUT_LABEL"), overlay.step_label.text)
+	_check("Spotlight is on ACCEL and says HOLD", overlay.is_spotlight_on() and overlay._chip.text == tr("TUT_HOLD"), overlay._chip.text)
 	# Coach mode (Oct 31 playtest: "I barely could see the game because of the overlay").
 	var vp: Vector2 = overlay.get_viewport().get_visible_rect().size
 	_check("No screen dimming: the overlay covers < 15 % of the screen", overlay.covered_fraction() < 0.15, "%.1f %%" % (overlay.covered_fraction() * 100.0))
 	var road_band: Rect2 = Rect2(vp.x * 0.35, vp.y * 0.12, vp.x * 0.3, vp.y * 0.6) # road + vanishing point
 	_check("Coach strip and bubble stay off the road ahead", not overlay.card.get_rect().intersects(road_band) and not overlay.bubble.get_rect().intersects(road_band),
 		"vp %s band %s strip %s bubble %s" % [vp, road_band, overlay.card.get_rect(), overlay.bubble.get_rect()])
-	_check("Coach strip shows the short task", overlay.task_label.text == tr("TUT_KICK_TASK"), overlay.task_label.text)
+	_check("Coach strip shows the short task", overlay.task_label.text == tr("TUT_PULL_OUT_TASK"), overlay.task_label.text)
 	_check("Tutorial teaches in daylight (clock >= 7:00)", GameState.shift_minute >= TutorialDirector.TUTORIAL_MIN_MINUTE, "%.0f" % GameState.shift_minute)
 	_check("The big status ribbon is suppressed during the tutorial", not hud._banner.visible and not hud._status_label.visible)
-	_check("SKIP is offered on the strip", overlay.skip_button.visible)
+	_check("Skip is on the strip, big enough to hit", overlay.skip_button.visible and overlay.skip_button.size.x >= 100.0 and overlay.skip_button.size.y >= 48.0, str(overlay.skip_button.size))
 	AdMonetizationManager.debug_advance(2000.0) # well past the first-session grace
 	_check("No interstitial can fire during the tutorial", AdMonetizationManager.interstitial_block_reason("after_fare_summary") == "tutorial"
 		and not AdMonetizationManager.maybe_show_interstitial("after_fare_summary"))
@@ -112,15 +186,7 @@ func _test_full_ride(city: Node, dir: TutorialDirector) -> void:
 	_check("Traffic is thinned while it runs", traffic.target_active <= dir.data.max_traffic, "%d" % traffic.target_active)
 	_check("No random riders while it runs", savari.hails.is_empty(), "%d hails" % savari.hails.size())
 
-	# 1. Kick-start: three steady kicks (~0.6 s apart).
-	for i: int in 3:
-		await _tap("kick_start")
-		await _physics(34)
-	await _physics(2)
-	_check("Steady kicks start the engine and advance", not auto.is_engine_stalled and dir.current_step_id() == "pull_out", dir.current_step_id())
-	_check("ACCEL target says HOLD", overlay._chip.visible and overlay._chip.text == tr("TUT_HOLD"), overlay._chip.text)
-
-	# 2. Pull out to 15 km/h. No LPG burnt on the way.
+	# 1. Pull out to 15 km/h. No LPG burnt on the way.
 	var fuel0: float = auto.fuel_level
 	Input.action_press("accelerate")
 	var frames: int = 0
@@ -128,50 +194,10 @@ func _test_full_ride(city: Node, dir: TutorialDirector) -> void:
 		await _physics(1)
 		frames += 1
 	Input.action_release("accelerate")
-	_check("Reaching 15 km/h advances to steer & brake", dir.current_step_id() == "steer_brake", "%s after %d frames" % [dir.current_step_id(), frames])
+	_check("Reaching 15 km/h advances to the pick-up", dir.current_step_id() == "pick_up", "%s after %d frames" % [dir.current_step_id(), frames])
 	_check("No fuel burn during the tutorial", is_equal_approx(auto.fuel_level, fuel0), "%.3f -> %.3f" % [fuel0, auto.fuel_level])
 
-	# 3. Stop line: overshooting moves it on; stopping on it completes.
-	var line_fwd: Vector3 = dir._marker_fwd
-	var line_pos: Vector3 = dir.marker_position()
-	_check("A STOP line is painted ahead", dir._marker.visible and line_pos.distance_to(auto.global_position) > 20.0)
-	await _park(line_pos + line_fwd * 16.0, line_fwd)
-	_check("Driving past the line moves it ahead with a nudge", dir.marker_position().distance_to(line_pos) > 5.0 and _hints > 0)
-	line_pos = dir.marker_position()
-	line_fwd = dir._marker_fwd
-	await _park(line_pos - line_fwd * 6.0, line_fwd)
-	Input.action_press("accelerate")
-	await _physics(25)
-	Input.action_release("accelerate")
-	Input.action_press("brake")
-	frames = 0
-	while dir.current_step_id() == "steer_brake" and frames < 240:
-		await _physics(1)
-		frames += 1
-	Input.action_release("brake")
-	if dir.current_step_id() == "steer_brake": # rolled long: settle right on the line
-		await _park(line_pos, line_fwd)
-	_check("Stopping on the line advances to the indicator", dir.current_step_id() == "indicate", dir.current_step_id())
-
-	# 4. Indicator + a signalled turn (the bot can't find a junction, so it reports the turn).
-	await _tap("indicator_left")
-	SignalBus.signalled_turn.emit(-1)
-	await _physics(3)
-	_check("A signalled turn advances to the horn", dir.current_step_id() == "horn", dir.current_step_id())
-	await _tap("indicator_left") # lamp off again
-
-	# 5. Horn: a scooter is placed in our lane ahead.
-	var scooter: TrafficVehicleAI = null
-	for v: TrafficVehicleAI in traffic.active_vehicles():
-		var to_v: Vector3 = v.global_position - auto.global_position
-		if v.archetype == TrafficVehicleAI.Archetype.TWO_WHEELER and to_v.length() < 40.0 and to_v.normalized().dot(-auto.global_transform.basis.z) > 0.5:
-			scooter = v
-	_check("A scooter blocks the lane ahead", scooter != null)
-	await _tap("horn")
-	await _physics(2)
-	_check("Honking advances to the pick-up", dir.current_step_id() == "pick_up", dir.current_step_id())
-
-	# 6. Pick-up: one scripted rider, waiting on the kerb.
+	# 2. Pick-up: one scripted rider, waiting on the kerb.
 	await _physics(3)
 	var hail: Dictionary = {}
 	for h: Dictionary in savari.hails:
@@ -184,31 +210,32 @@ func _test_full_ride(city: Node, dir: TutorialDirector) -> void:
 	await _park(_road_side_of(hail["pos"] as Vector3), -auto.global_transform.basis.z)
 	_check("Stopping beside her opens the haggle", dir.current_step_id() == "haggle" and savari.state == SavariManager.State.HAGGLING, dir.current_step_id())
 
-	# 7. Haggle: she agrees, and her card never times out on a new player.
+	# 3. Bargain: a real choice of two, both of which she accepts, with no clock on a new player.
 	await _physics(330) # longer than a normal 5 s haggle
 	_check("Scripted haggle does not time out after 5 s", savari.state == SavariManager.State.HAGGLING)
-	SignalBus.haggle_choice_made.emit(0)
+	var phud: PassengerHUD = city.get_node("PassengerHUD") as PassengerHUD
+	_check("Two prices to choose from: her offer and the meter", phud._haggle_buttons[0].visible and phud._haggle_buttons[1].visible and not phud._haggle_buttons[2].visible
+		and savari._haggle_offer < savari._haggle_meter and savari._haggle_asks == [savari._haggle_meter], "%d / %s" % [savari._haggle_offer, savari._haggle_asks])
+	_check("The explanation is on the card, not over the rider's words", phud._haggle_coach.visible and not overlay.is_bubble_open())
+	_check("The price buttons are not stretched", phud._haggle_buttons[0].size.y <= 100.0 and phud._haggle_buttons[1].size.y <= 100.0, "%.0f / %.0f px" % [phud._haggle_buttons[0].size.y, phud._haggle_buttons[1].size.y])
+	SignalBus.haggle_choice_made.emit(FareCalculator.Choice.ASK_LOW)
 	await _physics(2)
 	var trip: float = float(savari.route.get("length", 0.0))
-	_check("Correct Meter is accepted; the GPS ride starts", dir.current_step_id() == "follow_gps" and savari.state == SavariManager.State.RIDING, dir.current_step_id())
+	_check("Asking for the meter is accepted; the GPS ride starts", dir.current_step_id() == "drop_off" and savari.state == SavariManager.State.RIDING and savari.agreed_fare == savari._haggle_meter, dir.current_step_id())
 	_check("The scripted trip is a short Mylapore ride", trip > 300.0 and trip < 1200.0, "%.0f m" % trip)
-	_check("Spotlight moves to the mini-map", overlay.is_spotlight_on())
+	_check("No control is marked TAP while following the route", not overlay.is_spotlight_on())
 
-	# 8–9. Drive to the drop-off and stop inside the ring.
+	# 4. Drive to the drop-off and stop inside the ring: the tutorial ends there.
 	var dest: Vector3 = savari.destination["pos"]
 	await _park(dest, -auto.global_transform.basis.z)
 	await _physics(5)
-	_check("Dropping her off completes the ride steps", dir.current_step_id() == "free_roam" and _completed.has("drop_off"), dir.current_step_id())
+	_check("Dropping her off ends the tutorial", not dir.is_running() and _finished.size() == 1 and not _finished[0], str(_finished))
 	_check("First savari bonus is paid once", GameState.rewards.granted_ids.has("first_savari") and GameState.wallet_inr >= wallet0 + 100,
 		"wallet %d -> %d" % [wallet0, GameState.wallet_inr])
-
-	# 10. Free roam card, then the tutorial ends on its own.
-	await _physics(int(7.5 * 60.0))
-	_check("Tutorial finishes after the free-roam tip", not dir.is_running() and _finished.size() == 1 and not _finished[0])
 	_check("World is back to normal", not GameState.tutorial_active and bool(GameState.settings["first_ride_done"]))
-	_check("Analytics saw all 10 steps in order", _completed.size() == 10 and _completed[0] == "kick_start" and _completed[9] == "free_roam", str(_completed))
+	_check("Analytics saw all 4 steps in order", _completed == ["pull_out", "pick_up", "haggle", "drop_off"], str(_completed))
 	_check("Spotlight cleared at the end", not overlay.is_spotlight_on())
-	await _physics(30)
+	await _physics(480)
 	_check("Random riders come back after the tutorial", savari.hails.size() > 0, "%d hails" % savari.hails.size())
 
 	# Crash floor (checked here so the auto is idle).
@@ -225,27 +252,22 @@ func _test_replay_and_skip(dir: TutorialDirector) -> void:
 	var wallet0: int = GameState.wallet_inr
 	SignalBus.tutorial_replay_requested.emit()
 	await _physics(3)
-	_check("Replay from Settings restarts at step 1", dir.is_running() and dir.current_step_id() == "kick_start")
+	_check("Replay from Settings restarts at step 1", dir.is_running() and dir.current_step_id() == "pull_out" and dir.offer == null)
 	SignalBus.tutorial_skip_requested.emit()
 	await _physics(2)
 	_check("Skip from the pause menu ends it", not dir.is_running() and _finished.back() == true and not GameState.tutorial_active)
 	_check("Skipping marks it done (no replay next launch)", bool(GameState.settings["first_ride_done"]))
 	_check("Replaying never pays the bonus twice", GameState.wallet_inr == wallet0)
-	await _tap("kick_start") # leave the auto running for the next case
-	await _physics(34)
-	await _tap("kick_start")
-	await _physics(34)
-	await _tap("kick_start")
-	await _physics(4)
 
 func _test_resume(dir: TutorialDirector) -> void:
-	_check("Mid-ride save resumes at the pick-up", dir.resume_index(7) == 5 and dir.resume_index(8) == 5)
-	_check("Early steps resume where they were", dir.resume_index(3) == 3 and dir.resume_index(0) == 0)
-	GameState.settings["first_ride_step"] = 3
+	_check("Mid-ride save resumes at the pick-up", dir.resume_index(2) == 1 and dir.resume_index(3) == 1)
+	_check("Early steps resume where they were", dir.resume_index(1) == 1 and dir.resume_index(0) == 0)
+	_check("A step saved by the old ten-step tutorial still resumes", dir.resume_index(9) == 1 and dir.resume_index(7) == 1)
+	GameState.settings["first_ride_step"] = 1
 	GameState.settings["first_ride_done"] = false
 	dir.start(-1)
 	await _physics(3)
-	_check("Reload resumes at the saved step", dir.is_running() and dir.current_step_id() == "indicate", dir.current_step_id())
+	_check("Reload resumes at the saved step without asking again", dir.is_running() and dir.current_step_id() == "pick_up" and dir.offer == null, dir.current_step_id())
 	dir.skip()
 	await _physics(2)
 

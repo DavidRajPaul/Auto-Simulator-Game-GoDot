@@ -61,6 +61,8 @@ var _toast: Label
 var _toast_timer: float = 0.0
 var minimap: MiniMap
 var _hint: Label
+## The tutorial's explanation, on the first bargain card only.
+var _haggle_coach: Label
 var _hint_timer: float = 0.0
 var nav_banner: NavBanner
 var full_map: FullMap
@@ -376,6 +378,11 @@ func _build_haggle() -> void:
 		var note: Label = UIKit.label("", 15, text_col, true)
 		info.add_child(note)
 		_offer_note.append(note)
+	_haggle_coach = UIKit.label(tr("TUT_HAGGLE"), 18, UIKit.YELLOW)
+	_haggle_coach.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_haggle_coach.custom_minimum_size = Vector2(420, 0)
+	_haggle_coach.visible = false
+	right.add_child(_haggle_coach)
 	_haggle_let_go = Button.new()
 	_haggle_let_go.custom_minimum_size = Vector2(0, 44)
 	_haggle_let_go.add_theme_font_size_override("font_size", 17)
@@ -615,9 +622,15 @@ func _show_haggle(info: Dictionary, seconds: float) -> void:
 		if i < asks.size():
 			var ask: int = int(asks[i])
 			_set_offer(row, ask, tr("HAGGLE_ASK_METER") if ask == meter else (tr("HAGGLE_ASK_MORE") if i == 0 else tr("HAGGLE_ASK_HIGH")), tr("HAGGLE_PLUS") % (ask - offer))
+	# All three rows share the card's height; fewer keep their own (one row alone used to stretch
+	# over the whole card, Dec 23 tester report).
+	for b: Button in _haggle_buttons:
+		b.size_flags_vertical = Control.SIZE_EXPAND_FILL if asks.size() >= 2 else Control.SIZE_FILL
 	_haggle_buttons[0].disabled = false
 	_haggle_let_go.text = tr("HAGGLE_LET_GO")
 	_haggle_let_go.visible = not bool(info.get("scripted", false))
+	_haggle_coach.visible = GameState.tutorial_active
+	_haggle_coach.text = tr("TUT_HAGGLE") # the language can change in Settings
 	_haggle_let_go.disabled = false
 	_haggle_time = seconds
 	_haggle_total = seconds
@@ -642,12 +655,12 @@ func _on_haggle_resolved(result: Dictionary) -> void:
 		toast(tr("HAGGLE_DEAL") % [str(result["line"]), int(result["fare"])], 3.0)
 		if int(result.get("streak", 0)) >= 2:
 			SignalBus.hint_requested.emit(tr("HAGGLE_STREAK") % int(result["streak"]), 2.5)
-		_ride_card.visible = true
+		_ride_card.visible = not GameState.tutorial_active # it sat half hidden under the coach strip
 	else:
 		toast("“%s”" % result["line"], 3.0)
 
 func _on_ride_updated(info: Dictionary) -> void:
-	_ride_card.visible = true
+	_ride_card.visible = not GameState.tutorial_active
 	var t: float = float(info["time_left_s"])
 	var clock: String = "%d:%02d" % [int(absf(t)) / 60, int(absf(t)) % 60]
 	var dest: String = str(info["destination"])

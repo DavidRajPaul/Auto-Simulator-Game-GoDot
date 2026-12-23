@@ -91,6 +91,13 @@ func _test_haggle(h: PassengerHUD) -> void:
 	SignalBus.haggle_choice_made.disconnect(on_choice)
 	_check("Tapping an offer sends it and locks the buttons", got == [1] and h._haggle_buttons[0].disabled)
 	SignalBus.haggle_resolved.emit({"accepted": true, "line": "Sari", "fare": 100})
+	# Dec 23 tester report: with fewer prices the green button stretched over the whole card.
+	for asks: Array in [[], [100]]:
+		SignalBus.haggle_started.emit({"archetype": "it_commuter", "name": "IT Commuter", "line": "Anna, podhuma?", "destination": "TIDEL Park",
+			"distance_km": 1.2, "meter": 100, "offer": 80, "asks": asks, "clues": PackedStringArray(), "patience": 1, "patience_max": 2, "scripted": true}, 60.0)
+		await _frames(4)
+		_check("Offer button keeps its height with %d prices to ask" % asks.size(), h._haggle_buttons[0].size.y <= 100.0, "%.0f px" % h._haggle_buttons[0].size.y)
+		SignalBus.haggle_resolved.emit({"accepted": true, "line": "Sari", "fare": 100})
 
 func _test_fare(h: PassengerHUD) -> void:
 	SignalBus.ride_completed.emit({"stars": 4.0, "destination": "Marina Beach", "line": "Mass!", "archetype_name": "Tourist", "archetype": "tourist",

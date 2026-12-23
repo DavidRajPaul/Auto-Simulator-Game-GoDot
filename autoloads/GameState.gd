@@ -514,6 +514,7 @@ func effective_stats(vehicle_id: String) -> VehicleStats:
 	s.spring_damping_coeff *= 1.0 + 0.08 * sus
 	s.front_lateral_grip *= 1.0 + 0.06 * tyr
 	s.rear_lateral_grip *= 1.0 + 0.06 * tyr
+	s.tyre_grip *= 1.0 + 0.06 * tyr # the lateral grips alone changed nothing once a tyre slid
 	s.horn_tier = maxi(s.horn_tier, horn_equipped)
 	var paint: int = shown_paint()
 	if paint > 0:

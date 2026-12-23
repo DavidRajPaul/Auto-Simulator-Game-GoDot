@@ -6,8 +6,10 @@ One click: **Actions → Android Build → Run workflow**, pick the `release/<x.
 * The build is signed with the upload key (`ANDROID_KEYSTORE_*` secrets), then the signed
   `NammaAuto-release.aab` is uploaded with the Play version code = `github.run_number`, which
   goes up on every run, so Play never rejects an upload as "version code already used".
-* Version name stays `1.0.0` (from `export_presets.cfg`); Play shows `1.0.0 (build N)` in the
-  Console as the release name.
+* Version name: `1.0.0.<run>` on release branches (testers can read out their build), plain
+  `1.0.0` on a `v*` tag. The base number lives in `export_presets.cfg`.
+* `play_status` defaults to `draft`: Play refuses `completed` until the app setup is finished and
+  reviewed. Press Roll out in Play Console, and use `completed` once that is done.
 * Guards: only `release/*` branches, only with the release key, no dev tools in the tree.
   Production is deliberately NOT offered: promote a tested build in Play Console.
 

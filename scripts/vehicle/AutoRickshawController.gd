@@ -105,6 +105,12 @@ const PEDESTRIAN_MASS_KG: float = 70.0
 const IMPACT_COOLDOWN_S: float = 0.3
 const POST_IMPACT_S: float = 0.5
 const POST_IMPACT_TILT_DAMP: float = 0.7 # fraction of roll/pitch rate removed per tick
+## Front axle to rear axle (auto_rickshaw.tscn wheel rays).
+const WHEELBASE_M: float = 2.0
+const REAR_LONG_SHARE: float = 0.5
+const SLIDE_FROM_DEG: float = 8.0
+const SLIDE_TORQUE_NM_PER_RAD: float = 6000.0
+const SLIDE_TORQUE_MAX_NM: float = 1500.0
 const POST_IMPACT_MAX_YAW: float = 1.4 # rad/s
 const SCRAPE_MIN_MPS: float = 1.5
 var _impact_cooldown: float = 0.0
@@ -402,6 +408,19 @@ func _apply_mass() -> void:
 	var shift: Vector3 = Vector3(0.0, 0.08, 0.35) * (load_kg / maxf(mass, 1.0))
 	center_of_mass = stats.center_of_mass_offset + shift
 
+## The most the front wheel turns at this speed (Dec 23 tester report: "it skids and spins around").
+## The buttons are all-or-nothing, so a tap used to swing the wheel to ~30 deg at top speed: far
+## past what the tyres can hold, and the auto spun 150-220 deg in 2 s from as little as 24 km/h.
+## Now a held button asks for the tightest turn the tyres can actually make (v^2 / radius =
+## steer_grip_g), so it is the full 45 deg for U-turns and a few degrees at top speed. Better
+## tyres raise tyre_grip, so they really do turn tighter.
+static func steer_limit_rad(s: VehicleStats, speed_mps: float) -> float:
+	var full: float = deg_to_rad(s.max_steer_angle_deg)
+	var v2: float = speed_mps * speed_mps
+	if v2 < 1.0:
+		return full
+	return minf(full, atan(WHEELBASE_M * s.steer_grip_g * s.tyre_grip * 9.8 / v2))
+
 func _physics_process(delta: float) -> void:
 	_clock_s += delta
 	var throttle_in: float = Input.get_action_strength("accelerate")
@@ -441,8 +460,7 @@ func _physics_process(delta: float) -> void:
 	if use_player_profile:
 		GameState.burn(delta)
 
-	var speed_steer_factor: float = clampf(1.0 - (current_speed_kmh / 95.0) * 0.55, 0.38, 1.0)
-	var target_steer: float = steer_in * deg_to_rad(stats.max_steer_angle_deg) * speed_steer_factor
+	var target_steer: float = steer_in * steer_limit_rad(stats, forward_speed_mps)
 	# Optional steering pull from crash wear, towards the more damaged SIDE only (none when neither
 	# side is hit). Off by default (damage.tres steering_pull_deg = 0): Nov 3 device test, front-only
 	# crash wear made the auto curve left on its own with no hint why (30 % wear = 8.8 m off line
@@ -461,6 +479,7 @@ func _physics_process(delta: float) -> void:
 	_solve_wheel(rear_right_wheel_ray, false, throttle_in, brake_in, handbrake_on, delta)
 	_apply_stabilizer()
 	_apply_aero_drag()
+	_apply_slide_assist(handbrake_on)
 	_apply_water_drag()
 	# Never called before Nov 28: the wheel spray had never switched on in water.
 	_update_wheel_splashes()
@@ -525,7 +544,7 @@ func _solve_wheel(ray: RayCast3D, is_front: bool, throttle_in: float, brake_in: 
 	var w_right: Vector3 = ray.global_transform.basis.x
 	var w_fwd: Vector3 = -ray.global_transform.basis.z
 	var grip: float = stats.front_lateral_grip if is_front else stats.rear_lateral_grip
-	var lat_f: float = clampf((-w_right.dot(pt_vel) * grip / maxf(delta, 0.008)) * mass * 0.04, -spring_f, spring_f)
+	var lat_f: float = clampf((-w_right.dot(pt_vel) * grip / maxf(delta, 0.008)) * mass * 0.04, -spring_f * stats.tyre_grip, spring_f * stats.tyre_grip)
 
 	# Longitudinal: rear-wheel drive, brakes on all wheels, rolling resistance.
 	var wheel_fwd_speed: float = w_fwd.dot(pt_vel)
@@ -545,14 +564,38 @@ func _solve_wheel(ray: RayCast3D, is_front: bool, throttle_in: float, brake_in: 
 	if throttle_in > 0.01 and brake_in < 0.01:
 		long_f *= lerpf(1.0, GameState.DAMAGE.minimum_power, float(wear.get("engine", 0.0)) / 100.0)
 	# Combined traction circle: cornering consumes the grip available for acceleration/braking.
-	var load_limit: float = spring_f * GameState.DAMAGE.tyre_friction * lerpf(1.0, GameState.DAMAGE.minimum_grip, float(wear.get("tyres", 0.0)) / 100.0)
+	var load_limit: float = spring_f * stats.tyre_grip * GameState.DAMAGE.tyre_friction * lerpf(1.0, GameState.DAMAGE.minimum_grip, float(wear.get("tyres", 0.0)) / 100.0)
+	# The rear wheels hold the line first and drive / brake with what is left (never under half), so
+	# braking into a turn no longer kicks the tail out. The handbrake still slides it on purpose.
+	if not is_front and not handbrake_on:
+		var left_over: float = maxf(load_limit * REAR_LONG_SHARE, sqrt(maxf(load_limit * load_limit - lat_f * lat_f, 0.0)))
+		long_f = clampf(long_f, -left_over, left_over)
 	var tyre_force: Vector2 = Vector2(lat_f, long_f).limit_length(load_limit)
 	apply_force(w_right * tyre_force.x, offset)
 	long_f = tyre_force.y
 	var up: Vector3 = global_transform.basis.y
 	var com_global: Vector3 = global_transform.basis * center_of_mass
 	var long_offset: Vector3 = offset - up * (up.dot(offset) - up.dot(com_global))
+	# Differential: in a hard turn the inner rear wheel goes light and the outer one alone pushed
+	# the auto, half a metre off its centre line, which swung the tail round until it spun (Dec 23
+	# tester report; 150-220 deg in 2 s with ACCEL held). Drive acts on the centre line instead.
+	if not is_front and long_f * signf(forward_speed_mps + 0.01) > 0.0:
+		var side: Vector3 = global_transform.basis.x
+		long_offset -= side * (side.dot(long_offset) - side.dot(com_global))
 	apply_force(w_fwd * long_f, long_offset)
+
+## Catches a slide before it becomes a spin: past SLIDE_FROM_DEG between where the auto points and
+## where it goes, a torque turns the nose back towards the travel. The handbrake switches it off.
+func _apply_slide_assist(handbrake_on: bool) -> void:
+	if handbrake_on or wheels_grounded < 2 or forward_speed_mps < 3.0:
+		return
+	var local_v: Vector3 = global_transform.basis.inverse() * linear_velocity
+	var slip: float = atan2(local_v.x, -local_v.z) # + = sliding to its right
+	var over: float = absf(slip) - deg_to_rad(SLIDE_FROM_DEG)
+	if over <= 0.0:
+		return
+	var up: Vector3 = global_transform.basis.y
+	apply_torque(up * (-signf(slip) * minf(over * SLIDE_TORQUE_NM_PER_RAD, SLIDE_TORQUE_MAX_NM)))
 
 func _place_wheel_visual(visual_name: String, ray: RayCast3D, spring_len: float) -> void:
 	if not _wheel_visuals.has(visual_name):

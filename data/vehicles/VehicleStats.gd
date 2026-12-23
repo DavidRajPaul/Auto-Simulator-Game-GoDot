@@ -28,6 +28,8 @@ extends Resource
 @export_group("Steering")
 @export var max_steer_angle_deg: float = 45.0
 @export var steer_response_speed: float = 7.5
+## Tightest turn a held steer button asks for, in g (see AutoRickshawController.steer_limit_rad).
+@export var steer_grip_g: float = 0.7
 
 @export_group("Suspension")
 @export var suspension_rest_dist_m: float = 0.34
@@ -38,6 +40,8 @@ extends Resource
 @export var wheel_radius_m: float = 0.203
 @export var front_lateral_grip: float = 5.8
 @export var rear_lateral_grip: float = 6.4
+## Multiplies the most force a tyre can hold (1.0 = stock). The garage tyre upgrade raises it.
+@export var tyre_grip: float = 1.0
 
 @export_group("Stability")
 @export var anti_roll_torque_strength: float = 8200.0

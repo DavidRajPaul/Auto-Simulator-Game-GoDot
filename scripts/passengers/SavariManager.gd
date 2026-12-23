@@ -33,9 +33,11 @@ const CLUE_ODDS: Dictionary = {
 const PAYOUT_SECONDS: float = 3.0
 ## Scripted (tutorial / mission) riders: plenty of time to read the card, and they always agree.
 const SCRIPTED_HAGGLE_SECONDS: float = 60.0
-## Straight-line trip length (real metres, the map is 1 : 1): ~0.8–3 km by road, 2–5 min.
-const MIN_TRIP_M: float = 600.0
-const MAX_TRIP_M: float = 2400.0
+## Straight-line trip length (real metres, the map is 1 : 1). Raised Dec 23 (testers: "fares are low"): most
+## rides sat inside the ₹50 minimum. The meter itself is the real one and stays.
+const MIN_TRIP_M: float = 800.0
+const MAX_TRIP_M: float = 2600.0
+const SCRIPTED_OPEN_RATIO: float = 0.8
 const REROUTE_OFF_ROUTE_M: float = 30.0
 const RIDE_UPDATE_INTERVAL_S: float = 0.2
 ## Which low-poly person each passenger archetype looks like (PersonMesh.Style).
@@ -556,9 +558,11 @@ func start_haggle(h: Dictionary) -> void:
 	if scripted:
 		_haggle_clues = PackedStringArray()
 		_haggle_limit = _haggle_meter
-		_haggle_offer = _haggle_meter
+		# A real but safe first bargain: she opens a little low, and both answers close the deal.
+		# (It used to be one "Accept" button, which stretched over the whole card.)
+		_haggle_offer = maxi(5, FareCalculator.round5(float(_haggle_meter) * SCRIPTED_OPEN_RATIO))
 		_haggle_patience = 1
-		_haggle_asks = []
+		_haggle_asks = [_haggle_meter]
 	else:
 		_haggle_clues = _read_rider(a)
 		_haggle_limit = FareCalculator.rider_limit(_haggle_meter, a, _haggle_clues, GameState.prestige(), demand,

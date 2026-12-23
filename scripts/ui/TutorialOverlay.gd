@@ -3,7 +3,8 @@ extends CanvasLayer
 ## First-ride tutorial UI, "coach mode" (v2, Oct 31 playtest: the full-screen dim + big mentor
 ## card hid the road; lowering the dim was not the answer). Nothing covers the driving view:
 ##  * Coach strip — one compact pill at top centre (the sky band, above the road): Murugan
-##    Anna's badge, the short task ("Tap KICK 3 times, steady"), ten progress dots and SKIP.
+##    Anna's badge, the short task ("Hold ACCEL to drive"), "Tutorial 1 / 4", progress dots and a
+##    Skip button big enough to notice and to hit.
 ##  * Speech bubble — his full Tanglish line drops under the strip for SPEECH_S seconds, then
 ##    folds away; a hint re-opens it briefly. The task stays.
 ##  * Target — a pulsing ring, a bouncing arrow and a TAP/HOLD chip on the control to press.
@@ -19,6 +20,7 @@ const RING_PAD: float = 10.0
 const STRIP_LEFT_FRAC: float = 0.395
 const STRIP_RIGHT_FRAC: float = 0.80
 const STRIP_TOP_PX: float = 10.0
+const SKIP_SIZE: Vector2 = Vector2(104.0, 50.0)
 ## The speech bubble opens over the left kerb, under the left button cluster — buildings, not road.
 const BUBBLE_W: float = 400.0
 const BUBBLE_TOP_FRAC: float = 0.36
@@ -41,7 +43,7 @@ var _strip_ripple: GoldenRipple
 var _bubble_ripple: GoldenRipple
 var line_label: Label
 var skip_button: Button
-## Progress dots as ONE label ("●●●○○…"): ten separate panels cost ten 2D draw calls.
+## Progress dots as ONE label ("●●○○"): separate panels cost a 2D draw call each.
 var _dots: Label
 var _ring: Panel
 var _pointer: Label
@@ -167,15 +169,15 @@ func _build_strip() -> void:
 	skip_button = Button.new()
 	skip_button.name = "Skip"
 	skip_button.text = tr("TUT_SKIP")
-	skip_button.custom_minimum_size = Vector2(76, 40)
+	skip_button.custom_minimum_size = SKIP_SIZE
 	skip_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	skip_button.focus_mode = Control.FOCUS_NONE
-	var ssb: StyleBoxFlat = UIKit.card_box(Color(1, 1, 1, 0.12), 18)
+	var ssb: StyleBoxFlat = UIKit.card_box(Color(1, 1, 1, 0.2), 18)
 	skip_button.add_theme_stylebox_override("normal", ssb)
 	skip_button.add_theme_stylebox_override("hover", ssb)
 	skip_button.add_theme_stylebox_override("pressed", UIKit.card_box(Color(1, 1, 1, 0.25), 18))
-	skip_button.add_theme_font_size_override("font_size", 15)
-	skip_button.add_theme_color_override("font_color", UIKit.MUTED)
+	skip_button.add_theme_font_size_override("font_size", 20)
+	skip_button.add_theme_color_override("font_color", UIKit.JASMINE)
 	skip_button.pressed.connect(func() -> void: SignalBus.tutorial_skip_requested.emit())
 	row.add_child(skip_button)
 	card.visible = false
@@ -211,7 +213,7 @@ func _layout() -> void:
 	var vp: Vector2 = get_viewport().get_visible_rect().size
 	var w: float = vp.x * (STRIP_RIGHT_FRAC - STRIP_LEFT_FRAC)
 	# Autowrap labels need a fixed width or the container grows to the full screen height.
-	task_label.custom_minimum_size = Vector2(w - 46.0 - 76.0 - 16.0 - 30.0, 0.0)
+	task_label.custom_minimum_size = Vector2(w - 46.0 - SKIP_SIZE.x - 16.0 - 30.0, 0.0)
 	card.size = Vector2(w, 0.0)
 	card.reset_size()
 	card.size.x = w
@@ -240,13 +242,14 @@ func _on_step(info: Dictionary) -> void:
 	_hole_id = str(info.get("highlight", ""))
 	var index: int = int(info["index"])
 	var count: int = int(info["count"])
-	name_label.text = str(info.get("mentor", ""))
-	step_label.text = "%d / %d" % [index + 1, count]
+	name_label.text = "" # the badge is Murugan Anna; the space says "Tutorial" instead
+	step_label.text = "%s %d / %d" % [tr("TUT_LABEL"), index + 1, count]
 	task_label.text = str(info.get("task", "")) if str(info.get("task", "")) != "" else str(info.get("line", ""))
 	_set_dots(index, count)
 	skip_button.visible = true
 	card.visible = true
-	_say(str(info.get("line", "")), SPEECH_S)
+	# On the bargain step the line is on the card itself (PassengerHUD): the bubble covered the rider's words.
+	_say("" if str(info.get("id", "")) == "haggle" else str(info.get("line", "")), SPEECH_S)
 	_refresh_visibility()
 	_layout()
 	UIKit.pop_in(card)
