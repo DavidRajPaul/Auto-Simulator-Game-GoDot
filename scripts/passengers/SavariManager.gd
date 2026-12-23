@@ -56,6 +56,7 @@ const ARCHETYPE_PEOPLE: Dictionary = {
 	"tnagar_shopper": ["woman_saree_green", "woman_saree_maroon", "woman_saree_violet", "woman_saree_kanchi"],
 	"monsoon_rider": ["old_man_veshti"],
 	"college_student": ["girl_churidar", "girl_pavadai", "woman_coat"],
+	"tourist": ["mixamo_ch22", "woman_coat"], # was a plain procedural figure that can't sit down
 }
 const PEOPLE_DIR: String = "res://assets/models/people/"
 ## The auto catches fire mid-ride: the rider gets out on the kerb side (left: India drives on the
@@ -114,6 +115,14 @@ var _rider_person: String = "" # the people/*.glb id the current rider is played
 ## Savari dialogue + voices (SavariVoice): the rider's voice for the ride under way.
 var voice: SavariVoice
 var _rider_voice: String = "man"
+## The passenger you see: walks up, sits on the rear bench, gets out (RidePassenger).
+var passenger: RidePassenger
+## What to do now, in words (Dec 23 tester: "accepted the ride but did not know what to do").
+const GUIDE_SHOW_S: float = 6.0
+const GUIDE_IDLE_S: float = 12.0
+const GUIDE_STOP_M: float = 70.0
+var _guide_idle_s: float = 0.0
+var _guide_stop_told: bool = false
 ## A rider shouts for the auto once it is this close (and still further than the pickup).
 const CALL_M: float = 38.0
 const CALL_SHOW_S: float = 2.6
@@ -139,6 +148,11 @@ func _ready() -> void:
 	voice = SavariVoice.new()
 	voice.name = "SavariVoice"
 	add_child(voice)
+	passenger = RidePassenger.new()
+	passenger.name = "RidePassenger"
+	passenger.give_back = func(ch: Node3D) -> void: _park_character(ch.get_parent(), ch)
+	passenger.seated.connect(_guide_go)
+	add_child(passenger)
 	SignalBus.player_pose_updated.connect(_on_pose)
 	SignalBus.speed_updated.connect(func(kmh: float) -> void: _speed_kmh = kmh)
 	SignalBus.haggle_choice_made.connect(_on_haggle_choice)
@@ -696,10 +710,15 @@ func _close_deal(fare: int) -> void:
 	_rider_voice = str(_haggle_hail.get("voice", "man"))
 	var deal_l: Dictionary = voice.rider_line("deal", _rider_voice)
 	voice.say([deal_l])
+	var boards: bool = _rider_person != ""
+	if boards:
+		passenger.board(ch)
 	_remove_hail(_haggle_hail)
 	_haggle_hail = {}
 	_publish_hails()
 	rider = a
+	_guide_idle_s = 0.0
+	_guide_stop_told = false
 	agreed_offer = offer
 	agreed_fare = fare
 	comfort = 1.0
@@ -711,6 +730,8 @@ func _close_deal(fare: int) -> void:
 	_publish_route(route)
 	_dest_marker.global_position = destination["pos"]
 	_dest_marker.visible = true
+	if not boards:
+		_guide_go()
 
 # --- Riding --------------------------------------------------------------------
 
@@ -721,6 +742,7 @@ func _tick_ride(delta: float) -> void:
 	if flat_dist <= DROPOFF_RADIUS_M and _speed_kmh <= STOPPED_KMH:
 		complete_ride()
 		return
+	_tick_guide(delta, flat_dist)
 	_reroute_timer -= delta
 	if _reroute_timer <= 0.0:
 		_reroute_timer = 2.0
@@ -737,6 +759,24 @@ func _tick_ride(delta: float) -> void:
 			"time_left_s": time_left_s, "comfort": comfort, "fare": agreed_fare,
 			"near_misses": near_misses, "archetype": tr("RIDER_%s_NAME" % rider.id.to_upper()),
 		})
+
+func _guide_go() -> void:
+	if state == State.RIDING and not GameState.tutorial_active:
+		SignalBus.hint_requested.emit(tr("RIDE_GUIDE_GO") % str(destination["name"]), GUIDE_SHOW_S)
+
+## Says it again to a player who just sits there, and says how a ride ends once they get close.
+func _tick_guide(delta: float, dest_m: float) -> void:
+	if GameState.tutorial_active:
+		return
+	if dest_m < GUIDE_STOP_M:
+		if not _guide_stop_told:
+			_guide_stop_told = true
+			SignalBus.hint_requested.emit(tr("RIDE_GUIDE_STOP"), GUIDE_SHOW_S)
+		return
+	_guide_idle_s = _guide_idle_s + delta if _speed_kmh < STOPPED_KMH else 0.0
+	if _guide_idle_s >= GUIDE_IDLE_S:
+		_guide_idle_s = 0.0
+		_guide_go()
 
 ## Sat-nav: the lane-offset, corner-rounded guide line + turn-by-turn for the GPS (RouteLine),
 ## the mini-map and the full map. An empty route clears them.
@@ -772,6 +812,7 @@ func complete_ride() -> void:
 	GameState.add_inr(int(b["total"]))
 	GameState.record_ride_rating(float(b["stars"]))
 	SignalBus.passenger_alighted.emit()
+	passenger.alight()
 	_publish_route({})
 	SignalBus.ride_completed.emit(b)
 	_dest_marker.visible = false
@@ -800,6 +841,7 @@ func abandon_ride() -> void:
 	_publish_route({})
 	_dest_marker.visible = false
 	SignalBus.ride_abandoned.emit(tr("RIDER_FLED_FIRE"))
+	passenger.release() # the runner below is their double
 	_start_fleer(_rider_person)
 	rider = null
 	_rider_person = ""

@@ -44,6 +44,7 @@ func _run() -> void:
 	var mm: MiniMap = main.get_node("PassengerHUD").minimap
 	_check("Mini-map built its road grid", mm != null and not mm._grid.is_empty())
 	await _test_haggle_timeout(savari, auto)
+	await _test_passenger(savari, auto)
 	await _test_full_ride(savari, auto, main)
 	await _test_comfort_and_near_miss(savari, auto)
 	await _test_near_miss_detector(traffic, auto)
@@ -169,6 +170,68 @@ func _kerb_ahead(savari: SavariManager, auto: AutoRickshawController, ahead_m: f
 func _stop(auto: AutoRickshawController) -> void:
 	auto.linear_velocity = Vector3.ZERO
 	auto.angular_velocity = Vector3.ZERO
+
+## Dec 23 tester report: "accepted the ride but did not know what to do … there was no passenger".
+func _test_passenger(savari: SavariManager, auto: AutoRickshawController) -> void:
+	var said: Array[String] = []
+	var on_hint: Callable = func(t: String, _s: float) -> void: said.append(t)
+	SignalBus.hint_requested.connect(on_hint)
+	var p: RidePassenger = savari.passenger
+	var seen: Array[String] = []
+	for id: String in ["it_commuter", "tnagar_shopper", "tourist", "monsoon_rider", "college_student"]:
+		_stop(auto)
+		savari.state = SavariManager.State.CRUISING
+		savari._clear_unscripted_hails()
+		var h: Dictionary = savari.spawn_hail_at(_kerb_ahead(savari, auto, 4.0), _rider(id))
+		savari.start_haggle(h)
+		if savari.state != SavariManager.State.HAGGLING:
+			continue
+		said.clear()
+		SignalBus.haggle_choice_made.emit(FareCalculator.Choice.ACCEPT)
+		var walked: bool = p.state == RidePassenger.State.WALKING
+		var started: bool = savari.state == SavariManager.State.RIDING # never waits for the passenger
+		for i: int in 360:
+			_stop(auto)
+			await _physics(1)
+			if p.is_seated():
+				break
+		await _physics(3)
+		var model: Node3D = auto.get_node("Model") as Node3D
+		var hip: Vector3 = Vector3.INF
+		if p.is_seated():
+			var sk: Skeleton3D = p._skeleton
+			hip = (model.global_transform.affine_inverse() * sk.global_transform) * sk.get_bone_global_pose(sk.find_bone("Hips")).origin
+		if walked and started and p.is_seated() and p.body.is_visible_in_tree() and hip.distance_to(RidePassenger.SEAT_HIP) < 0.15 and is_equal_approx(p._pose.influence, 1.0):
+			seen.append(id)
+		if id == "it_commuter":
+			_check("Once the passenger is in, the game says what to do", said.has(tr("RIDE_GUIDE_GO") % str(savari.destination["name"])), str(said))
+			var ch: Node3D = p.body
+			said.clear()
+			savari._tick_guide(0.1, 50.0)
+			savari._tick_guide(0.1, 40.0)
+			_check("Near the drop-off it says how to finish, once", said == [tr("RIDE_GUIDE_STOP")], str(said))
+			savari.complete_ride()
+			_check("At the drop-off the passenger gets out and walks off", p.state == RidePassenger.State.LEAVING and ch.get_parent() == p and p._pose.influence == 0.0)
+			await _physics(int(RidePassenger.LEAVE_S * 60.0) + 10)
+			_check("Then goes back to the pool, ready to wait on a kerb again", p.state == RidePassenger.State.NONE and ch.get_parent() == null
+				and (savari._character_pool[str(ch.get_meta("person_id"))] as Array).has(ch) and ch.position == Vector3.ZERO)
+		else:
+			savari.abandon_ride()
+			_check("Fire: %s is gone from the seat at once" % id, p.state == RidePassenger.State.NONE and p.body == null)
+	_check("Every kind of rider walks up and sits on the back seat", seen.size() == 5, str(seen))
+	# Driving off before they arrive: seated at once, never left behind or dragged.
+	_stop(auto)
+	savari.state = SavariManager.State.CRUISING
+	savari.start_haggle(savari.spawn_hail_at(_kerb_ahead(savari, auto, 6.0), _rider("it_commuter")))
+	SignalBus.haggle_choice_made.emit(FareCalculator.Choice.ACCEPT)
+	auto.linear_velocity = -auto.global_transform.basis.z * 6.0
+	await _physics(8)
+	_check("Driving off early seats the passenger at once", p.is_seated() or p.state == RidePassenger.State.CLIMBING, str(p.state))
+	savari.abandon_ride()
+	_stop(auto)
+	savari.state = SavariManager.State.CRUISING
+	savari._clear_unscripted_hails()
+	SignalBus.hint_requested.disconnect(on_hint)
 
 func _test_haggle_timeout(savari: SavariManager, auto: AutoRickshawController) -> void:
 	_events.clear()
