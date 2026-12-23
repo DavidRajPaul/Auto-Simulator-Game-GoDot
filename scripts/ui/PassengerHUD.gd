@@ -20,6 +20,12 @@ var _chips: HBoxContainer
 var _ride_card: PanelContainer
 var _ride_text: Label
 var _comfort_bar: ProgressBar
+var _mood: MoodFace
+## What the passenger just said about the drive, under the ride strip.
+var _say_box: PanelContainer
+var _say_label: Label
+var _say_t: float = 0.0
+const SAY_S: float = 3.2
 # Haggle (4G)
 var _haggle: PanelContainer
 var _haggle_title: Label
@@ -210,6 +216,11 @@ func _process(delta: float) -> void:
 	_chips.visible = not _haggle.visible
 	_hint.visible = not card_up
 	_toast.visible = not card_up
+	if _say_t > 0.0:
+		_say_t -= delta
+		if _say_t <= 0.0 or not _ride_card.visible:
+			_say_t = 0.0
+			_say_box.visible = false
 	if _hint_timer > 0.0:
 		_hint_timer -= delta
 		if _hint_timer <= 0.0:
@@ -260,9 +271,29 @@ func _build_ride_card() -> void:
 	_ride_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ride_card.visible = false
 	_root.add_child(_ride_card)
+	var across: HBoxContainer = HBoxContainer.new()
+	across.add_theme_constant_override("separation", 10)
+	_ride_card.add_child(across)
+	_mood = MoodFace.new()
+	_mood.custom_minimum_size = Vector2(34, 34)
+	_mood.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_mood.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	across.add_child(_mood)
 	var v: VBoxContainer = VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
-	_ride_card.add_child(v)
+	across.add_child(v)
+	_say_box = PanelContainer.new()
+	var say_sb: StyleBoxFlat = UIKit.card_box(UIKit.JASMINE, 14).duplicate() as StyleBoxFlat # the kit caches and shares its boxes
+	say_sb.shadow_size = 0
+	say_sb.content_margin_top = 5.0
+	say_sb.content_margin_bottom = 6.0
+	_say_box.add_theme_stylebox_override("panel", say_sb)
+	_say_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_say_box.visible = false
+	_root.add_child(_say_box)
+	_say_label = UIKit.label("", 18, UIKit.PLUM, true)
+	_say_box.add_child(_say_label)
+	SignalBus.passenger_reacted.connect(_on_passenger_reacted)
 	_ride_text = UIKit.label("", 16, UIKit.JASMINE)
 	v.add_child(_ride_text)
 	var row: HBoxContainer = HBoxContainer.new()
@@ -270,6 +301,14 @@ func _build_ride_card() -> void:
 	v.add_child(row)
 	row.add_child(UIKit.label(tr("COMFORT_SHORT"), 12, UIKit.YELLOW))
 	_comfort_bar = UIKit.bar(1.0, UIKit.GREEN, 80, 6)
+	# The kit's bar has 10 px corners and a 2 px rim: at 6 px high some screen sizes drew the fill
+	# as a tall green frame over the strip.
+	for part: Array in [["background", Color("120c16")], ["fill", Color.WHITE]]: # the fill takes its colour from the mood
+		var thin: StyleBoxFlat = StyleBoxFlat.new()
+		thin.bg_color = part[1] as Color
+		thin.set_corner_radius_all(2)
+		thin.anti_aliasing = false
+		_comfort_bar.add_theme_stylebox_override(str(part[0]), thin)
 	_comfort_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(_comfort_bar)
 
@@ -608,6 +647,12 @@ func _show_haggle(info: Dictionary, seconds: float) -> void:
 	var clue_lines: PackedStringArray = PackedStringArray()
 	for clue: String in info["clues"]:
 		clue_lines.append(tr("CLUE_" + clue.to_upper()))
+	# What good driving is for: said on the card, where it changes the price.
+	var stars: float = float(info.get("stars", 4.5))
+	if stars >= 4.7:
+		clue_lines.append(tr("CLUE_STARS_HIGH") % stars)
+	elif stars <= 4.2:
+		clue_lines.append(tr("CLUE_STARS_LOW") % stars)
 	_haggle_clues.text = "\n".join(clue_lines)
 	var meter: int = int(info["meter"])
 	var offer: int = int(info["offer"])
@@ -671,8 +716,8 @@ func _on_ride_updated(info: Dictionary) -> void:
 	_ride_text.add_theme_color_override("font_color", Color(1.0, 0.45, 0.4) if t < 0.0 else UIKit.JASMINE)
 	var comfort: float = float(info["comfort"])
 	_comfort_bar.value = comfort
-	# Green while she's comfortable, amber, then red as the cup empties.
-	_comfort_bar.self_modulate = Color(1, 1, 1) if comfort > 0.6 else (Color(1.0, 0.75, 0.3) if comfort > 0.3 else Color(1.0, 0.4, 0.35))
+	_mood.set_comfort(comfort)
+	_comfort_bar.self_modulate = MoodFace.COLOURS[MoodFace.mood_of(comfort)] # bar and face agree
 	_place_ride_card()
 
 ## Top centre, as narrow as its text, never over the top-left buttons.
@@ -681,6 +726,23 @@ func _place_ride_card() -> void:
 	_ride_card.reset_size()
 	var x: float = maxf(vp.x * 0.5 - _ride_card.size.x * 0.5, TouchHUD.top_left_end_x + 14.0)
 	_ride_card.position = Vector2(x, 12.0)
+	if _say_box.visible:
+		_place_say()
+
+func _place_say() -> void:
+	_say_box.reset_size()
+	var mid: float = _ride_card.position.x + _ride_card.size.x * 0.5
+	_say_box.position = Vector2(mid - _say_box.size.x * 0.5, _ride_card.position.y + _ride_card.size.y + 6.0)
+
+func _on_passenger_reacted(reason: String, text: String) -> void:
+	if not _ride_card.visible:
+		return
+	_say_label.text = "“%s”" % text
+	_say_label.add_theme_color_override("font_color", Color("1f6b33") if reason == "smooth" else (UIKit.PLUM if reason == "behind" else Color("b3261e")))
+	_say_t = SAY_S
+	_say_box.visible = true
+	_place_say()
+	UIKit.pop_in(_say_box, 0.0, 0.2)
 
 ## 4F: stars pop in one by one, receipt rows, rolling total, XP bar, NEXT SAVARI.
 func _on_ride_completed(b: Dictionary) -> void:

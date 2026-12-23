@@ -160,6 +160,7 @@ func _test_gps(city: Node) -> void:
 	var banner: NavBanner = (city.get_node("PassengerHUD") as PassengerHUD).nav_banner
 	_check("Nav banner shows", banner.visible)
 	SignalBus.gps_route_changed.emit(null)
+	await _test_route_behind(city)
 
 func _test_full_map(city: Node) -> void:
 	var fm: FullMap = (city.get_node("PassengerHUD") as PassengerHUD).full_map
@@ -321,3 +322,81 @@ func _check(test_name: String, ok: bool, detail: String = "") -> void:
 	else:
 		_failed += 1
 		printerr("  FAIL  ", test_name, ("  (" + detail + ")") if detail != "" else "")
+
+
+## Dec 24 tester report: the route began behind the auto and nothing said so.
+func _test_route_behind(city: Node) -> void:
+	var g: RoadGraph = SignalBus.current_road_graph
+	var rl: RouteLine = city.get_node("RouteLine") as RouteLine
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 24
+	var ahead_plain: int = 0
+	var ahead_now: int = 0
+	var honest: bool = true
+	var longest: float = 0.0
+	var tries: int = 0
+	while tries < 60:
+		var a: Vector3 = g.nodes[rng.randi() % g.nodes.size()].lerp(g.nodes[rng.randi() % g.nodes.size()], 0.0)
+		var cp: Dictionary = g.closest_point(a + Vector3(rng.randf_range(-40, 40), 0, rng.randf_range(-40, 40)))
+		var here: Array[Vector3] = g.sample(int(cp["edge"]), float(cp["s"]), 1)
+		var to: Vector3 = g.nodes[rng.randi() % g.nodes.size()]
+		if here[0].distance_to(to) < 800.0:
+			continue
+		tries += 1
+		var face: Vector3 = here[1] * (1.0 if g.edges[int(cp["edge"])].lanes_fwd > 0 else -1.0)
+		var plain: Dictionary = g.find_route(here[0], to)
+		var now: Dictionary = g.find_route(here[0], to, face)
+		if not bool(plain.get("ok", false)):
+			continue
+		ahead_plain += 1 if _starts_along(plain, face) else 0
+		ahead_now += 1 if _starts_along(now, face) else 0
+		longest = maxf(longest, float(now["length"]) - float(plain["length"]))
+		var pts: PackedVector3Array = now["points"]
+		var real: float = 0.0
+		for i: int in range(1, pts.size()):
+			real += pts[i].distance_to(pts[i - 1])
+		if absf(real - float(now["length"])) > maxf(15.0, real * 0.03):
+			honest = false
+	_check("More routes set off the way the auto faces", ahead_now > ahead_plain, "%d -> %d of %d" % [ahead_plain, ahead_now, tries])
+	_check("Going ahead never costs more than %.0f m" % RoadGraph.TURN_BACK_M, longest <= RoadGraph.TURN_BACK_M + 1.0, "%.0f m" % longest)
+	_check("The distance shown is still the real one", honest)
+
+	var said: Array[bool] = []
+	var info: Array[Dictionary] = [{}]
+	var on_behind: Callable = func(b: bool) -> void: said.append(b)
+	var on_nav: Callable = func(i: Dictionary) -> void: info[0] = i
+	SignalBus.route_behind_changed.connect(on_behind)
+	SignalBus.nav_instruction.connect(on_nav)
+	rl.set_physics_process(false)
+	var path: GpsRoute = GpsRoute.new()
+	for i: int in 60:
+		path.path.append(Vector3(0.0, 0.0, -5.0 * i))
+	path._rebuild_cum()
+	path.maneuvers.append({"s": path.length, "turn": GpsRoute.Turn.ARRIVE, "road": "", "road_ta": ""})
+	rl._player = Vector3.ZERO
+	rl._fwd = Vector3(0, 0, 1)
+	rl._on_gps(path)
+	for i: int in 4:
+		rl._update_nav()
+	_check("Facing away from the route: Turn around", said == [true] and bool(info[0].get("behind", false)) and int(info[0]["turn"]) == GpsRoute.Turn.U_TURN, str(info[0]))
+	rl._fwd = Vector3(1, 0, 0)
+	rl._update_nav()
+	_check("Half way through the turn it still says so", rl.behind)
+	rl._fwd = Vector3(0, 0, -1)
+	rl._update_nav()
+	_check("Facing the route again: normal directions", said == [true, false] and not info[0].has("behind"))
+	rl._fwd = Vector3(0, 0, 1)
+	rl._behind_s = 0.0
+	rl._update_nav()
+	_check("A quick swerve does not trigger it", not rl.behind)
+	rl._on_gps(null)
+	rl.set_physics_process(true)
+	SignalBus.route_behind_changed.disconnect(on_behind)
+	SignalBus.nav_instruction.disconnect(on_nav)
+
+func _starts_along(route: Dictionary, face: Vector3) -> bool:
+	var pts: PackedVector3Array = route["points"]
+	for i: int in range(1, pts.size()):
+		if pts[i].distance_to(pts[0]) > 4.0:
+			return (pts[i] - pts[0]).normalized().dot(face) > 0.0
+	return true

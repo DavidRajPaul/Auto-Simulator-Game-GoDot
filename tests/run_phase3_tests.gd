@@ -44,6 +44,7 @@ func _run() -> void:
 	var mm: MiniMap = main.get_node("PassengerHUD").minimap
 	_check("Mini-map built its road grid", mm != null and not mm._grid.is_empty())
 	await _test_haggle_timeout(savari, auto)
+	_test_ride_comfort()
 	await _test_passenger(savari, auto)
 	await _test_full_ride(savari, auto, main)
 	await _test_comfort_and_near_miss(savari, auto)
@@ -190,7 +191,7 @@ func _test_passenger(savari: SavariManager, auto: AutoRickshawController) -> voi
 		SignalBus.haggle_choice_made.emit(FareCalculator.Choice.ACCEPT)
 		var walked: bool = p.state == RidePassenger.State.WALKING
 		var started: bool = savari.state == SavariManager.State.RIDING # never waits for the passenger
-		for i: int in 360:
+		for i: int in 480:
 			_stop(auto)
 			await _physics(1)
 			if p.is_seated():
@@ -211,14 +212,15 @@ func _test_passenger(savari: SavariManager, auto: AutoRickshawController) -> voi
 			savari._tick_guide(0.1, 40.0)
 			_check("Near the drop-off it says how to finish, once", said == [tr("RIDE_GUIDE_STOP")], str(said))
 			savari.complete_ride()
-			_check("At the drop-off the passenger gets out and walks off", p.state == RidePassenger.State.LEAVING and ch.get_parent() == p and p._pose.influence == 0.0)
-			await _physics(int(RidePassenger.LEAVE_S * 60.0) + 10)
+			_check("At the drop-off the passenger gets out and walks off", p.state == RidePassenger.State.GETTING_OUT and ch.get_parent() == p)
+			await _physics(int(RidePassenger.LEAVE_MAX_S * 60.0) + 60)
 			_check("Then goes back to the pool, ready to wait on a kerb again", p.state == RidePassenger.State.NONE and ch.get_parent() == null
 				and (savari._character_pool[str(ch.get_meta("person_id"))] as Array).has(ch) and ch.position == Vector3.ZERO)
 		else:
 			savari.abandon_ride()
 			_check("Fire: %s is gone from the seat at once" % id, p.state == RidePassenger.State.NONE and p.body == null)
 	_check("Every kind of rider walks up and sits on the back seat", seen.size() == 5, str(seen))
+	await _test_boarding_smooth(savari, auto)
 	# Driving off before they arrive: seated at once, never left behind or dragged.
 	_stop(auto)
 	savari.state = SavariManager.State.CRUISING
@@ -232,6 +234,56 @@ func _test_passenger(savari: SavariManager, auto: AutoRickshawController) -> voi
 	savari.state = SavariManager.State.CRUISING
 	savari._clear_unscripted_hails()
 	SignalBus.hint_requested.disconnect(on_hint)
+
+## "Make sure there is no glitches": every frame of boarding and getting out, from eight sides. No
+## jumps, never through the auto's body, never under the ground, and it always ends seated.
+func _test_boarding_smooth(savari: SavariManager, auto: AutoRickshawController) -> void:
+	var p: RidePassenger = savari.passenger
+	var worst: float = 0.0
+	var where: String = ""
+	var worst_drop: float = 0.0
+	var through: int = 0
+	var seated: int = 0
+	var slowest: float = 0.0
+	for k: int in 8:
+		_stop(auto)
+		var ang: float = TAU * float(k) / 8.0
+		var from: Vector3 = auto.global_position + Vector3(sin(ang), 0.0, cos(ang)) * 5.5
+		var ch: Node3D = savari._take_character(["young_man", "woman_saree_green"][k % 2])
+		savari.add_child(ch)
+		ch.global_position = Vector3(from.x, SignalBus.surface_height(from.x, from.z, 0.0), from.z)
+		p.board(ch)
+		var last: Vector3 = ch.global_position
+		var frames: int = 0
+		while not p.is_seated() and frames < 600:
+			_stop(auto)
+			await get_tree().process_frame
+			frames += 1
+			if p.state == RidePassenger.State.WALKING:
+				var at: Vector3 = auto.global_transform.affine_inverse() * ch.global_position
+				if absf(at.x) < 0.7 and absf(at.z) < 1.3:
+					through += 1
+			var step: float = ch.global_position.distance_to(last)
+			if step > worst:
+				worst = step
+				where = "side %d state %d y %.2f -> %.2f" % [k, p.state, last.y, ch.global_position.y]
+			worst_drop = worst_drop if p.state != RidePassenger.State.WALKING else maxf(worst_drop, SignalBus.surface_height(ch.global_position.x, ch.global_position.z, 0.0) - ch.global_position.y)
+			last = ch.global_position
+		slowest = maxf(slowest, frames / 60.0)
+		seated += 1 if p.is_seated() else 0
+		p.alight()
+		for i: int in 150:
+			_stop(auto)
+			await get_tree().process_frame
+			if ch.global_position.distance_to(last) > worst:
+				worst = ch.global_position.distance_to(last)
+				where = "side %d getting out %d y %.2f -> %.2f" % [k, i, last.y, ch.global_position.y]
+			last = ch.global_position
+		p.release()
+	_check("Boarding from all 8 sides ends seated, within 6 s", seated == 8 and slowest < 6.0, "%d seated, slowest %.1f s" % [seated, slowest])
+	_check("No jump in any frame of getting in or out", worst < 0.12, "biggest step %.3f m, %s" % [worst, where])
+	_check("Nobody walks through the auto", through == 0, "%d frames" % through)
+	_check("Feet never sink into the ground (a kerb takes a stride)", worst_drop < 0.24, "%.3f m" % worst_drop)
 
 func _test_haggle_timeout(savari: SavariManager, auto: AutoRickshawController) -> void:
 	_events.clear()
@@ -301,17 +353,69 @@ func _test_comfort_and_near_miss(savari: SavariManager, auto: AutoRickshawContro
 		_check("Second ride starts", false)
 		return
 	savari.comfort = 1.0
-	for i: int in 60:
-		SignalBus.vehicle_dynamics.emit(1.1, 0.0, 0.0) # hard cornering at 1.1 g
-	_check("Hard cornering spills the tea cup", savari.comfort < 0.8, "comfort %.2f" % savari.comfort)
+	savari._speed_kmh = 50.0
+	for i: int in 120:
+		SignalBus.vehicle_dynamics.emit(1.1, 0.0, 0.0) # hard cornering at 1.1 g, 50 km/h
+	_check("Hard cornering at speed costs comfort", savari.comfort < 0.8, "comfort %.2f" % savari.comfort)
 	var c: float = savari.comfort
 	SignalBus.vehicle_dynamics.emit(0.0, 0.0, 2.0) # speed breaker at speed
-	_check("Speed breaker jolt spills more", savari.comfort < c)
+	_check("Speed breaker jolt costs more", savari.comfort < c)
 	SignalBus.near_miss.emit(0.3)
 	_check("Near misses are counted on the ride", savari.near_misses == 1)
 	savari.complete_ride()
 	savari._state_timer = 0.0
 	await _physics(2)
+
+## RideComfort on its own (Dec 24): what costs, what doesn't, what comes back, what is said.
+func _test_ride_comfort() -> void:
+	var strict: PassengerArchetype = _rider("tnagar_shopper")
+	var dt: float = 1.0 / 60.0
+	var f: RideComfort = RideComfort.new()
+	for i: int in 480: # a 0.15 s steering tap every second
+		f.step(dt, 0.7 * (1.0 if (i / 60) % 2 == 0 else -1.0) if i % 60 < 9 else 0.0, 0.0, 0.0, 50.0, strict, 1.0)
+	_check("Small steering taps at 50 km/h are free", f.value > 0.98, "%.3f" % f.value)
+	f.reset()
+	var v: float = 50.0
+	while v > 0.0:
+		f.step(dt, 0.0, -1.1, 0.0, v, strict, 1.0)
+		v -= 1.1 * 9.8 * 3.6 * dt
+	_check("One stop from 50 km/h costs almost nothing", f.value > 0.93, "%.3f" % f.value)
+	f.reset()
+	for i: int in 150:
+		f.step(dt, 0.65, 0.0, 0.0, 22.0, strict, 1.0)
+	_check("A slow corner costs almost nothing", f.value > 0.93, "%.3f" % f.value)
+	f.reset()
+	for i: int in 240:
+		f.step(dt, 0.7, 0.0, 0.0, 55.0, strict, 1.0)
+	_check("Throwing it round fast corners does cost", f.value < 0.6, "%.3f" % f.value)
+	_check("The passenger says it is the turns", f.reaction() == "turn")
+	_check("…and does not nag", f.reaction() == "")
+	var low: float = f.value
+	for i: int in 60 * 60:
+		f.step(dt, 0.0, 0.0, 0.0, 40.0, strict, 1.0)
+	_check("A minute of smooth driving wins most of it back, not all", f.value > low + 0.15 and f.value < 0.95 and is_equal_approx(f.value, f.cap), "%.2f -> %.2f" % [low, f.value])
+	f.reset()
+	f.lose("crash", 0.3)
+	_check("A crash is named", f.reaction() == "crash")
+	var said: String = ""
+	for i: int in 60 * 40:
+		f.step(dt, 0.0, 0.0, 0.0, 40.0, strict, 1.0)
+		var r: String = f.reaction()
+		said = r if r != "" else said
+	_check("A calmed passenger says so", said == "smooth", said)
+	var before: float = f.value
+	for i: int in 600:
+		f.step(dt, 0.0, 0.0, 0.0, 0.0, strict, 1.0)
+	_check("Standing still refills nothing", is_equal_approx(f.value, before))
+	for reason: String in ["BRAKE", "TURN", "CLOSE", "BUMP", "CRASH", "SMOOTH", "BEHIND"]:
+		for n: int in SavariManager.REACTION_LINES:
+			for loc: String in ["en", "ta"]:
+				TranslationServer.set_locale(loc)
+				if tr("REACT_%s_%d" % [reason, n + 1]).begins_with("REACT_"):
+					_check("Line REACT_%s_%d in %s" % [reason, n + 1, loc], false)
+	TranslationServer.set_locale("en")
+	var it: PassengerArchetype = _rider("it_commuter")
+	_check("Five stars earn a visibly better price than three", FareCalculator.rider_limit(100, it, PackedStringArray(), 0.0, 0.5, 5.0) >= FareCalculator.rider_limit(100, it, PackedStringArray(), 0.0, 0.5, 3.0) + 20)
 
 func _test_near_miss_detector(traffic: ChennaiTrafficManager, auto: AutoRickshawController) -> void:
 	_events.erase("near_miss")

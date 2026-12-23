@@ -13,6 +13,7 @@ var _player: Vector3 = Vector3.ZERO
 var _heading: Vector3 = Vector3.FORWARD
 var _route: PackedVector3Array = PackedVector3Array()
 var _hails: Array = []
+var _behind: bool = false # the route starts behind the auto (RouteLine)
 var _services: Array[Dictionary] = []
 var _quests: Array[Dictionary] = []
 var _timer: float = 0.0
@@ -41,6 +42,7 @@ func _ready() -> void:
 		_player = p
 		_heading = f)
 	SignalBus.route_updated.connect(func(pts: PackedVector3Array) -> void: _route = pts)
+	SignalBus.route_behind_changed.connect(func(on: bool) -> void: _behind = on)
 	SignalBus.hails_updated.connect(func(h: Array) -> void: _hails = h)
 	SignalBus.quest_search_area_changed.connect(func(c: Vector3, radius: float) -> void:
 		_search_at = Vector2(c.x, c.z)
@@ -162,6 +164,7 @@ func _draw() -> void:
 	# Quest pins go before the hails so the textured pins, arrow and frame batch together.
 	_draw_search(centre, scale_px, rot, r)
 	_draw_quest_pins(centre, scale_px, rot, r)
+	_draw_behind_arrow(centre, scale_px, rot, r)
 	_flush_pins()
 	# Hails.
 	for h: Dictionary in _hails:
@@ -229,6 +232,27 @@ func _draw_quest_pins(centre: Vector2, scale_px: float, rot: float, r: float) ->
 		_pin_disc(badge, 9.0, Color("ffcf58"))
 		_pin_box(Rect2(badge + Vector2(-1.5, -6.0), Vector2(3.0, 8.0)), Color.BLACK)
 		_pin_box(Rect2(badge + Vector2(-1.5, 3.5), Vector2(3.0, 3.0)), Color.BLACK)
+
+## Route behind the auto: a big amber arrow from the player towards where the blue line goes.
+func _draw_behind_arrow(centre: Vector2, scale_px: float, rot: float, r: float) -> void:
+	if not _behind or _route.size() < 2:
+		return
+	var target: Vector2 = centre + Vector2.DOWN
+	for p: Vector3 in _route:
+		target = _to_map(Vector2(p.x, p.z), centre, scale_px, rot)
+		if target.distance_to(centre) > r * 0.35:
+			break
+	var dir: Vector2 = (target - centre).normalized()
+	var side: Vector2 = dir.orthogonal()
+	var push: float = 3.0 + 3.0 * sin(Time.get_ticks_msec() * 0.008)
+	var tip: Vector2 = centre + dir * (r * 0.66 + push)
+	for k: Array in [[3.0, Color("201b12")], [0.0, Color("ff9a1f")]]:
+		var g: float = float(k[0])
+		var first: int = _pin_points.size()
+		for v: Vector2 in [tip + dir * g * 1.6, tip - dir * (18.0 + g) + side * (15.0 + g), tip - dir * (18.0 + g) - side * (15.0 + g)]:
+			_pin_points.append(v)
+			_pin_colours.append(k[1] as Color)
+		_pin_indices.append_array(PackedInt32Array([first, first + 1, first + 2]))
 
 ## The search circle: a soft disc with a rim, clipped to the map (points pulled inside the rim).
 ## Outside the map it shows as a small disc on the rim pointing the way. Same batch as the pins.

@@ -83,7 +83,19 @@ var destination: Dictionary = {}
 var route: Dictionary = {}
 var agreed_offer: int = 0
 var agreed_fare: int = 0
-var comfort: float = 1.0
+## Comfort lives in RideComfort (what costs it, what refills it, what the passenger says).
+var feel: RideComfort = RideComfort.new()
+var comfort: float:
+	get:
+		return feel.value
+	set(v):
+		feel.reset()
+		feel.value = clampf(v, 0.0, 1.0)
+const REACTION_LINES: int = 3
+const BEHIND_AGAIN_S: float = 15.0
+var _react_last: Dictionary = {}
+var _route_behind: bool = false
+var _behind_said_s: float = 0.0
 var time_left_s: float = 0.0
 var near_misses: int = 0
 var _haggle_timer: float = 0.0
@@ -161,6 +173,7 @@ func _ready() -> void:
 	SignalBus.vehicle_dynamics.connect(_on_dynamics)
 	SignalBus.player_collision.connect(_on_collision)
 	SignalBus.near_miss.connect(_on_near_miss)
+	SignalBus.route_behind_changed.connect(_on_route_behind)
 	SignalBus.road_graph_ready.connect(func(g: RoadGraph) -> void: graph = g)
 	SignalBus.scripted_hail_requested.connect(spawn_scripted_hail)
 	SignalBus.vehicle_wrecked.connect(_on_wrecked)
@@ -558,7 +571,7 @@ func start_haggle(h: Dictionary) -> void:
 	var a: PassengerArchetype = h["archetype"]
 	var scripted: bool = bool(h.get("scripted", false))
 	destination = h["destination"] if scripted else _choose_destination(a)
-	route = graph.find_route(_player_pos, destination["pos"])
+	route = graph.find_route(_player_pos, destination["pos"], _player_fwd)
 	if not bool(route.get("ok", false)):
 		_remove_hail(h)
 		_publish_hails()
@@ -608,7 +621,7 @@ func _haggle_info(line: String) -> Dictionary:
 	return {"archetype": a.id, "name": tr("RIDER_%s_NAME" % a.id.to_upper()), "line": line,
 		"destination": destination["name"], "distance_km": _haggle_trip_km * FareCalculator.REAL_KM_PER_GAME_KM,
 		"meter": _haggle_meter, "offer": _haggle_offer, "asks": _haggle_asks.duplicate(), "clues": _haggle_clues,
-		"patience": _haggle_patience, "patience_max": a.haggle_patience, "scripted": bool(_haggle_hail.get("scripted", false))}
+		"patience": _haggle_patience, "patience_max": a.haggle_patience, "stars": GameState.star_rating, "scripted": bool(_haggle_hail.get("scripted", false))}
 
 func _choose_destination(a: PassengerArchetype) -> Dictionary:
 	var options: Array[Dictionary] = []
@@ -719,6 +732,7 @@ func _close_deal(fare: int) -> void:
 	rider = a
 	_guide_idle_s = 0.0
 	_guide_stop_told = false
+	_behind_said_s = 0.0
 	agreed_offer = offer
 	agreed_fare = fare
 	comfort = 1.0
@@ -747,7 +761,7 @@ func _tick_ride(delta: float) -> void:
 	if _reroute_timer <= 0.0:
 		_reroute_timer = 2.0
 		if _distance_to_route() > REROUTE_OFF_ROUTE_M:
-			var r: Dictionary = graph.find_route(_player_pos, dest)
+			var r: Dictionary = graph.find_route(_player_pos, dest, _player_fwd)
 			if bool(r.get("ok", false)):
 				route = r
 				_publish_route(route)
@@ -762,10 +776,11 @@ func _tick_ride(delta: float) -> void:
 
 func _guide_go() -> void:
 	if state == State.RIDING and not GameState.tutorial_active:
-		SignalBus.hint_requested.emit(tr("RIDE_GUIDE_GO") % str(destination["name"]), GUIDE_SHOW_S)
+		SignalBus.hint_requested.emit(tr("RIDE_GUIDE_BACK" if _route_behind else "RIDE_GUIDE_GO") % str(destination["name"]), GUIDE_SHOW_S)
 
 ## Says it again to a player who just sits there, and says how a ride ends once they get close.
 func _tick_guide(delta: float, dest_m: float) -> void:
+	_behind_said_s = maxf(0.0, _behind_said_s - delta)
 	if GameState.tutorial_active:
 		return
 	if dest_m < GUIDE_STOP_M:
@@ -952,31 +967,35 @@ func _remaining_route_m() -> float:
 func _on_dynamics(lateral_g: float, longitudinal_g: float, vertical_jolt: float) -> void:
 	if state != State.RIDING:
 		return
-	var dt: float = 1.0 / float(Engine.physics_ticks_per_second)
-	var tol: float = rider.comfort_tolerance_g
-	var spill: float = 0.0
-	if absf(lateral_g) > tol:
-		spill += (absf(lateral_g) - tol) * 0.6 * dt
-	if longitudinal_g < -0.55: # hard braking
-		spill += (-longitudinal_g - 0.55) * 0.4 * dt
-	if vertical_jolt > 0.9: # speed breaker / pothole at speed
-		spill += minf((vertical_jolt - 0.9) * 0.08, 0.15)
-	spill *= _comfort_damping
-	if rider.likes_fast_driving:
-		spill *= 0.35
-		if _speed_kmh < 20.0:
-			spill += 0.004 * dt # bored
-	comfort = clampf(comfort - spill, 0.0, 1.0)
+	feel.step(1.0 / float(Engine.physics_ticks_per_second), lateral_g, longitudinal_g, vertical_jolt, _speed_kmh, rider, _comfort_damping)
+	_react(feel.reaction())
 
 func _on_collision(impulse: float) -> void:
 	if state == State.RIDING:
-		comfort = clampf(comfort - clampf(impulse * 0.04, 0.05, 0.35), 0.0, 1.0)
+		feel.lose("crash", clampf(impulse * 0.04, 0.05, 0.35))
 
 func _on_near_miss(_clearance_m: float) -> void:
 	if state != State.RIDING:
 		return
 	near_misses += 1
-	comfort = clampf(comfort + (0.05 if rider.likes_fast_driving else -0.06), 0.0, 1.0)
+	if rider.likes_fast_driving:
+		feel.gain(0.05)
+	else:
+		feel.lose("close", RideComfort.NEAR_MISS_LOSS)
+
+## The passenger says why (three wordings each, never the same one twice running).
+func _react(reason: String) -> void:
+	if reason == "" or GameState.tutorial_active:
+		return
+	var n: int = (int(_react_last.get(reason, -1)) + 1) % REACTION_LINES
+	_react_last[reason] = n
+	SignalBus.passenger_reacted.emit(reason, tr("REACT_%s_%d" % [reason.to_upper(), n + 1]))
+
+func _on_route_behind(behind: bool) -> void:
+	_route_behind = behind
+	if behind and state == State.RIDING and passenger.is_seated() and _behind_said_s <= 0.0:
+		_behind_said_s = BEHIND_AGAIN_S
+		_react("behind")
 
 func _on_pose(pos: Vector3, fwd: Vector3) -> void:
 	_player_pos = pos

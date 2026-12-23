@@ -10,17 +10,30 @@ extends Node3D
 
 signal seated()
 
-enum State { NONE, WALKING, CLIMBING, SEATED, LEAVING }
+enum State { NONE, WALKING, CLIMBING, SEATED, GETTING_OUT, LEAVING }
 
 ## Hip on the rear bench (AutoRickshawModel space; the auto drives along -Z).
 const SEAT_HIP: Vector3 = Vector3(0.18, AutoRickshawModel.GROUND_Y + 0.78, 0.66)
-const WALK_MPS: float = 2.0
-const WALK_MAX_S: float = 4.0
+## Quick enough not to keep the driver waiting: further riders hurry, up to a jog.
+const WALK_MPS: float = 1.5
+const HURRY_MPS: float = 3.2
+const WALK_FOR_S: float = 2.6
+const WALK_MAX_S: float = 7.0
+const LEAVE_MPS: float = 1.3
+const TURN_RATE: float = 9.0
+const KERB_MPS: float = 1.4
+## Beside the auto's body (half width ~0.65 m) plus a person: paths to the door keep outside this.
+const SIDE_CLEAR_M: float = 1.25
 const DRIVE_OFF_KMH: float = 5.0
 const DOOR_SIDE_M: float = 1.05
 const AT_DOOR_M: float = 0.25
-const CLIMB_S: float = 0.6
+const CLIMB_S: float = 0.7
+## Up over the floor edge on the way in and out (the seated body hangs lower than a standing one).
+const STEP_UP_M: float = 0.12
+## Gone once out of sight; never in front of the player's eyes unless this long has passed.
 const LEAVE_S: float = 5.0
+const LEAVE_MAX_S: float = 20.0
+const LEAVE_FAR_M: float = 30.0
 
 var state: State = State.NONE
 var body: Node3D
@@ -34,6 +47,10 @@ var _speed_kmh: float = 0.0
 var _t: float = 0.0
 var _dir: Vector3 = Vector3.ZERO
 var _from: Transform3D = Transform3D.IDENTITY
+var _to: Transform3D = Transform3D.IDENTITY
+var _path: Array[Vector3] = [] # auto space: the points to walk through, the door last
+var _pace: float = WALK_MPS
+var _halted: bool = false
 
 func _ready() -> void:
 	top_level = true
@@ -60,11 +77,11 @@ func board(character: Node3D) -> void:
 	_set_waving(false)
 	body.reparent(self)
 	body.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	_play("walk", WALK_MPS)
+	_plan_walk()
 	state = State.WALKING
 	_t = 0.0
 
-## Drop-off: out on the kerb (left) side, then off on foot.
+## Drop-off: climbs down on the kerb (left) side, then off on foot.
 func alight() -> void:
 	var auto: Node3D = _auto()
 	if body == null or auto == null:
@@ -73,19 +90,17 @@ func alight() -> void:
 	var left: Vector3 = _flat(-auto.global_transform.basis.x)
 	var fwd: Vector3 = _flat(-auto.global_transform.basis.z)
 	var at: Vector3 = _door(auto, -1.0)
-	body.reparent(self)
-	body.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	if _pose != null:
-		_pose.influence = 0.0
-	_dir = -fwd
+	_dir = left
 	for d: Vector3 in [left, (left - fwd).normalized(), (left + fwd).normalized(), -fwd]:
-		var end: Vector3 = at + d * 4.0
-		if SignalBus.walkable(end.x, end.z) and SignalBus.walkable(at.x + d.x * 2.0, at.z + d.z * 2.0):
+		if _clear(at, at + d * 4.0) and SignalBus.walkable(at.x + d.x * 2.0, at.z + d.z * 2.0) and SignalBus.walkable(at.x + d.x * 4.0, at.z + d.z * 4.0):
 			_dir = d
 			break
-	body.global_transform = Transform3D(Basis.looking_at(_dir, Vector3.UP, true), at)
-	_play("walk", 1.3)
-	state = State.LEAVING
+	body.reparent(self)
+	body.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_from = body.global_transform.orthonormalized()
+	_to = Transform3D(Basis.looking_at(_dir, Vector3.UP, true), at)
+	_halted = false
+	state = State.GETTING_OUT
 	_t = 0.0
 
 ## Gone at once (fire, a new ride, the end of the walk): the character goes back to the pool.
@@ -128,31 +143,110 @@ func _process(delta: float) -> void:
 		State.CLIMBING:
 			var k: float = smoothstep(0.0, 1.0, minf(_t / CLIMB_S, 1.0))
 			body.transform = _from.interpolate_with(_seat(), k)
-			if _pose != null:
-				_pose.influence = k
+			body.position.y += STEP_UP_M * sin(PI * k)
+			if _pose != null: # down into the sit before the head reaches the canopy
+				_pose.influence = smoothstep(0.1, 0.65, _t / CLIMB_S)
 			if _t >= CLIMB_S:
 				_sit()
+		State.GETTING_OUT:
+			var k: float = smoothstep(0.0, 1.0, minf(_t / CLIMB_S, 1.0))
+			body.global_transform = _from.interpolate_with(_to, k)
+			body.global_position.y += STEP_UP_M * sin(PI * k)
+			if _pose != null:
+				_pose.influence = 1.0 - smoothstep(0.5, 0.95, _t / CLIMB_S)
+			if _t >= CLIMB_S:
+				_play("walk", LEAVE_MPS)
+				state = State.LEAVING
+				_t = 0.0
 		State.LEAVING:
-			var p: Vector3 = body.global_position + _dir * 1.3 * delta
-			p.y = SignalBus.surface_height(p.x, p.z, p.y)
-			body.global_position = p
-			if _t >= LEAVE_S:
-				release()
+			_step_away(delta)
+
+func _step_away(delta: float) -> void:
+	var p: Vector3 = body.global_position + _dir * LEAVE_MPS * delta
+	var ahead: Vector3 = body.global_position + _dir * 0.6
+	if not _halted and not SignalBus.walkable(ahead.x, ahead.z):
+		_halted = true # home: stands at the wall rather than walking into it
+		_play("idle", 0.0)
+	if not _halted:
+		p.y = _step_y(p, delta)
+		body.global_position = p
+	if _t < LEAVE_S:
+		return
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	var seen: bool = cam != null and cam.global_position.distance_to(body.global_position) < LEAVE_FAR_M and cam.is_position_in_frustum(body.global_position + Vector3.UP)
+	if not seen or _t > LEAVE_MAX_S:
+		release()
+
+## The way to the nearer door, in the auto's own space so it still fits if the auto creeps.
+## Someone standing ahead of or behind the auto goes round its corner, never through it, and round
+## a parked vehicle if one is in the way.
+func _plan_walk() -> void:
+	_path.clear()
+	var auto: Node3D = _auto()
+	if auto == null:
+		return
+	var inv: Transform3D = auto.global_transform.affine_inverse()
+	var me: Vector3 = inv * body.global_position
+	var side: float = signf(me.x) if absf(me.x) > 0.8 else -1.0 # dead ahead or behind: kerb side
+	var door: Vector3 = inv * _door(auto, side)
+	var direct: Array[Vector3] = [door]
+	if absf(me.x) < SIDE_CLEAR_M and absf(me.z) > 0.8:
+		direct = [Vector3(side * SIDE_CLEAR_M, door.y, me.z), Vector3(side * SIDE_CLEAR_M, door.y, door.z), door]
+	_path = direct
+	if not _route_clear(auto, me, direct):
+		for along: float in [-2.6, 2.6, -4.2, 4.2]:
+			var way: Array[Vector3] = [Vector3(side * SIDE_CLEAR_M, door.y, door.z + along), Vector3(side * SIDE_CLEAR_M, door.y, door.z), door]
+			if _route_clear(auto, me, way):
+				_path = way
+				break
+	var length: float = 0.0
+	var last: Vector3 = me
+	for p: Vector3 in _path:
+		length += Vector2(p.x - last.x, p.z - last.z).length()
+		last = p
+	_pace = clampf(length / WALK_FOR_S, WALK_MPS, HURRY_MPS)
+	_play("run" if _pace > 2.6 and _anim != null and _anim.has_animation("run") else "walk", _pace)
+
+func _route_clear(auto: Node3D, me: Vector3, way: Array[Vector3]) -> bool:
+	var last: Vector3 = auto.global_transform * me
+	for p: Vector3 in way:
+		var next: Vector3 = auto.global_transform * p
+		if not _clear(last, next):
+			return false
+		last = next
+	return true
+
+## Nothing solid between two points at knee height (parked vehicles, poles, stalls, walls).
+func _clear(a: Vector3, b: Vector3) -> bool:
+	if a.distance_to(b) < 0.05:
+		return true
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(a + Vector3.UP * 0.55, b + Vector3.UP * 0.55, 1)
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
+	return hit.is_empty()
 
 func _step_to_door(delta: float) -> void:
 	var auto: Node3D = _auto()
 	if auto == null:
 		release()
 		return
-	var side: float = signf((body.global_position - auto.global_position).dot(auto.global_transform.basis.x))
-	var to: Vector3 = _door(auto, side if side != 0.0 else -1.0) - body.global_position
-	to.y = 0.0
-	if to.length() <= AT_DOOR_M or _speed_kmh > DRIVE_OFF_KMH or _t > WALK_MAX_S:
+	if _path.is_empty() or _speed_kmh > DRIVE_OFF_KMH or _t > WALK_MAX_S:
 		_climb(auto)
 		return
-	var p: Vector3 = body.global_position + to.normalized() * minf(WALK_MPS * delta, to.length())
-	p.y = SignalBus.surface_height(p.x, p.z, p.y)
-	body.global_transform = Transform3D(Basis.looking_at(to.normalized(), Vector3.UP, true), p)
+	var to: Vector3 = auto.global_transform * _path[0] - body.global_position
+	to.y = 0.0
+	if to.length() <= AT_DOOR_M:
+		_path.pop_front()
+		if _path.is_empty():
+			_climb(auto)
+		return
+	var p: Vector3 = body.global_position + to.normalized() * minf(_pace * delta, to.length())
+	p.y = _step_y(p, delta)
+	var face: Quaternion = body.global_basis.get_rotation_quaternion().slerp(Basis.looking_at(to.normalized(), Vector3.UP, true).get_rotation_quaternion(), 1.0 - exp(-TURN_RATE * delta))
+	body.global_transform = Transform3D(Basis(face), p)
+
+## Up and down kerbs in a stride, not in one frame.
+func _step_y(p: Vector3, delta: float) -> float:
+	return move_toward(p.y, SignalBus.surface_height(p.x, p.z, p.y), KERB_MPS * delta)
 
 func _climb(auto: Node3D) -> void:
 	var model: Node3D = auto.get_node_or_null("Model") as Node3D
@@ -161,7 +255,7 @@ func _climb(auto: Node3D) -> void:
 	_play("idle", 0.0)
 	_from = body.transform.orthonormalized()
 	# Driving off with the passenger still on the pavement: no gliding after the auto.
-	if _speed_kmh > DRIVE_OFF_KMH or _from.origin.length() > 3.0:
+	if _speed_kmh > DRIVE_OFF_KMH or _from.origin.length() > 2.5:
 		_sit()
 		return
 	state = State.CLIMBING
@@ -197,7 +291,7 @@ func _to_body(n: Node3D) -> Transform3D:
 func _door(auto: Node3D, side: float) -> Vector3:
 	var t: Transform3D = auto.global_transform
 	var p: Vector3 = t.origin + _flat(t.basis.x) * side * DOOR_SIDE_M + _flat(t.basis.z) * 0.35
-	p.y = SignalBus.surface_height(p.x, p.z, t.origin.y)
+	p.y = SignalBus.surface_height(p.x, p.z, t.origin.y + AutoRickshawModel.GROUND_Y)
 	return p
 
 static func _flat(v: Vector3) -> Vector3:
@@ -208,7 +302,8 @@ func _play(clip: String, pace: float) -> void:
 	if _anim == null or not _anim.has_animation(clip):
 		return
 	_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
-	_anim.speed_scale = pace / 1.32 if pace > 0.0 else 1.0 # the walk clips' own pace (people.json)
+	# The clips' own pace (people.json walk_speed / run_speed), so the feet don't slide.
+	_anim.speed_scale = pace / (2.9 if clip == "run" else 1.32) if pace > 0.0 else 1.0
 	_anim.play(clip, 0.2)
 
 func _set_waving(on: bool) -> void:

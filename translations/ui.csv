@@ -234,6 +234,32 @@ SQ04_RIDER,Paati,பாட்டி
 RIDER_IN,%s is in the auto.,%s ஆட்டோவில் ஏறிவிட்டார்.
 RIDE_GUIDE_GO,Passenger is in. Follow the blue line to %s.,பயணி ஏறிட்டார். %s வரை நீல கோட்டைப் பின்தொடர்.
 RIDE_GUIDE_STOP,Almost there. Stop inside the green ring to drop them off.,வந்தாச்சு. பச்சை வட்டத்துக்குள் நிறுத்தி இறக்கு.
+RIDE_GUIDE_BACK,Passenger is in. Turn around: the way to %s is behind you.,"பயணி ஏறிட்டார். ஆட்டோவைத் திருப்பு, %s போற வழி பின்னாடி இருக்கு."
+NAV_TURN_AROUND,Turn around,திருப்பு
+NAV_BEHIND,Your route is behind you,வழி பின்னாடி இருக்கு
+CLUE_STARS_HIGH,Your rating is %.1f. Riders pay you more.,"உன் மதிப்பீடு %.1f. பயணிகள் அதிகம் தருவாங்க."
+CLUE_STARS_LOW,Your rating is %.1f. Riders pay less. Drive smoothly to raise it.,"உன் மதிப்பீடு %.1f. கம்மியா தருவாங்க. மெதுவா ஓட்டினா ஏறும்."
+REACT_BRAKE_1,"Easy on the brake, please!","பிரேக்கை மெதுவா போடுங்க!"
+REACT_BRAKE_2,Whoa! I almost fell forward!,ஐயோ! முன்னாடி விழப் பார்த்தேன்!
+REACT_BRAKE_3,Please brake a little earlier.,கொஞ்சம் முன்னாடியே பிரேக் போடுங்க.
+REACT_TURN_1,Slower on the turns!,திருப்பத்துல மெதுவா போங்க!
+REACT_TURN_2,I'm sliding across the seat!,சீட்ல சறுக்குறேன்!
+REACT_TURN_3,"Gently round the corner, please.",வளைவுல பார்த்து திருப்புங்க.
+REACT_CLOSE_1,That was too close!,ரொம்ப பக்கத்துல போயிட்டீங்க!
+REACT_CLOSE_2,Leave some gap!,கொஞ்சம் இடைவெளி விடுங்க!
+REACT_CLOSE_3,Careful! We nearly touched them.,பார்த்து! இடிக்கப் பார்த்துச்சு.
+REACT_BUMP_1,Ouch! Slow down for bumps.,"ஆ! மேடு பள்ளத்துல மெதுவா."
+REACT_BUMP_2,My back! Watch the potholes.,என் முதுகு! பள்ளம் பார்த்து ஓட்டுங்க.
+REACT_BUMP_3,That was a big jolt!,பெரிய குலுக்கல்!
+REACT_CRASH_1,Watch out!,பார்த்து ஓட்டுங்க!
+REACT_CRASH_2,"Drive safely, please!",பத்திரமா ஓட்டுங்க!
+REACT_CRASH_3,We hit something!,எதையோ இடிச்சுட்டீங்க!
+REACT_SMOOTH_1,"Ah, much better.","ஆஹா, இப்போ நல்லா இருக்கு."
+REACT_SMOOTH_2,Nice and smooth now.,இப்போ அலுங்காம போகுது.
+REACT_SMOOTH_3,This is comfortable. Thank you.,"வசதியா இருக்கு, நன்றி."
+REACT_BEHIND_1,"It's the other way. Turn around, please.",அந்தப் பக்கம் போகணும். திருப்புங்க.
+REACT_BEHIND_2,We are going the wrong way!,தப்பான வழியில போறோம்!
+REACT_BEHIND_3,My place is behind us.,நான் போற இடம் பின்னாடி இருக்கு.
 QUEST_NOT_ON_FIRE,Put the fire out before starting a quest.,தீயை அணைத்த பிறகு வேலையைத் ஆரம்பி.
 SQ03_RIDER,Sankaran (mridangam),சங்கரன் (மிருதங்கம்)
 SQ09_RIDER,Kutty,குட்டி

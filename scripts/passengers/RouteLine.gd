@@ -51,6 +51,14 @@ var _progress_idx: int = 0
 var _mat: ShaderMaterial
 var _nav_timer: float = 0.0
 var _player: Vector3 = Vector3.ZERO
+var _fwd: Vector3 = Vector3.ZERO
+## The route lies behind the auto: the banner says "Turn around" instead of the next turn.
+const BEHIND_DEG: float = 115.0
+const AHEAD_DEG: float = 80.0
+const BEHIND_AFTER_S: float = 0.4
+const BEHIND_LOOK_M: float = 14.0
+var behind: bool = false
+var _behind_s: float = 0.0
 
 func _ready() -> void:
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -61,7 +69,9 @@ func _ready() -> void:
 	_mat.render_priority = 1 # after the road surface: no z-fighting flicker
 	material_override = _mat
 	SignalBus.gps_route_changed.connect(_on_gps)
-	SignalBus.player_pose_updated.connect(func(p: Vector3, _f: Vector3) -> void: _player = p)
+	SignalBus.player_pose_updated.connect(func(p: Vector3, f: Vector3) -> void:
+		_player = p
+		_fwd = f)
 
 func _on_gps(r: RefCounted) -> void:
 	gps = r as GpsRoute
@@ -70,6 +80,7 @@ func _on_gps(r: RefCounted) -> void:
 	if gps == null or gps.path.size() < 2:
 		gps = null
 		mesh = null
+		_set_behind(false)
 		SignalBus.nav_instruction.emit({})
 		return
 	mesh = _build_ribbon(gps)
@@ -92,6 +103,11 @@ func _update_nav() -> void:
 		_progress_idx = int(res[0])
 		progress_m = maxf(progress_m, float(res[1]))
 		_mat.set_shader_parameter("progress_m", progress_m)
+	_check_behind(float(res[2]))
+	if behind:
+		SignalBus.nav_instruction.emit({"turn": GpsRoute.Turn.U_TURN, "text": tr("NAV_BEHIND"), "glyph": GpsRoute.turn_glyph(GpsRoute.Turn.U_TURN),
+			"distance_m": 0.0, "road": "", "road_ta": "", "remaining_m": maxf(0.0, gps.length - progress_m), "behind": true})
+		return
 	var m: Dictionary = gps.next_maneuver(progress_m)
 	if m.is_empty():
 		return
@@ -104,6 +120,28 @@ func _update_nav() -> void:
 		"turn": turn, "text": text, "glyph": GpsRoute.turn_glyph(turn), "distance_m": dist,
 		"road": m["road"], "road_ta": m["road_ta"], "remaining_m": maxf(0.0, gps.length - progress_m),
 	})
+
+func _check_behind(lateral_m: float) -> void:
+	var left: float = gps.length - progress_m
+	if _fwd == Vector3.ZERO or left < BEHIND_LOOK_M * 2.0 or lateral_m > OFF_ROUTE_M * 2.0:
+		_behind_s = 0.0
+		_set_behind(false)
+		return
+	var dir: Vector3 = gps.point_at(progress_m + BEHIND_LOOK_M) - gps.point_at(progress_m)
+	var deg: float = rad_to_deg(Vector2(dir.x, dir.z).angle_to(Vector2(_fwd.x, _fwd.z)))
+	if absf(deg) > BEHIND_DEG:
+		_behind_s += NAV_UPDATE_S
+		if _behind_s >= BEHIND_AFTER_S:
+			_set_behind(true)
+	elif absf(deg) < AHEAD_DEG:
+		_behind_s = 0.0
+		_set_behind(false)
+
+func _set_behind(on: bool) -> void:
+	if on == behind:
+		return
+	behind = on
+	SignalBus.route_behind_changed.emit(on)
 
 ## Mitred ribbon: one vertex pair per path point (no gaps or overlaps at corners).
 ## UV.x across (0–1), UV.y = metres along the route (drives chevrons and trimming).
