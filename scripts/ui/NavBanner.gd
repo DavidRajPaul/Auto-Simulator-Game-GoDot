@@ -5,6 +5,9 @@ extends PanelContainer
 
 const GREEN: Color = Color(0.06, 0.45, 0.25, 0.92)
 const SOON_M: float = 40.0
+## "Turn around": a colour no other prompt uses, pulsing until the auto faces the route.
+const AMBER: Color = Color(0.86, 0.36, 0.05, 0.97)
+var _pulse: Tween
 
 var _glyph: Label
 var _dist: Label
@@ -46,6 +49,7 @@ func _ready() -> void:
 func show_instruction(info: Dictionary) -> void:
 	if info.is_empty():
 		visible = false
+		_pulse_on(false)
 		return
 	visible = true
 	var d: float = float(info["distance_m"])
@@ -57,11 +61,27 @@ func show_instruction(info: Dictionary) -> void:
 	else:
 		_dist.text = ("Now" if d < 15.0 else _fmt(d))
 		_road.text = str(info["text"])
+	var back: bool = bool(info.get("behind", false))
+	if back:
+		_dist.text = tr("NAV_TURN_AROUND")
+	_pulse_on(back)
 	var ta: String = str(info.get("road_ta", ""))
 	_road_ta.text = ta
 	_road_ta.visible = ta != "" and turn != GpsRoute.Turn.ARRIVE
 	# Turn is close: brighter so it catches the eye mid-traffic.
-	_sb.bg_color = Color(0.1, 0.62, 0.32, 0.95) if d < SOON_M else GREEN
+	_sb.bg_color = AMBER if back else (Color(0.1, 0.62, 0.32, 0.95) if d < SOON_M else GREEN)
+
+func _pulse_on(on: bool) -> void:
+	if on == (_pulse != null):
+		return
+	if not on:
+		_pulse.kill()
+		_pulse = null
+		self_modulate = Color.WHITE
+		return
+	_pulse = create_tween().set_loops()
+	_pulse.tween_property(self, "self_modulate", Color(1.0, 1.0, 1.0, 0.55), 0.45)
+	_pulse.tween_property(self, "self_modulate", Color.WHITE, 0.45)
 
 static func _fmt(m: float) -> String:
 	if m >= 1000.0:

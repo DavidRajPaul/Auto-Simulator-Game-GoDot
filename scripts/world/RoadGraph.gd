@@ -278,7 +278,12 @@ func _out_moves(node: int) -> Array[Array]:
 
 ## Shortest legal route (respects one-ways) between two world positions.
 ## Returns {ok, length, points: PackedVector3Array, steps: Array[[edge, dir]]}.
-func find_route(from_pos: Vector3, to_pos: Vector3) -> Dictionary:
+## `heading` (optional): which way the auto faces. Setting off against it counts as TURN_BACK_M
+## extra, so a way round that is not much longer goes ahead (Dec 23 tester: the route began behind
+## him and he drove off the wrong way). "length" is always the real distance.
+const TURN_BACK_M: float = 180.0
+
+func find_route(from_pos: Vector3, to_pos: Vector3, heading: Vector3 = Vector3.ZERO) -> Dictionary:
 	var start: Dictionary = closest_point(from_pos)
 	var goal: Dictionary = closest_point(to_pos)
 	if int(start["edge"]) < 0 or int(goal["edge"]) < 0:
@@ -297,10 +302,16 @@ func find_route(from_pos: Vector3, to_pos: Vector3) -> Dictionary:
 	var dist: Dictionary = {}
 	var prev: Dictionary = {} # node -> [prev_node, edge, dir]
 	var heap: Array[Array] = []
+	var back_fwd: float = 0.0
+	var back_rev: float = 0.0
+	if heading != Vector3.ZERO:
+		var along: float = heading.dot(sample(int(start["edge"]), s0, 1)[1])
+		back_fwd = TURN_BACK_M if along < -0.3 else 0.0
+		back_rev = TURN_BACK_M if along > 0.3 else 0.0
 	if se.lanes_fwd > 0:
-		_relax(se.b, se.length - s0, -1, int(start["edge"]), 1, dist, prev, heap, to_pos)
+		_relax(se.b, se.length - s0 + back_fwd, -1, int(start["edge"]), 1, dist, prev, heap, to_pos)
 	if se.lanes_back > 0:
-		_relax(se.a, s0, -1, int(start["edge"]), -1, dist, prev, heap, to_pos)
+		_relax(se.a, s0 + back_rev, -1, int(start["edge"]), -1, dist, prev, heap, to_pos)
 	# Goal: arriving at an endpoint from which the goal edge can be driven to g0.
 	var goal_entry: Dictionary = {} # node -> [cost to finish, dir]
 	if ge.lanes_fwd > 0:
@@ -335,6 +346,7 @@ func find_route(from_pos: Vector3, to_pos: Vector3) -> Dictionary:
 		n = int(p[0])
 		if n < 0:
 			break
+	best_total -= back_fwd if int(steps[0][1]) > 0 else back_rev
 	# Polyline.
 	var pts: PackedVector3Array = PackedVector3Array()
 	var step_starts: PackedInt32Array = PackedInt32Array()
