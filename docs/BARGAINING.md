@@ -48,3 +48,5 @@ hero's locked voice.
 The game uses [Tamil Nadu's fares from 29 October 2026](https://www.deccanchronicle.com/amp/southern-states/tamil-nadu/auto-fares-fixed-at-rs-50-minimum-rs-25-for-each-additional-km-1999848): ₹50 for 1.8 km, ₹25/km after, and 1.5× from 10 PM to 5 AM. Waiting charge is not modelled.
 
 Everything earned or bought from the driver's pocket was scaled by about 1.4 to match: autos, upgrades, horns, paint, repairs, towing, quest rewards, goal bonuses and tips. Fuel prices and traffic fines stay as they were, because the fare order did not change them.
+
+Dec 23 (testers: "the fare is very low"): the meter stays the real one. Riders' top prices and tips went up and the shortest trips got longer, because most rides sat inside the ₹50 minimum. An average ride (first offer accepted, smooth, on time) went from ₹92 to ₹125, and pay per minute rose 24 % (`tests/probe_fares.tscn`).

@@ -29,8 +29,8 @@ on:
       play_status:
         description: "completed = roll out now; draft = leave it as a draft in Play Console"
         type: choice
-        options: [completed, draft]
-        default: completed
+        options: [draft, completed]
+        default: draft
 
 concurrency:
   group: android-${{ github.ref }}
@@ -232,7 +232,14 @@ jobs:
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
 
       - name: Stamp version code
-        run: sed -i "s/^version\/code=.*/version\/code=${{ github.run_number }}/" export_presets.cfg
+        run: |
+          sed -i "s/^version\/code=.*/version\/code=${{ github.run_number }}/" export_presets.cfg
+          # Release branches show the build in the version testers see: 1.0.0 -> 1.0.0.<run>.
+          # A v* tag (the public release) keeps the plain 1.0.0.
+          case "$GITHUB_REF" in refs/heads/release/*)
+            sed -i "s/^version\/name=\"\([0-9.]*\)\"/version\/name=\"\1.${{ github.run_number }}\"/" export_presets.cfg ;;
+          esac
+          grep -E "^version/(code|name)=" export_presets.cfg
 
       - name: Install Sentry addon
         env:
@@ -414,7 +421,7 @@ jobs:
           releaseFiles: build/android/NammaAuto-release.aab
           track: ${{ inputs.play_track }}
           status: ${{ inputs.play_status }}
-          releaseName: "${{ github.ref_name }} build ${{ github.run_number }}"
+          releaseName: "${{ github.ref_name }} build ${{ github.run_number }}" # e.g. release/1.0 build 490
 
       - name: Play upload summary
         if: github.event_name == 'workflow_dispatch' && inputs.publish_to_play
