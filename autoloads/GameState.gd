@@ -471,7 +471,11 @@ func spend(amount: int) -> bool:
 ## Rolling Auto Stand rating: each ride nudges it toward that ride's stars.
 ## A passenger who walked out rates the driver too, but that ride does not count as done.
 func record_ride_rating(stars: float, completed: bool = true) -> void:
+	var before: float = snappedf(star_rating, 0.1)
 	star_rating = clampf(lerpf(star_rating, stars, 0.15), 1.0, 5.0)
+	var now: float = snappedf(star_rating, 0.1)
+	if now < before - 0.01:
+		SignalBus.rating_dropped.emit(before, now)
 	if completed:
 		completed_savaris += 1
 	SignalBus.stand_respect_changed.emit(stand_respect_xp, star_rating)

@@ -51,6 +51,7 @@ func _run() -> void:
 	await _test_full_ride(savari, auto, main)
 	await _test_comfort_and_near_miss(savari, auto)
 	await _test_near_miss_detector(traffic, auto)
+	await _test_alert_sounds() # waits 8 s, in which the parked auto may take a new rider: last
 
 	print("\n=== %d passed, %d failed ===" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
@@ -472,6 +473,38 @@ func _test_patience_rules() -> void:
 			if tr(key) == key:
 				_check("%s has %s text" % [key, loc], false)
 	TranslationServer.set_locale("en")
+
+## Dec 24: a lower rating is heard, and the police siren is not the ambulance's.
+func _test_alert_sounds() -> void:
+	var sfx: UISfx = UISfx.new()
+	add_child(sfx)
+	await get_tree().process_frame
+	var drops: Array[Vector2] = []
+	var on_drop: Callable = func(a: float, b: float) -> void: drops.append(Vector2(a, b))
+	SignalBus.rating_dropped.connect(on_drop)
+	var stars0: float = GameState.star_rating
+	var rides0: int = GameState.completed_savaris
+	GameState.star_rating = 4.5
+	GameState.record_ride_rating(5.0)
+	GameState.star_rating = 4.5
+	GameState.record_ride_rating(4.4)
+	_check("A better ride, or a change too small to see, is silent", drops.is_empty(), str(drops))
+	GameState.star_rating = 4.5
+	GameState.record_ride_rating(2.0)
+	_check("A visible drop is announced once", drops.size() == 1 and drops[0].y < drops[0].x, str(drops))
+	sfx.last_played = ""
+	await _physics(int(UISfx.RATING_DROP_AFTER_S * 60.0) + 20)
+	_check("The rating alert plays", sfx.last_played == "rating_drop", sfx.last_played)
+	SignalBus.police_called.emit()
+	await _physics(30)
+	_check("Calling the police brings the siren", sfx.siren.playing and (sfx.siren.stream as AudioStreamOggVorbis).loop)
+	_check("It has its own sound, not the ambulance's", sfx.siren.stream != TrafficVehicleAI._siren_stream and sfx.siren.stream.get_length() < 2.1)
+	await _physics(int((UISfx.SIREN_IN_S + UISfx.SIREN_HOLD_S + UISfx.SIREN_OUT_S) * 60.0) + 30)
+	_check("And it fades away by itself", not sfx.siren.playing)
+	SignalBus.rating_dropped.disconnect(on_drop)
+	GameState.star_rating = stars0
+	GameState.completed_savaris = rides0
+	sfx.queue_free()
 
 func _start_ride(savari: SavariManager, auto: AutoRickshawController, id: String) -> void:
 	_stop(auto)

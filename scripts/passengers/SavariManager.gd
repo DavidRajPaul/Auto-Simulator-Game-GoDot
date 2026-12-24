@@ -1059,6 +1059,7 @@ func _warn() -> void:
 	SignalBus.passenger_reacted.emit("warning", tr(key) % call_him)
 	SignalBus.hint_requested.emit(tr("WARN_HINT_%d" % patience.level), GUIDE_SHOW_S)
 	if patience.level == RidePatience.Level.POLICE:
+		SignalBus.police_called.emit()
 		_report_to_police()
 
 ## The complaint follows Settings > Traffic fines like every other fine, but there is no "first one
