@@ -91,6 +91,19 @@ var comfort: float:
 	set(v):
 		feel.reset()
 		feel.value = clampf(v, 0.0, 1.0)
+## Warnings when the driver goes rogue, then out (RidePatience).
+var patience: RidePatience = RidePatience.new()
+const LEAVE_STOPPED_S: float = 1.2
+## After the police call they jump out as soon as it is safe to.
+const JUMP_OUT_KMH: float = 12.0
+const COMPLAINT_FINE_INR: int = 200
+const WALK_OUT_STARS: float = 2.0
+const POLICE_STARS: float = 1.0
+const WALK_OUT_RESPECT: int = -5
+const POLICE_RESPECT: int = -10
+var _stopped_s: float = 0.0
+var _last_left_m: float = -1.0
+var _last_drive_pos: Vector3 = Vector3.ZERO
 const REACTION_LINES: int = 3
 const BEHIND_AGAIN_S: float = 15.0
 var _react_last: Dictionary = {}
@@ -736,6 +749,9 @@ func _close_deal(fare: int) -> void:
 	agreed_offer = offer
 	agreed_fare = fare
 	comfort = 1.0
+	patience.reset()
+	_stopped_s = 0.0
+	_last_left_m = -1.0
 	near_misses = 0
 	time_left_s = FareCalculator.ride_time_limit_s(float(route["length"]), a)
 	state = State.RIDING
@@ -751,6 +767,8 @@ func _close_deal(fare: int) -> void:
 
 func _tick_ride(delta: float) -> void:
 	time_left_s -= delta
+	if _tick_patience(delta):
+		return
 	var dest: Vector3 = destination["pos"]
 	var flat_dist: float = Vector2(dest.x - _player_pos.x, dest.z - _player_pos.z).length()
 	if flat_dist <= DROPOFF_RADIUS_M and _speed_kmh <= STOPPED_KMH:
@@ -764,14 +782,16 @@ func _tick_ride(delta: float) -> void:
 			var r: Dictionary = graph.find_route(_player_pos, dest, _player_fwd)
 			if bool(r.get("ok", false)):
 				route = r
+				_last_left_m = -1.0 # a new route: its length says nothing about the last metres
 				_publish_route(route)
 	_ride_update_timer -= delta
 	if _ride_update_timer <= 0.0:
 		_ride_update_timer = RIDE_UPDATE_INTERVAL_S
+		_measure_progress(_remaining_route_m())
 		SignalBus.ride_updated.emit({
 			"destination": destination["name"], "remaining_m": _remaining_route_m(),
 			"time_left_s": time_left_s, "comfort": comfort, "fare": agreed_fare,
-			"near_misses": near_misses, "archetype": tr("RIDER_%s_NAME" % rider.id.to_upper()),
+			"patience": patience.level, "near_misses": near_misses, "archetype": tr("RIDER_%s_NAME" % rider.id.to_upper()),
 		})
 
 func _guide_go() -> void:
@@ -973,6 +993,8 @@ func _on_dynamics(lateral_g: float, longitudinal_g: float, vertical_jolt: float)
 func _on_collision(impulse: float) -> void:
 	if state == State.RIDING:
 		feel.lose("crash", clampf(impulse * 0.04, 0.05, 0.35))
+		if not GameState.tutorial_active:
+			patience.crash(impulse, rider)
 
 func _on_near_miss(_clearance_m: float) -> void:
 	if state != State.RIDING:
@@ -987,9 +1009,86 @@ func _on_near_miss(_clearance_m: float) -> void:
 func _react(reason: String) -> void:
 	if reason == "" or GameState.tutorial_active:
 		return
+	if reason != "smooth" and patience.level != RidePatience.Level.CALM:
+		return # the warnings speak louder than a remark about the brakes
 	var n: int = (int(_react_last.get(reason, -1)) + 1) % REACTION_LINES
 	_react_last[reason] = n
 	SignalBus.passenger_reacted.emit(reason, tr("REACT_%s_%d" % [reason.to_upper(), n + 1]))
+
+# --- Out of patience (Dec 24 tester idea) ------------------------------------------
+
+## Metres driven against metres gained on the route.
+func _measure_progress(left_m: float) -> void:
+	var moved: float = Vector2(_player_pos.x - _last_drive_pos.x, _player_pos.z - _last_drive_pos.z).length()
+	_last_drive_pos = _player_pos
+	if _last_left_m >= 0.0 and not GameState.tutorial_active and moved < 20.0: # further = a rescue or a respawn
+		patience.drove(moved, _last_left_m - left_m)
+	_last_left_m = left_m
+
+## True when the passenger has left.
+func _tick_patience(delta: float) -> bool:
+	if GameState.tutorial_active or not passenger_is_aboard():
+		return false
+	var change: int = patience.step(delta, _speed_kmh)
+	if change > 0:
+		_warn()
+	elif change < 0:
+		SignalBus.passenger_reacted.emit("smooth", tr("WARN_CALM"))
+	if not patience.wants_out():
+		_stopped_s = 0.0
+		return false
+	if patience.level == RidePatience.Level.POLICE:
+		if _speed_kmh <= JUMP_OUT_KMH:
+			walk_out()
+			return true
+		return false
+	_stopped_s = _stopped_s + delta if _speed_kmh <= STOPPED_KMH else 0.0
+	var dest: Vector3 = destination["pos"]
+	if _stopped_s >= LEAVE_STOPPED_S and Vector2(dest.x - _player_pos.x, dest.z - _player_pos.z).length() > DROPOFF_RADIUS_M:
+		walk_out()
+		return true
+	return false
+
+## Seated, or a rider with no character to show.
+func passenger_is_aboard() -> bool:
+	return passenger.is_seated() or passenger.state == RidePassenger.State.NONE
+
+func _warn() -> void:
+	var call_him: String = tr("CALL_THAMBI" if _rider_voice == "elder" else "CALL_ANNA")
+	var key: String = "WARN_%s_1" % patience.cause.to_upper() if patience.level == RidePatience.Level.WORRIED else "WARN_%d" % patience.level
+	SignalBus.passenger_reacted.emit("warning", tr(key) % call_him)
+	SignalBus.hint_requested.emit(tr("WARN_HINT_%d" % patience.level), GUIDE_SHOW_S)
+	if patience.level == RidePatience.Level.POLICE:
+		_report_to_police()
+
+## The complaint follows Settings > Traffic fines like every other fine, but there is no "first one
+## is free": the passenger already warned three times.
+func _report_to_police() -> void:
+	var mode: int = int(GameState.settings.get("traffic_fines", GameState.FINES_ON))
+	var place: String = graph.edges[int(graph.closest_point(_player_pos)["edge"])].road_name if graph != null else ""
+	if mode == GameState.FINES_ON:
+		GameState.issue_fine("complaint", COMPLAINT_FINE_INR, place)
+	else:
+		GameState.traffic_offence("complaint", COMPLAINT_FINE_INR, place)
+
+## They get out, say what they think and hurry off: no fare, a bad rating.
+func walk_out() -> void:
+	if state != State.RIDING:
+		return
+	var police: bool = patience.level == RidePatience.Level.POLICE
+	GameState.record_ride_rating(POLICE_STARS if police else WALK_OUT_STARS, false)
+	GameState.add_respect(POLICE_RESPECT if police else WALK_OUT_RESPECT)
+	deal_streak = 0
+	SignalBus.passenger_alighted.emit()
+	passenger.alight(true)
+	_publish_route({})
+	_dest_marker.visible = false
+	SignalBus.ride_abandoned.emit("“%s”" % tr("SCOLD_%d" % (rng.randi() % REACTION_LINES + 1)))
+	SignalBus.hint_requested.emit(tr("WALK_OUT_NOTE"), GUIDE_SHOW_S)
+	rider = null
+	_rider_person = ""
+	state = State.COOLDOWN
+	_state_timer = REJECT_COOLDOWN_S
 
 func _on_route_behind(behind: bool) -> void:
 	_route_behind = behind

@@ -260,6 +260,24 @@ REACT_SMOOTH_3,This is comfortable. Thank you.,"வசதியா இருக�
 REACT_BEHIND_1,"It's the other way. Turn around, please.",அந்தப் பக்கம் போகணும். திருப்புங்க.
 REACT_BEHIND_2,We are going the wrong way!,தப்பான வழியில போறோம்!
 REACT_BEHIND_3,My place is behind us.,நான் போற இடம் பின்னாடி இருக்கு.
+CALL_ANNA,Anna,அண்ணா
+CALL_THAMBI,Thambi,தம்பி
+WARN_STRAY_1,"%s, this is not the way! Where are you going?","%s, இது வழி இல்லையே! எங்க போறீங்க?"
+WARN_CRASH_1,"%s, look at the road! Drive carefully!","%s, ரோட்டைப் பாருங்க! பார்த்து ஓட்டுங்க!"
+WARN_2,"%s, stop the auto! I want to get down!","%s, ஆட்டோவை நிறுத்துங்க! நான் இறங்கணும்!"
+WARN_3,"%s, stop now, or I will call the police!","%s, இப்பவே நிறுத்துங்க, இல்லன்னா போலீஸைக் கூப்பிடுவேன்!"
+WARN_4,"%s, enough! I have called the police!","%s, போதும்! போலீஸுக்குப் போன் பண்ணிட்டேன்!"
+WARN_CALM,"Okay, this is better. Carry on.","சரி, இப்போ பரவாயில்ல. போங்க."
+WARN_HINT_1,Warning 1 of 3: drive carefully and follow the blue line.,எச்சரிக்கை 1/3: பார்த்து ஓட்டு. நீல கோட்டைப் பின்தொடர்.
+WARN_HINT_2,"Warning 2 of 3: go the right way, or stop to let them out.","எச்சரிக்கை 2/3: சரியான வழியில போ, இல்ல நிறுத்தி இறக்கி விடு."
+WARN_HINT_3,"Last warning! Go the right way, or stop now.","கடைசி எச்சரிக்கை! சரியான வழியில போ, இல்ல இப்பவே நிறுத்து."
+WARN_HINT_4,Slow down and let them out.,வேகத்தைக் குறைச்சு இறக்கி விடு.
+SCOLD_1,Is this how you drive? You get nothing from me!,இப்படியா ஓட்டுவீங்க? ஒரு காசு தர மாட்டேன்!
+SCOLD_2,I would rather walk! Learn to drive first!,நான் நடந்தே போறேன்! முதல்ல ஓட்டக் கத்துக்கோங்க!
+SCOLD_3,Never again! I will tell everyone at the auto stand!,இனிமே வர மாட்டேன்! ஆட்டோ ஸ்டாண்ட்ல எல்லார்கிட்டயும் சொல்றேன்!
+WALK_OUT_NOTE,The passenger walked out. No fare and a lower rating.,"பயணி இறங்கிட்டார். காசு இல்ல, மதிப்பீடும் குறைஞ்சது."
+FINE_REASON_COMPLAINT,Passenger complaint: dangerous driving,பயணி புகார்: ஆபத்தா ஓட்டினது
+FINE_TIP_COMPLAINT,"Listen to the first warning: follow the blue line and drive carefully, and the passenger calms down.","முதல் எச்சரிக்கையிலேயே கேளு: நீல கோட்டைப் பின்தொடர்ந்து பார்த்து ஓட்டினா பயணி சமாதானம் ஆயிடுவார்."
 QUEST_NOT_ON_FIRE,Put the fire out before starting a quest.,தீயை அணைத்த பிறகு வேலையைத் ஆரம்பி.
 SQ03_RIDER,Sankaran (mridangam),சங்கரன் (மிருதங்கம்)
 SQ09_RIDER,Kutty,குட்டி
