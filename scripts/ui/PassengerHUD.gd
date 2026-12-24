@@ -716,7 +716,7 @@ func _on_ride_updated(info: Dictionary) -> void:
 	_ride_text.add_theme_color_override("font_color", Color(1.0, 0.45, 0.4) if t < 0.0 else UIKit.JASMINE)
 	var comfort: float = float(info["comfort"])
 	_comfort_bar.value = comfort
-	_mood.set_comfort(comfort)
+	_mood.set_comfort(minf(comfort, [1.0, 0.6, 0.4, 0.1, 0.1][int(info.get("patience", 0))])) # a warning shows on the face too
 	_comfort_bar.self_modulate = MoodFace.COLOURS[MoodFace.mood_of(comfort)] # bar and face agree
 	_place_ride_card()
 

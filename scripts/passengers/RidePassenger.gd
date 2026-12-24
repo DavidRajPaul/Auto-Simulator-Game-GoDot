@@ -20,6 +20,7 @@ const HURRY_MPS: float = 3.2
 const WALK_FOR_S: float = 2.6
 const WALK_MAX_S: float = 7.0
 const LEAVE_MPS: float = 1.3
+const STORM_MPS: float = 2.9 # an angry passenger hurries off
 const TURN_RATE: float = 9.0
 const KERB_MPS: float = 1.4
 ## Beside the auto's body (half width ~0.65 m) plus a person: paths to the door keep outside this.
@@ -51,6 +52,7 @@ var _to: Transform3D = Transform3D.IDENTITY
 var _path: Array[Vector3] = [] # auto space: the points to walk through, the door last
 var _pace: float = WALK_MPS
 var _halted: bool = false
+var _leave_mps: float = LEAVE_MPS
 
 func _ready() -> void:
 	top_level = true
@@ -81,8 +83,9 @@ func board(character: Node3D) -> void:
 	state = State.WALKING
 	_t = 0.0
 
-## Drop-off: climbs down on the kerb (left) side, then off on foot.
-func alight() -> void:
+## Drop-off: climbs down on the kerb (left) side, then off on foot (`hurry`: runs, fed up).
+func alight(hurry: bool = false) -> void:
+	_leave_mps = STORM_MPS if hurry else LEAVE_MPS
 	var auto: Node3D = _auto()
 	if body == null or auto == null:
 		release()
@@ -155,14 +158,14 @@ func _process(delta: float) -> void:
 			if _pose != null:
 				_pose.influence = 1.0 - smoothstep(0.5, 0.95, _t / CLIMB_S)
 			if _t >= CLIMB_S:
-				_play("walk", LEAVE_MPS)
+				_play("run" if _leave_mps > 2.0 and _anim != null and _anim.has_animation("run") else "walk", _leave_mps)
 				state = State.LEAVING
 				_t = 0.0
 		State.LEAVING:
 			_step_away(delta)
 
 func _step_away(delta: float) -> void:
-	var p: Vector3 = body.global_position + _dir * LEAVE_MPS * delta
+	var p: Vector3 = body.global_position + _dir * _leave_mps * delta
 	var ahead: Vector3 = body.global_position + _dir * 0.6
 	if not _halted and not SignalBus.walkable(ahead.x, ahead.z):
 		_halted = true # home: stands at the wall rather than walking into it
