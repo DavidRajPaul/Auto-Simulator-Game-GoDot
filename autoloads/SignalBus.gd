@@ -143,6 +143,10 @@ signal ride_abandoned(line: String)
 signal passenger_reacted(reason: String, text: String)
 ## The GPS route starts behind the auto (true) or lies ahead again (false). RouteLine measures it.
 signal route_behind_changed(behind: bool)
+## The driver's rating fell by a step the player can see (4.5 -> 4.4).
+signal rating_dropped(from: float, to: float)
+## A passenger called the police (after three ignored warnings).
+signal police_called()
 signal wallet_balance_changed(new_balance_inr: int, delta_inr: int)
 signal stand_respect_changed(new_xp: int, star_rating: float)
 

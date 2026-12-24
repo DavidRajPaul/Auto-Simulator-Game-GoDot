@@ -68,6 +68,30 @@ The kerbside parking pass uses reproducible OSM road-edge sampling instead of un
 
 - **On-foot hero mode** — getting out of the auto, walking/running/jumping around the city, parked-auto marker on the maps, re-entering. Removed from release 1 on 31 Oct (owner decision): the hero stays seated at the handlebar. The previous implementation (`scripts/hero/HeroFreeRoam.gd`, `SignalBus.on_foot_changed` / `parked_auto_position_changed`, map "Parked Auto" pins) is in git history before the removal commit and can be restored as a starting point. The animated `assets/models/hero/namma_auto_hero.glb` (walk / run / jump / fall / wave clips) is kept for it; it needs collapsing from 33 mesh parts (= 33 draw calls) before it can walk the streets.
 
+### Future releases (owner list, 24 Dec 2026)
+
+Not in 1.0. Graphics ideas come from a tester who is a 3D designer, checked against the code.
+
+**Graphics**
+
+- [ ] Normal and roughness maps on roads and buildings (today only the player's auto has them)
+- [ ] Ambient occlusion baked into the textures (real-time AO needs Forward+, the game uses the Mobile renderer)
+- [ ] Better water: sky reflection with Fresnel, more realistic waves
+- [ ] Fresnel rim light on the auto
+- [ ] Softer skin (subsurface look) on people; today only leaves let light through
+- [ ] Shadow quality pass: more softness choices, and soft shadows on Low if budget phones can afford them
+- [ ] Richer procedural noise on walls and ground
+- [ ] Volumetric fog look: Forward+ only, so a cheap fake (light shafts at dawn and in the monsoon)
+- [ ] Planar reflections and water caustics: only if they fit the frame budget on the Moto G40
+
+Already in the game: ACES tone mapping, glow on lights and soft sun shadows (Medium and High), procedural noise on roads, sky and water.
+
+**Gameplay**
+
+- [ ] Police chase after a passenger's SOS: jeeps with their own siren, road block, "caught" screen (planned for 1.1)
+- [ ] One painted portrait per passenger character
+- [ ] Voices for the passengers' comfort and warning lines
+
 ### Revised release sequence
 
 | Window | Delivery | Exit gate |

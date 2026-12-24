@@ -160,6 +160,7 @@ func _ready() -> void:
 	_refresh_wallet()
 	SignalBus.wallet_balance_changed.connect(func(_b: int, _d: int) -> void: _refresh_wallet())
 	SignalBus.stand_respect_changed.connect(func(_xp: int, _r: float) -> void: _refresh_wallet())
+	SignalBus.rating_dropped.connect(_on_rating_dropped)
 	SignalBus.haggle_started.connect(_on_haggle_started)
 	SignalBus.haggle_updated.connect(_show_haggle)
 	SignalBus.haggle_resolved.connect(_on_haggle_resolved)
@@ -626,6 +627,17 @@ static func goal_text(g: Dictionary) -> String:
 func _refresh_wallet() -> void:
 	_wallet.text = "₹" + UIKit.inr(GameState.wallet_inr)
 	_rating.text = "%.1f" % GameState.star_rating
+
+## The rating turns red and settles, in time with the alert sound.
+func _on_rating_dropped(_from: float, _to: float) -> void:
+	_rating.pivot_offset = _rating.size * 0.5
+	var t: Tween = _rating.create_tween()
+	t.tween_interval(UISfx.RATING_DROP_AFTER_S)
+	t.tween_callback(func() -> void: _rating.self_modulate = Color("ff5a4d"))
+	t.tween_property(_rating, "scale", Vector2.ONE * 1.5, 0.12)
+	t.tween_property(_rating, "scale", Vector2.ONE, 0.35)
+	t.tween_interval(1.4)
+	t.tween_property(_rating, "self_modulate", Color.WHITE, 0.4)
 
 func _inr(v: int) -> String:
 	return UIKit.inr(v)
