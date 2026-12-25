@@ -1332,6 +1332,26 @@ func _test_landmark_compounds() -> void:
 		for g: Array in list:
 			styles[str(g[0])] = true
 	_check("Senate House and Chepauk Palace have Indo-Saracenic gates", styles.has("saracenic") and styles.has("tripolia"), str(styles.keys()))
+	# They are really built (Dec 25: an untyped array aborted the builder, so all four were missing),
+	# with solid piers and an opening an auto fits through.
+	var s: WorldChunkStreamer = WorldChunkStreamer.new()
+	for list: Variant in (data.get("gates", {}) as Dictionary).values():
+		for g: Array in list:
+			var piers: int = {"saracenic": 2, "tripolia": 4}.get(str(g[0]), 0) as int
+			if piers == 0:
+				continue
+			if Vector2(float(g[1]), float(g[2])).distance_to(Vector2(float(g[3]), float(g[4]))) < WorldChunkStreamer.TRIPLE_GATE_MIN_M:
+				piers = 2
+			var m: WorldChunkStreamer.MeshBuf = WorldChunkStreamer.MeshBuf.new()
+			var faces: PackedVector3Array = PackedVector3Array()
+			s._landmark_gate(m, faces, g)
+			_check("%s gate is built with %d solid piers" % [g[0], piers], not m.verts.is_empty() and faces.size() == piers * 36, "%d verts, %d faces" % [m.verts.size(), faces.size()])
+			var mid: Vector2 = (Vector2(float(g[1]), float(g[2])) + Vector2(float(g[3]), float(g[4]))) * 0.5
+			var clear: float = INF
+			for v: Vector3 in faces:
+				clear = minf(clear, Vector2(v.x, v.z).distance_to(mid))
+			_check("%s gate leaves room for an auto" % g[0], clear > 1.2, "%.2f m each side" % clear)
+	s.free()
 	# The Senate House gate is on the Kamarajar Salai kerb, and nothing stands between it and the hall.
 	var gate: Vector2 = Vector2.INF
 	for list: Variant in (data.get("gates", {}) as Dictionary).values():
