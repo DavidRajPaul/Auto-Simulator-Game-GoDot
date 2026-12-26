@@ -1069,14 +1069,16 @@ const GRAPHICS_SCALE: Array[float] = [0.7, 0.85, 1.0]
 ## shadow map and adds 2x MSAA (tile GPUs resolve it on-chip).
 const SHADOW_FILTER: Array[int] = [RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW]
 const SHADOW_ATLAS: Array[int] = [1024, 2048, 4096]
-const MSAA_3D: Array[int] = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_4X]
+const MSAA_3D: Array[int] = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X]
+## SMAA also smooths High's edges. 4x MSAA was tried instead (Dec 26) but speckled the driver.
+const SCREEN_AA: Array[int] = [Viewport.SCREEN_SPACE_AA_DISABLED, Viewport.SCREEN_SPACE_AA_DISABLED, Viewport.SCREEN_SPACE_AA_SMAA]
 
 ## FrameGuard's dynamic-resolution factor (1.0 = the preset's own scale). Only FrameGuard sets it.
 var dynamic_res_factor: float = 1.0
 
 ## Most 3D pixels a preset renders (Nov 28: a tablet on High drew its full ~2.4 MP with 2x MSAA).
 ## The preset's scale is lowered further on big screens so the 3D work stays phone-sized.
-## Dec 26: High raised from 2.3 to 3.0 MP (with 4x MSAA) because edges looked jagged on a tablet.
+## Dec 26: High raised from 2.3 to 3.0 MP (with SMAA) because edges looked jagged on a tablet.
 const PIXEL_BUDGET_MP: Array[float] = [1.0, 1.6, 3.0]
 
 ## 3D render scale = graphics preset × dynamic factor, capped by the preset's pixel budget. The
@@ -1101,6 +1103,7 @@ func _apply_settings() -> void:
 	RenderingServer.directional_soft_shadow_filter_set_quality(SHADOW_FILTER[gfx])
 	RenderingServer.directional_shadow_atlas_set_size(SHADOW_ATLAS[gfx], true)
 	get_tree().root.msaa_3d = MSAA_3D[gfx] as Viewport.MSAA
+	get_tree().root.screen_space_aa = SCREEN_AA[gfx] as Viewport.ScreenSpaceAA
 	var master: int = AudioServer.get_bus_index("Master")
 	AudioServer.set_bus_volume_db(master, linear_to_db(maxf(float(settings.get("master_volume", 0.9)), 0.001)))
 
