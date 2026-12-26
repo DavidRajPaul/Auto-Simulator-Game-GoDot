@@ -207,7 +207,7 @@ func _test_atmosphere(main: Node) -> void:
 	# Oct 31 device test: jagged shadows. Medium/High filter them (soft PCF) and High adds MSAA.
 	var gfx0: int = int(GameState.settings.get("graphics", 1))
 	GameState.set_setting("graphics", 2)
-	_check("High graphics: 2x MSAA, full 3D resolution", get_tree().root.msaa_3d == Viewport.MSAA_2X and is_equal_approx(get_tree().root.scaling_3d_scale, 1.0))
+	_check("High graphics: 4x MSAA, full 3D resolution", get_tree().root.msaa_3d == Viewport.MSAA_4X and is_equal_approx(get_tree().root.scaling_3d_scale, 1.0))
 	_check("Medium and High use soft shadow filtering, 2-4k shadow maps",
 		GameState.SHADOW_FILTER[1] != RenderingServer.SHADOW_QUALITY_HARD and GameState.SHADOW_FILTER[2] != RenderingServer.SHADOW_QUALITY_HARD and GameState.SHADOW_ATLAS[1] >= 2048 and GameState.SHADOW_ATLAS[2] >= 4096)
 	GameState.set_setting("graphics", 0)

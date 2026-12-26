@@ -1069,14 +1069,15 @@ const GRAPHICS_SCALE: Array[float] = [0.7, 0.85, 1.0]
 ## shadow map and adds 2x MSAA (tile GPUs resolve it on-chip).
 const SHADOW_FILTER: Array[int] = [RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW]
 const SHADOW_ATLAS: Array[int] = [1024, 2048, 4096]
-const MSAA_3D: Array[int] = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X]
+const MSAA_3D: Array[int] = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_4X]
 
 ## FrameGuard's dynamic-resolution factor (1.0 = the preset's own scale). Only FrameGuard sets it.
 var dynamic_res_factor: float = 1.0
 
 ## Most 3D pixels a preset renders (Nov 28: a tablet on High drew its full ~2.4 MP with 2x MSAA).
 ## The preset's scale is lowered further on big screens so the 3D work stays phone-sized.
-const PIXEL_BUDGET_MP: Array[float] = [1.0, 1.6, 2.3]
+## Dec 26: High raised from 2.3 to 3.0 MP (with 4x MSAA) because edges looked jagged on a tablet.
+const PIXEL_BUDGET_MP: Array[float] = [1.0, 1.6, 3.0]
 
 ## 3D render scale = graphics preset × dynamic factor, capped by the preset's pixel budget. The
 ## HUD is 2D and stays sharp at the screen's own resolution.
