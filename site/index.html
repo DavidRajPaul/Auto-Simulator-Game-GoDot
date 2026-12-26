@@ -3,24 +3,295 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Namma Auto: Chennai Rickshaw Simulator</title>
+<title>Namma Auto: Chennai Rickshaw. A 3D auto driving game for Android</title>
+<meta name="description" content="Drive an auto-rickshaw through Chennai. Bargain for fares, dodge buses and bikes, and get your passenger home through the monsoon. Coming soon to Google Play.">
+<meta name="theme-color" content="#ffc20e">
+<link rel="canonical" href="https://davidrajpaul.github.io/Auto-Simulator-Game-GoDot/">
+<link rel="icon" type="image/png" sizes="48x48" href="assets/icon-48.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Namma Auto: Chennai Rickshaw">
+<meta property="og:description" content="Drive an auto-rickshaw through Chennai. Bargain for fares, dodge traffic, survive the monsoon.">
+<meta property="og:url" content="https://davidrajpaul.github.io/Auto-Simulator-Game-GoDot/">
+<meta property="og:image" content="https://davidrajpaul.github.io/Auto-Simulator-Game-GoDot/assets/share.jpg">
+<meta property="og:image:width" content="1024">
+<meta property="og:image:height" content="500">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="assets/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-  body { margin: 0; font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #22162e; background: #faf8fc; }
-  header { background: #3a2350; color: #fff; padding: 48px 20px; border-bottom: 6px solid #f2b705; text-align: center; }
-  h1 { margin: 0 0 8px; font-size: 2rem; }
-  main { max-width: 680px; margin: 0 auto; padding: 28px 20px 60px; }
-  a { color: #6b2fa3; }
+@font-face { font-family: "Bricolage"; src: url(assets/fonts/bricolage.woff2) format("woff2"); font-weight: 200 800; font-stretch: 75% 100%; font-display: swap; }
+@font-face { font-family: "Baloo Thambi"; src: url(assets/fonts/baloo-thambi.woff2) format("woff2"); font-weight: 400 800; font-display: swap; unicode-range: U+0B80-0BFF, U+200C-200D; }
+:root {
+  --auto: #ffc20e; --plum: #32164a; --plum-deep: #210c33; --ribbon: #d62a1e;
+  --go: #1f8f3d; --glass: #fff6d6; --led: #ff5a3c;
+  --pad: clamp(20px, 5vw, 72px);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--auto); color: var(--plum); font: 400 1.125rem/1.55 "Bricolage", "Baloo Thambi", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, ul, dl, dd { margin: 0; }
+h1, h2 { font-weight: 800; font-stretch: 78%; letter-spacing: -.02em; line-height: .96; text-wrap: balance; }
+h1 { font-size: clamp(2.9rem, 6.4vw, 5.6rem); }
+h2 { font-size: clamp(2.5rem, 6vw, 4.75rem); }
+a { color: inherit; text-underline-offset: .18em; }
+:focus-visible { outline: 4px solid var(--ribbon); outline-offset: 3px; border-radius: 6px; }
+img, video { display: block; max-width: 100%; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.skip { position: absolute; left: -999px; } .skip:focus { left: 12px; top: 12px; z-index: 20; background: #fff; padding: 10px 16px; }
+
+/* Full-screen gameplay */
+.scene { position: relative; min-height: 100svh; display: flex; align-items: flex-end; overflow: hidden; background: var(--plum-deep); color: #fff; isolation: isolate; }
+.scene video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+.scene::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgb(33 12 51 / .86) 0, rgb(33 12 51 / .5) 34%, rgb(33 12 51 / 0) 68%); }
+.scene > div { padding: 0 var(--pad) clamp(88px, 12vh, 120px); max-width: 60rem; }
+.scene p { font-size: clamp(1.1rem, 1.7vw, 1.4rem); max-width: 36ch; margin-top: 18px; }
+
+/* The auto drives in the middle of the footage: move it clear of the words */
+.hero video { transform: scale(1.3) translateX(11.5%); }
+.hero .logo { width: clamp(210px, 27vw, 380px); height: auto; margin: 0 0 clamp(16px, 3vh, 30px) -6px; }
+.cta { display: inline-block; margin-top: 26px; background: var(--auto); color: var(--plum-deep); font-weight: 700; font-size: 1.2rem; text-decoration: none; padding: 15px 26px; border-radius: 12px; box-shadow: 0 5px 0 #b97f00; transition: transform .12s, box-shadow .12s; }
+.cta:active { transform: translateY(5px); box-shadow: 0 0 0 #b97f00; }
+.hero .soon { font-size: 1.05rem; margin-top: 20px; max-width: none; }
+.motion { position: absolute; top: 18px; right: var(--pad); background: rgb(33 12 51 / .72); color: #fff; border: 0; border-radius: 10px; padding: 10px 16px; font-size: 1rem; min-height: 44px; }
+
+/* Bargain */
+.bargain { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 34rem); gap: clamp(32px, 6vw, 96px); align-items: center; padding: clamp(80px, 13vw, 170px) var(--pad); }
+.bargain .say { max-width: 34ch; margin-top: 22px; font-size: 1.25rem; }
+.card { background: var(--plum); color: #fff; border-radius: 22px; padding: clamp(20px, 3vw, 32px); }
+.card .trip { display: flex; justify-content: space-between; gap: 16px; font-weight: 600; }
+.bubble { position: relative; background: var(--glass); color: var(--plum-deep); border-radius: 16px; padding: 18px 20px; margin: 18px 0 26px; min-height: 7.4rem; font-size: 1.3rem; line-height: 1.35; font-weight: 600; }
+.bubble::after { content: ""; position: absolute; left: 34px; bottom: -13px; border: solid transparent; border-width: 14px 12px 0; border-top-color: var(--glass); }
+.bubble span { display: block; font-weight: 500; font-size: 1.05rem; margin-top: 6px; }
+.asks { display: grid; gap: 12px; }
+.asks button { display: flex; align-items: center; gap: 16px; text-align: left; border: 0; border-radius: 12px; padding: 13px 18px; min-height: 58px; font-weight: 700; font-size: 1.15rem; color: #fff; transition: transform .1s; }
+.asks button:active { transform: translateY(3px); }
+.asks b { font-size: 1.5rem; font-weight: 800; min-width: 3.6ch; }
+.asks .yes { background: var(--go); } .asks .meter-ask { background: var(--auto); color: var(--plum-deep); } .asks .high { background: var(--ribbon); }
+.asks .again { background: #fff; color: var(--plum); justify-content: center; }
+.patience { display: flex; align-items: center; gap: 12px; margin-top: 20px; }
+.patience i { flex: 1; height: 10px; border-radius: 5px; background: rgb(255 255 255 / .2); overflow: hidden; }
+.patience i::before { content: ""; display: block; height: 100%; width: calc(var(--p, 1) * 100%); background: var(--auto); border-radius: 5px; transition: width .45s cubic-bezier(.2, .8, .3, 1); }
+
+/* The day: each scene slides over the last */
+.day .scene { position: sticky; top: 0; }
+
+/* Pictures */
+.shots { position: relative; background: var(--auto); padding: clamp(80px, 11vw, 150px) 0; }
+.shots header { display: flex; justify-content: space-between; align-items: end; gap: 24px; padding: 0 var(--pad); }
+.arrows { display: flex; gap: 10px; }
+.arrows button { width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--plum); color: #fff; display: grid; place-items: center; }
+.arrows svg { width: 24px; }
+.rail { display: flex; gap: 20px; list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 var(--pad); padding: 34px var(--pad) 26px; scrollbar-color: var(--plum) transparent; }
+.rail li { flex: 0 0 min(84vw, 780px); scroll-snap-align: start; }
+.rail button { padding: 0; border: 0; background: none; width: 100%; border-radius: 16px; }
+.rail img { width: 100%; height: auto; border-radius: 16px; box-shadow: 0 0 0 4px var(--plum); }
+dialog { border: 0; padding: 0; background: none; max-width: min(96vw, 1500px); width: 100%; }
+dialog::backdrop { background: rgb(33 12 51 / .93); }
+dialog img { width: 100%; height: auto; border-radius: 12px; }
+dialog button { display: block; margin: 14px auto 0; background: var(--auto); color: var(--plum-deep); border: 0; border-radius: 10px; padding: 12px 24px; font-weight: 700; }
+
+/* Rate card */
+.rates { background: var(--ribbon); color: #fff; padding: clamp(80px, 11vw, 150px) var(--pad); }
+.rates dl { margin-top: clamp(30px, 5vw, 60px); border-top: 3px solid; }
+.rates dl div { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 8px 40px; padding: 22px 0; border-bottom: 3px solid; align-items: baseline; }
+.rates dt { font-weight: 800; font-stretch: 80%; font-size: clamp(1.6rem, 3.2vw, 2.5rem); line-height: 1.05; }
+.rates dd { font-size: 1.25rem; max-width: 48ch; }
+
+.end { background: var(--plum); color: #fff; padding: clamp(90px, 13vw, 180px) var(--pad) clamp(90px, 10vw, 130px); }
+.end p { margin-top: 22px; max-width: 42ch; font-size: 1.25rem; }
+footer { background: var(--plum-deep); color: #fff; padding: 38px var(--pad) 120px; display: flex; flex-wrap: wrap; gap: 12px 34px; font-size: 1.05rem; }
+footer p { flex-basis: 100%; color: #d9c8e8; }
+footer a { padding: 6px 0; }
+
+/* Fare meter: runs as you scroll */
+.meter { position: fixed; right: clamp(14px, 3vw, 34px); bottom: clamp(14px, 3vw, 30px); z-index: 5; width: 148px; background: linear-gradient(#e9edf0, #aeb6bd); border-radius: 12px; padding: 9px; color: #1b1b1f; box-shadow: 0 8px 24px rgb(33 12 51 / .4); pointer-events: none; }
+.meter .flag { position: absolute; right: 16px; bottom: calc(100% - 4px); width: 48px; height: 27px; background: var(--ribbon); border-radius: 4px; transform-origin: 100% 100%; transition: transform .5s cubic-bezier(.3, 1.5, .5, 1); z-index: -1; }
+.meter.on .flag { transform: rotate(78deg); }
+.meter .lcd { background: #1d0806; border-radius: 7px; padding: 5px 10px 7px; color: var(--led); font-weight: 700; font-size: 1.75rem; line-height: 1.1; font-variant-numeric: tabular-nums; text-align: right; }
+.meter .km { display: flex; justify-content: space-between; font-size: .85rem; font-weight: 600; padding: 5px 4px 0; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 820px) {
+  .bargain { grid-template-columns: 1fr; }
+  .rates dl div { grid-template-columns: 1fr; }
+  .meter { width: 118px; padding: 7px; } .meter .lcd { font-size: 1.35rem; } .meter .km { font-size: .78rem; }
+  .scene > div { padding-bottom: 116px; }
+  .hero video { transform: scale(1.3) translateY(-13%); object-position: 47% 50%; }
+  .hero .logo { position: absolute; top: 14px; left: 12px; width: 176px; margin: 0; }
+  .meter { opacity: 0; transition: opacity .25s; } .meter.show { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; } *, *::before { transition: none !important; }
+  .day .scene { position: relative; }
+}
 </style>
 </head>
 <body>
-<header><h1>Namma Auto: Chennai Rickshaw Simulator</h1><p>Drive an auto through real-size Chennai. Android game by David Paul.</p></header>
-<main>
-  <p>Pick up riders, bargain the fare, take on side quests across Mylapore, Marina and Anna Salai, and build your
-  auto stand reputation, in English and Tamil.</p>
-  <ul>
-    <li><a href="privacy/">Privacy Policy</a></li>
-    <li>Contact: <a href="mailto:djmaxlabs@gmail.com">djmaxlabs@gmail.com</a></li>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="scene hero">
+  <video muted loop playsinline preload="auto" poster="assets/clips/hero.webp" aria-hidden="true" tabindex="-1"><source src="assets/clips/hero.mp4" type="video/mp4"></video>
+  <button class="motion" type="button">Pause video</button>
+  <div>
+    <img class="logo" src="assets/logo.webp" width="1024" height="494" alt="Namma Auto, நம்ம ஆட்டோ">
+    <h1>Start your auto.<br>Chennai is waiting.</h1>
+    <p>A 3D auto-rickshaw driving game on Chennai's real streets.</p>
+    <a class="cta" href="mailto:djmaxlabs@gmail.com?subject=Tell%20me%20when%20Namma%20Auto%20launches&amp;body=Hi%2C%20please%20email%20me%20when%20Namma%20Auto%20is%20on%20Google%20Play.">Email me at launch</a>
+    <p class="soon">Coming soon to Google Play for Android. Free to play.</p>
+  </div>
+</header>
+
+<main id="main">
+<section class="bargain" aria-labelledby="bargain-h">
+  <div>
+    <h2 id="bargain-h">He says ₹60. What do you say?</h2>
+    <p class="say">Every ride in Namma Auto starts with a bargain. Push too hard and he walks. Try it here.</p>
+  </div>
+  <div class="card">
+    <p class="trip"><span id="to">To T. Nagar</span><span id="meterfare">Meter fare ₹70</span></p>
+    <p class="bubble" id="line" aria-live="polite">T. Nagar, please. This is all I can pay.<span lang="ta">டி. நகர் போகணும். இவ்வளவுதான் தர முடியும்.</span></p>
+    <div class="asks" id="asks"></div>
+    <p class="patience"><span>Patience</span><i id="patience"></i></p>
+    <noscript>Turn on JavaScript to play this one.</noscript>
+  </div>
+</section>
+
+<div class="day">
+  <section class="scene">
+    <video muted loop playsinline preload="none" poster="assets/clips/cockpit.webp" aria-hidden="true" tabindex="-1"><source src="assets/clips/cockpit.mp4" type="video/mp4"></video>
+    <div><h2>Ten in the morning. Mount Road.</h2><p>Drive from the seat, from behind or from above. Buses, bikes and share autos won't wait for you.</p></div>
+  </section>
+  <section class="scene">
+    <video muted loop playsinline preload="none" poster="assets/clips/rain.webp" aria-hidden="true" tabindex="-1"><source src="assets/clips/rain.mp4" type="video/mp4"></video>
+    <div><h2>By two, the monsoon is here.</h2><p>Streets flood. Drive too deep and the engine stalls, so be ready to kick-start it.</p></div>
+  </section>
+  <section class="scene">
+    <video muted loop playsinline preload="none" poster="assets/clips/sunset.webp" aria-hidden="true" tabindex="-1"><source src="assets/clips/sunset.mp4" type="video/mp4"></video>
+    <div><h2>Ten to seven. One last ride?</h2><p>The shops light up and people want to get home. Drive smoothly and they'll rate you well.</p></div>
+  </section>
+</div>
+
+<section class="shots" aria-labelledby="shots-h">
+  <header>
+    <h2 id="shots-h">See it in the game</h2>
+    <div class="arrows">
+      <button type="button" data-step="-1" aria-label="Previous pictures"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button type="button" data-step="1" aria-label="More pictures"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+  </header>
+  <ul class="rail" id="rail">
+    <li><button type="button" data-full="assets/shots/1_hero.webp"><img src="assets/shots/1_hero-960.webp" srcset="assets/shots/1_hero-960.webp 960w, assets/shots/1_hero.webp 1920w" sizes="(max-width: 820px) 84vw, 780px" width="1920" height="1080" loading="lazy" alt="Your auto on a busy street, with a bus and a bike behind it"></button></li>
+    <li><button type="button" data-full="assets/shots/2_bargain.webp"><img src="assets/shots/2_bargain-960.webp" srcset="assets/shots/2_bargain-960.webp 960w, assets/shots/2_bargain.webp 1920w" sizes="(max-width: 820px) 84vw, 780px" width="1920" height="1080" loading="lazy" alt="Bargaining with a college student over the fare"></button></li>
+    <li><button type="button" data-full="assets/shots/3_monsoon.webp"><img src="assets/shots/3_monsoon-960.webp" srcset="assets/shots/3_monsoon-960.webp 960w, assets/shots/3_monsoon.webp 1920w" sizes="(max-width: 820px) 84vw, 780px" width="1920" height="1080" loading="lazy" alt="Driving through heavy rain with a passenger"></button></li>
+    <li><button type="button" data-full="assets/shots/4_night.webp"><img src="assets/shots/4_night-960.webp" srcset="assets/shots/4_night-960.webp 960w, assets/shots/4_night.webp 1920w" sizes="(max-width: 820px) 84vw, 780px" width="1920" height="1080" loading="lazy" alt="Night on a lit shopping street"></button></li>
+    <li><button type="button" data-full="assets/shots/5_cockpit.webp"><img src="assets/shots/5_cockpit-960.webp" srcset="assets/shots/5_cockpit-960.webp 960w, assets/shots/5_cockpit.webp 1920w" sizes="(max-width: 820px) 84vw, 780px" width="1920" height="1080" loading="lazy" alt="The view from the driver's seat"></button></li>
+    <li><button type="button" data-full="assets/shots/6_passenger.webp"><img src="assets/shots/6_passenger-960.webp" srcset="assets/shots/6_passenger-960.webp 960w, assets/shots/6_passenger.webp 1920w" sizes="(max-width: 820px) 84vw, 780px" width="1920" height="1080" loading="lazy" alt="A happy passenger in the back seat near the beach"></button></li>
+    <li><button type="button" data-full="assets/shots/7_garage.webp"><img src="assets/shots/7_garage-960.webp" srcset="assets/shots/7_garage-960.webp 960w, assets/shots/7_garage.webp 1920w" sizes="(max-width: 820px) 84vw, 780px" width="1920" height="1080" loading="lazy" alt="Choosing a new colour in the garage"></button></li>
+    <li><button type="button" data-full="assets/shots/8_temple.webp"><img src="assets/shots/8_temple-960.webp" srcset="assets/shots/8_temple-960.webp 960w, assets/shots/8_temple.webp 1920w" sizes="(max-width: 820px) 84vw, 780px" width="1920" height="1080" loading="lazy" alt="A tall temple tower beside the road"></button></li>
   </ul>
+</section>
+<dialog id="big" aria-label="Screenshot"><img src="data:," alt=""><button type="button">Close</button></dialog>
+
+<section class="rates" aria-labelledby="rates-h">
+  <h2 id="rates-h">What's on the road</h2>
+  <dl>
+    <div><dt>A city you know</dt><dd>Mylapore, Marina, Mount Road and T. Nagar, laid out on Chennai's real street map.</dd></div>
+    <div><dt>Your own auto</dt><dd>Repair it, paint it and upgrade it. Save up for a new one, including an electric auto.</dd></div>
+    <div><dt>Side quests</dt><dd>Find lost wedding gold. Clear the way for an ambulance. People here need a good driver.</dd></div>
+    <div><dt>Tamil or English</dt><dd>Play in either language. <span lang="ta">தமிழிலும் விளையாடலாம்.</span></dd></div>
+    <div><dt>No sign-up</dt><dd>Free to play, with ads. No account, and your progress stays on your phone.</dd></div>
+  </dl>
+</section>
+
+<section class="end" aria-labelledby="end-h">
+  <h2 id="end-h">Your fare is <span id="total">₹50</span>. This ride's on us.</h2>
+  <p>Namma Auto is being tested now. Send us an email and we'll reply once, when it's on Google Play.</p>
+  <a class="cta" href="mailto:djmaxlabs@gmail.com?subject=Tell%20me%20when%20Namma%20Auto%20launches&amp;body=Hi%2C%20please%20email%20me%20when%20Namma%20Auto%20is%20on%20Google%20Play.">Email me at launch</a>
+</section>
 </main>
+
+<footer>
+  <a href="privacy/">Privacy policy</a>
+  <a href="mailto:djmaxlabs@gmail.com">djmaxlabs@gmail.com</a>
+  <a href="https://www.openstreetmap.org/copyright">Map data © OpenStreetMap contributors</a>
+  <p>Namma Auto is made in Chennai by David Paul, DJMax Labs. Videos and pictures are from the game.</p>
+</footer>
+
+<div class="meter" id="meter" aria-hidden="true"><div class="flag"></div><div class="lcd" id="fare">₹50</div><div class="km"><span>Fare</span><span id="km">0.0 km</span></div></div>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // Videos play only while on screen, and one button pauses them all.
+  const videos = [...document.querySelectorAll("video")], seen = new Set(), btn = $(".motion");
+  let paused = calm || (navigator.connection && navigator.connection.saveData) || false;
+  const sync = () => {
+    videos.forEach(v => { if (!paused && seen.has(v)) v.play().catch(() => {}); else v.pause(); });
+    btn.textContent = paused ? "Play video" : "Pause video";
+  };
+  const io = new IntersectionObserver(es => { es.forEach(e => e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)); sync(); }, { threshold: .12 });
+  videos.forEach(v => io.observe(v));
+  btn.addEventListener("click", () => { paused = !paused; sync(); });
+
+  // Fare meter: Rs 50 for the first 1.8 km, then Rs 18 a km. One screen of scrolling = 0.6 km.
+  let tick = false;
+  const run = () => {
+    tick = false;
+    const km = Math.max(0, scrollY) / innerHeight * .6;
+    const fare = "₹" + Math.round(50 + Math.max(0, km - 1.8) * 18);
+    $("#km").textContent = km.toFixed(1) + " km";
+    $("#fare").textContent = $("#total").textContent = fare;
+    $("#meter").classList.toggle("on", scrollY > 40);
+  };
+  addEventListener("scroll", () => { if (!tick) { tick = true; requestAnimationFrame(run); } }, { passive: true });
+  run();
+
+  // On phones the meter shows only over the footage and the end, so it never covers what you're reading.
+  const over = new Set(), mo = new IntersectionObserver(es => { es.forEach(e => e.isIntersecting ? over.add(e.target) : over.delete(e.target)); $("#meter").classList.toggle("show", over.size > 0); }, { rootMargin: "-88% 0px 0px 0px" });
+  document.querySelectorAll(".scene, .end, footer").forEach(e => mo.observe(e));
+
+  // Bargaining, by the game's rules: an ask within his secret top price is a deal; anything else costs patience.
+  const riders = [
+    { to: "T. Nagar", offer: 60, meter: 70, en: "T. Nagar, please. This is all I can pay.", ta: "டி. நகர் போகணும். இவ்வளவுதான் தர முடியும்." },
+    { to: "the Lighthouse", offer: 80, meter: 95, en: "I need to get to the Lighthouse. Coming?" },
+    { to: "Mylapore", offer: 50, meter: 60, en: "Mylapore. The tank side. Quickly, please." }
+  ];
+  let n = 0, r, offer, ask, top, left;
+  const say = (en, ta) => { const p = $("#line"); p.textContent = en; if (ta) { const s = document.createElement("span"); s.lang = "ta"; s.textContent = ta; p.append(s); } };
+  const buttons = (list) => { const box = $("#asks"), had = box.contains(document.activeElement); box.replaceChildren(...list.map(([cls, amt, txt, fn]) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = cls;
+    if (amt) { const m = document.createElement("b"); m.textContent = "₹" + amt; b.append(m); }
+    b.append(txt); b.onclick = fn; return b; })); if (had) box.firstElementChild.focus(); };
+  const patience = () => $("#patience").style.setProperty("--p", left / 3);
+  const done = (en, ta) => { say(en, ta); buttons([["again", 0, "Next passenger", () => { n++; start(); }]]); };
+  const offerUp = () => buttons([
+    ["yes", offer, "Take his offer", () => done("Deal at ₹" + offer + ". He's getting in.")],
+    ["meter-ask", r.meter, "Ask the meter fare", () => push(r.meter)],
+    ["high", ask, "Ask high", () => push(ask)]
+  ]);
+  const push = (want) => {
+    if (want <= top) return done("Fine, fine. ₹" + want + ". Let's go!");
+    left -= want >= top * 1.22 ? 2 : 1; left = Math.max(0, left); patience();
+    if (!left) return done("Forget it. I'll take the bus.");
+    offer = Math.min(top, r.meter - 1, offer + 4); ask = Math.max(r.meter + 5, ask - 6);
+    say("Bring it down a little. I'll give ₹" + offer + "."); offerUp();
+  };
+  const start = () => {
+    r = riders[n % riders.length]; offer = r.offer; ask = Math.round(r.meter * 1.3 / 5) * 5; left = 3;
+    top = Math.round(r.meter * (.92 + Math.random() * .36));
+    $("#to").textContent = "To " + r.to; $("#meterfare").textContent = "Meter fare ₹" + r.meter;
+    $("#bargain-h").textContent = "He says ₹" + r.offer + ". What do you say?";
+    patience(); say(r.en, r.ta); offerUp();
+  };
+  start();
+
+  // Pictures
+  const rail = $("#rail"), big = $("#big");
+  document.querySelectorAll("[data-step]").forEach(b => b.onclick = () => rail.scrollBy({ left: b.dataset.step * (rail.firstElementChild.offsetWidth + 20), behavior: calm ? "auto" : "smooth" }));
+  rail.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const i = big.querySelector("img"); i.src = b.dataset.full; i.alt = b.firstElementChild.alt; big.showModal(); });
+  big.addEventListener("click", e => { if (e.target.tagName !== "IMG") big.close(); });
+})();
+</script>
 </body>
 </html>
