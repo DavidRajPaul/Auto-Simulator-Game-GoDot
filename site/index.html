@@ -47,7 +47,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .scene p { font-size: clamp(1.1rem, 1.7vw, 1.4rem); max-width: 36ch; margin-top: 18px; }
 
 /* The auto drives in the middle of the footage: move it clear of the words */
-.hero video { transform: scale(1.3) translateX(11.5%); }
+@media (orientation: landscape) { .hero video { transform: scale(1.15) translateX(6.5%); } }
+@media (orientation: portrait) { .hero video { transform: scale(1.1) translateY(-4.5%); } }
 .hero .logo { width: clamp(210px, 27vw, 380px); height: auto; margin: 0 0 clamp(16px, 3vh, 30px) -6px; }
 .cta { display: inline-block; margin-top: 26px; background: var(--auto); color: var(--plum-deep); font-weight: 700; font-size: 1.2rem; text-decoration: none; padding: 15px 26px; border-radius: 12px; box-shadow: 0 5px 0 #b97f00; transition: transform .12s, box-shadow .12s; }
 .cta:active { transform: translateY(5px); box-shadow: 0 0 0 #b97f00; }
@@ -115,7 +116,6 @@ footer a { padding: 6px 0; }
   .rates dl div { grid-template-columns: 1fr; }
   .meter { width: 118px; padding: 7px; } .meter .lcd { font-size: 1.35rem; } .meter .km { font-size: .78rem; }
   .scene > div { padding-bottom: 116px; }
-  .hero video { transform: scale(1.3) translateY(-13%); object-position: 47% 50%; }
   .hero .logo { position: absolute; top: 14px; left: 12px; width: 176px; margin: 0; }
   .meter { opacity: 0; transition: opacity .25s; } .meter.show { opacity: 1; }
 }
@@ -129,7 +129,7 @@ footer a { padding: 6px 0; }
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="scene hero">
-  <video muted loop playsinline preload="auto" poster="assets/clips/hero.webp" aria-hidden="true" tabindex="-1"><source src="assets/clips/hero.mp4" type="video/mp4"></video>
+  <video muted loop playsinline preload="auto" data-clip="hero" aria-hidden="true" tabindex="-1"></video>
   <button class="motion" type="button">Pause video</button>
   <div>
     <img class="logo" src="assets/logo.webp" width="1024" height="494" alt="Namma Auto, நம்ம ஆட்டோ">
@@ -157,15 +157,15 @@ footer a { padding: 6px 0; }
 
 <div class="day">
   <section class="scene">
-    <video muted loop playsinline preload="none" poster="assets/clips/cockpit.webp" aria-hidden="true" tabindex="-1"><source src="assets/clips/cockpit.mp4" type="video/mp4"></video>
+    <video muted loop playsinline preload="none" data-clip="cockpit" aria-hidden="true" tabindex="-1"></video>
     <div><h2>Ten in the morning. Mount Road.</h2><p>Drive from the seat, from behind or from above. Buses, bikes and share autos won't wait for you.</p></div>
   </section>
   <section class="scene">
-    <video muted loop playsinline preload="none" poster="assets/clips/rain.webp" aria-hidden="true" tabindex="-1"><source src="assets/clips/rain.mp4" type="video/mp4"></video>
+    <video muted loop playsinline preload="none" data-clip="rain" aria-hidden="true" tabindex="-1"></video>
     <div><h2>By two, the monsoon is here.</h2><p>Streets flood. Drive too deep and the engine stalls, so be ready to kick-start it.</p></div>
   </section>
   <section class="scene">
-    <video muted loop playsinline preload="none" poster="assets/clips/sunset.webp" aria-hidden="true" tabindex="-1"><source src="assets/clips/sunset.mp4" type="video/mp4"></video>
+    <video muted loop playsinline preload="none" data-clip="sunset" aria-hidden="true" tabindex="-1"></video>
     <div><h2>Ten to seven. One last ride?</h2><p>The shops light up and people want to get home. Drive smoothly and they'll rate you well.</p></div>
   </section>
 </div>
@@ -223,6 +223,15 @@ footer a { padding: 6px 0; }
   const $ = (s) => document.querySelector(s);
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // Upright screens get the tall clips, so nothing is stretched or cropped to fill them.
+  const upright = matchMedia("(orientation: portrait)");
+  const fit = () => document.querySelectorAll("video[data-clip]").forEach(v => {
+    const name = "assets/clips/" + v.dataset.clip + (upright.matches ? "_tall" : "_wide");
+    if (v.dataset.file === name) return;
+    v.dataset.file = name; v.poster = name + ".webp"; v.src = name + ".mp4";
+  });
+  fit();
+
   // Videos play only while on screen, and one button pauses them all.
   const videos = [...document.querySelectorAll("video")], seen = new Set(), btn = $(".motion");
   let paused = calm || (navigator.connection && navigator.connection.saveData) || false;
@@ -233,6 +242,7 @@ footer a { padding: 6px 0; }
   const io = new IntersectionObserver(es => { es.forEach(e => e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)); sync(); }, { threshold: .12 });
   videos.forEach(v => io.observe(v));
   btn.addEventListener("click", () => { paused = !paused; sync(); });
+  upright.addEventListener("change", () => { fit(); sync(); });
 
   // Fare meter: Rs 50 for the first 1.8 km, then Rs 18 a km. One screen of scrolling = 0.6 km.
   let tick = false;
