@@ -46,10 +46,10 @@ window/handheld/orientation=4
 [firebase]
 
 ; Values from the Firebase console (public client values). Empty = analytics left out of the build.
-android/app_id=""
-android/api_key=""
-android/sender_id=""
-android/project_id=""
+android/app_id="1:724583108183:android:284d297580e35f9003dd12"
+android/api_key="AIzaSyCR7Zr_Gve09GagAaZHWUi3ZEyt_U1p4c0"
+android/sender_id="724583108183"
+android/project_id="namma-auto-4c118"
 android/ad_id=false
 
 [input]
