@@ -638,6 +638,11 @@ func _render_settings() -> void:
 			func(i: int) -> void:
 				DailyReminder.set_enabled(i == 0)
 				open_pause())
+	if Analytics.is_supported():
+		_choice_row(tr("SHARE_USAGE"), PackedStringArray([tr("ON"), tr("OFF")]), 0 if Analytics.is_on() else 1,
+			func(i: int) -> void:
+				Analytics.set_enabled(i == 0)
+				open_pause())
 	var vl: Label = Label.new()
 	vl.text = tr("VOLUME")
 	vl.add_theme_font_size_override("font_size", 22)

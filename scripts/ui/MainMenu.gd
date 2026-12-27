@@ -347,6 +347,11 @@ func open_settings() -> void:
 				open_settings())
 		if OS.is_debug_build():
 			_panel_body.add_child(UIKit.button(tr("REMINDER_TEST"), UIKit.Tone.PURPLE, DailyReminder.send_test, 20))
+	if Analytics.is_supported():
+		_choice(tr("SHARE_USAGE"), PackedStringArray([tr("ON"), tr("OFF")]), 0 if Analytics.is_on() else 1,
+			func(i: int) -> void:
+				Analytics.set_enabled(i == 0)
+				open_settings())
 	# Replay the guided first ride next time the city loads.
 	var done: bool = bool(s.get("first_ride_done", false))
 	_panel_body.add_child(UIKit.button(tr("REPLAY_TUTORIAL") if done else tr("TUTORIAL_QUEUED"),

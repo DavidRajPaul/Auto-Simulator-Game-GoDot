@@ -24,6 +24,7 @@ const CONSENT_TIMEOUT_S: float = 12.0
 var ads: Node
 var initialized: bool = false
 var consent_done: bool = false
+var _consent_info_received: bool = false
 var _want_rewarded: bool = false
 var _want_interstitial: bool = false
 var _loading_rewarded: bool = false
@@ -139,6 +140,7 @@ func _request_consent() -> void:
 	ads.call("update_consent_info")
 
 func _on_consent_info_updated() -> void:
+	_consent_info_received = true
 	var status: Object = ads.call("get_consent_status") as Object
 	var required: bool = status != null and int(status.get("status")) == 2 # UserConsent.Status.REQUIRED
 	if required and bool(ads.call("is_consent_form_available")):
@@ -147,6 +149,8 @@ func _on_consent_info_updated() -> void:
 		_consent_finished()
 
 func _consent_finished() -> void:
+	# Emitted every time: a form answered after the timeout must still count.
+	SignalBus.ad_consent_resolved.emit(_consent_info_received)
 	if consent_done:
 		return
 	consent_done = true

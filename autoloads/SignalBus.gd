@@ -236,6 +236,8 @@ signal rewarded_ad_completed(placement: String, context: Dictionary)
 signal rewarded_ad_failed(placement: String, reason: String)
 signal interstitial_closed(placement: String)
 signal ad_state_changed(info: Dictionary)
+## Google's consent step is over. info_received is false when it timed out or failed.
+signal ad_consent_resolved(info_received: bool)
 
 # --- First-ride tutorial (Plan Phase 2 · suite phase 11) --------------------------------------
 ## A step began. info: {index, count, id, line, mentor, highlight, hint}.
