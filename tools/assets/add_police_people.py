@@ -220,18 +220,6 @@ def clumps(x, y, z):
     return out
 
 
-def round_shoulders(p, pose_rest, drop=0.028):
-    """Takes the raised epaulette off the shoulder tops (everyday shirts have none)."""
-    pos = p["pos"].copy()
-    for side in ("LeftArm", "RightArm"):
-        joint = pose_rest[side][1]
-        over = np.clip((pos[:, 1] - joint[1]) / 0.05, 0.0, 1.0)
-        near = np.exp(-(((pos[:, 0] - joint[0]) / 0.055) ** 2))
-        pos[:, 1] -= drop * over * near
-        pos[:, 0] -= np.sign(joint[0]) * 0.010 * over * near
-    return dict(p, pos=pos)
-
-
 def repaint(tex, pos, bone, spec):
     _, shirt, second, trousers, moustache, grey, skin_gain = spec
     out = tex.copy()
@@ -308,7 +296,6 @@ def clips_for(pose_rest, names, donor: Gltf, fallback: Gltf):
     base_rig.fit_skeleton_only()
     order = [a.get("name", "") for a in fallback.j["animations"]]
     out = {n: bake_clip(pose_rest, base_rig, order.index(n), False) for n in ("walk", "idle")}
-    head_up(out["idle"], pose_rest)
     donor_rig = Rig(donor, 0, None)
     extra = {}
     for i, a in enumerate(donor.j.get("animations", [])):
@@ -316,40 +303,80 @@ def clips_for(pose_rest, names, donor: Gltf, fallback: Gltf):
         if n in CLIPS and n in names:
             fps = CLIPS[n][2] if len(CLIPS[n]) > 2 else 30
             extra[n] = bake(pose_rest, donor_rig, CLIPS[n][1], fps, i)
+    keep_posture(out | extra, pose_rest, {"rot": {b: [q.copy() for q in out["idle"]["rot"][b]] for b, _ in TORSO}})
     return out, extra
 
 
-def head_up(clip, pose_rest, keep=0.3) -> None:
-    """The borrowed idle stares at the ground: keep only a little of its neck and head bow."""
-    for b, parent in (("Neck", "Spine2"), ("Head", "Neck")):
-        rest = mat_to_quat(pose_rest[parent][0].T @ pose_rest[b][0])
-        for i, q in enumerate(clip["rot"][b]):
-            r = rest if np.dot(q, rest) >= 0 else -rest
-            m = keep * q + (1.0 - keep) * r
-            clip["rot"][b][i] = m / np.linalg.norm(m)
+def quat_mul(a, b):
+    ax, ay, az, aw = a
+    bx, by, bz, bw = b
+    return np.array([aw * bx + ax * bw + ay * bz - az * by, aw * by - ax * bz + ay * bw + az * bx,
+                     aw * bz + ax * by - ay * bx + az * bw, aw * bw - ax * bx - ay * by - az * bz])
 
 
-def relax_shoulders(clips, pose_rest, degrees=11.0) -> None:
-    """Drops the collar bones a little and counter-turns the upper arms (arms stay where they were):
-    with the A-pose clavicles the shoulder tops stand up in corners once the arms hang."""
-    spine = pose_rest["Spine2"][0]
-    for side, sign in (("Left", -1.0), ("Right", 1.0)):
-        a = np.radians(degrees) * sign
-        turn = np.array([[np.cos(a), -np.sin(a), 0.0], [np.sin(a), np.cos(a), 0.0], [0.0, 0.0, 1.0]])
-        for clip in clips.values():
-            sh, arm = clip["rot"][side + "Shoulder"], clip["rot"][side + "Arm"]
-            for i in range(len(sh)):
-                old = quat_to_mat(sh[i])
-                new = spine.T @ turn @ spine @ old
-                for bone, m, prev in ((sh, new, sh[i].copy()), (arm, new.T @ old @ quat_to_mat(arm[i]), arm[i].copy())):
-                    q = mat_to_quat(orthonormal(m))
-                    bone[i] = q if np.dot(q, prev) >= 0 else -q
+# Bones whose standing posture must stay the model's own.
+TORSO = (("Hips", None), ("Spine", "Hips"), ("Spine1", "Spine"), ("Spine2", "Spine1"), ("Neck", "Spine2"), ("Head", "Neck"),
+         ("LeftShoulder", "Spine2"), ("RightShoulder", "Spine2"))
+
+
+def keep_posture(clips, pose_rest, idle) -> None:
+    """Keeps this body's own spine, neck and collar posture and takes only the movement from the
+    borrowed clips. Turning these bones to point where the donor skeleton's bones point (what the
+    retarget does) arched the constable's back: chest pushed out, a hollow under the neck."""
+    def mean(q):
+        q = np.array([x if np.dot(x, q[0]) >= 0 else -x for x in q])
+        m = q.mean(0)
+        return m / np.linalg.norm(m)
+
+    reference = {b: mean(idle["rot"][b]) for b, _ in TORSO}
+    standing = {n for n in clips if n == "idle" or n == "walk" or n.startswith(("talk", "wave", "drink"))}
+    for name, clip in clips.items():
+        frames = len(clip["times"])
+
+        def collar_world(side, i):
+            m = np.eye(3)
+            for b in ("Hips", "Spine", "Spine1", "Spine2", side + "Shoulder"):
+                m = m @ quat_to_mat(clip["rot"][b][i])
+            return m
+
+        # Where the upper arms point in the world, noted before the torso changes under them.
+        arms = {s: [collar_world(s, i) @ quat_to_mat(clip["rot"][s + "Arm"][i]) for i in range(frames)]
+                for s in ("Left", "Right")}
+        legs = {s: [quat_to_mat(clip["rot"]["Hips"][i]) @ quat_to_mat(clip["rot"][s + "UpLeg"][i]) for i in range(frames)]
+                for s in ("Left", "Right")}
+        for b, parent in TORSO:
+            rest = mat_to_quat(pose_rest[parent][0].T @ pose_rest[b][0] if parent else pose_rest[b][0])
+            # Standing clips: movement about their own average. Others keep their lean on top of it.
+            ref = mean(clip["rot"][b]) if name in standing else reference[b]
+            fix = quat_mul(rest, ref * np.array([-1.0, -1.0, -1.0, 1.0]))
+            prev = None
+            for i, q in enumerate(clip["rot"][b]):
+                m = quat_mul(fix, q)
+                if b in ("Neck", "Head"):
+                    m = 0.5 * m + 0.5 * (rest if np.dot(m, rest) >= 0 else -rest)
+                m /= np.linalg.norm(m)
+                if prev is not None and np.dot(m, prev) < 0:
+                    m = -m
+                clip["rot"][b][i] = prev = m
+        for side, worlds in arms.items():
+            prev = None
+            for i, w in enumerate(worlds):
+                q = mat_to_quat(orthonormal(collar_world(side, i).T @ w))
+                if prev is not None and np.dot(q, prev) < 0:
+                    q = -q
+                clip["rot"][side + "Arm"][i] = prev = q
+        for side, worlds in legs.items():
+            prev = None
+            for i, w in enumerate(worlds):
+                q = mat_to_quat(orthonormal(quat_to_mat(clip["rot"]["Hips"][i]).T @ w))
+                if prev is not None and np.dot(q, prev) < 0:
+                    q = -q
+                clip["rot"][side + "UpLeg"][i] = prev = q
 
 
 def pack(path: Path, part, pose_rest, texture: np.ndarray, base_clips, extra) -> None:
     """One GLB: mesh, rig, embedded texture, clips."""
     WORK.mkdir(parents=True, exist_ok=True)
-    relax_shoulders(base_clips | extra, pose_rest)
     raw = WORK / (path.stem + ".gltf")
     write_character(raw, [part], WORK / (path.stem + ".jpg"), False, pose_rest, base_clips)
     doc = json.loads(raw.read_text())
@@ -400,7 +427,7 @@ def main() -> int:
         height = spec[0]
         # The bare head is shorter than the cap: scale so the man, not the cap, has this height.
         k = height / bare["pos"][:, 1].max()
-        sized = dict(bare, pos=round_shoulders(bare, pose_rest)["pos"] * k)
+        sized = dict(bare, pos=bare["pos"] * k)
         rest = {n: (rot, at * k) for n, (rot, at) in pose_rest.items()}
         sized = simplify(sized)
         base, extra = clips_for(rest, tuple(CLIPS), donor, fallback)
