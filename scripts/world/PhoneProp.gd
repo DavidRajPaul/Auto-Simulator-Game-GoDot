@@ -116,12 +116,12 @@ static func phone_mesh() -> ArrayMesh:
 	var body: Color = Color(0.09, 0.1, 0.12)
 	var frame: Color = Color(0.45, 0.47, 0.5)
 	var glass: Color = Color(0.02, 0.03, 0.06)
-	_slab(st, WIDTH, LENGTH, DEPTH, 0.011, Vector3.ZERO, frame, body)
+	slab(st, WIDTH, LENGTH, DEPTH, 0.011, Vector3.ZERO, frame, body)
 	# Screen on the front, camera island and two lenses on the back.
-	_slab(st, WIDTH - 0.006, LENGTH - 0.008, 0.0006, 0.009, Vector3(0.0, 0.0, DEPTH * 0.5 + 0.0003), glass, glass)
-	_slab(st, 0.028, 0.034, 0.002, 0.007, Vector3(0.017, 0.048, -DEPTH * 0.5 - 0.001), frame, frame)
+	slab(st, WIDTH - 0.006, LENGTH - 0.008, 0.0006, 0.009, Vector3(0.0, 0.0, DEPTH * 0.5 + 0.0003), glass, glass)
+	slab(st, 0.028, 0.034, 0.002, 0.007, Vector3(0.017, 0.048, -DEPTH * 0.5 - 0.001), frame, frame)
 	for y: float in [0.056, 0.041]:
-		_slab(st, 0.011, 0.011, 0.001, 0.0055, Vector3(0.017, y, -DEPTH * 0.5 - 0.0025), glass, glass)
+		slab(st, 0.011, 0.011, 0.001, 0.0055, Vector3(0.017, y, -DEPTH * 0.5 - 0.0025), glass, glass)
 	st.generate_normals()
 	var material: StandardMaterial3D = StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
@@ -132,7 +132,7 @@ static func phone_mesh() -> ArrayMesh:
 	return _mesh
 
 ## A rounded-corner slab of the given size, centred on `at`, faces along Z.
-static func _slab(st: SurfaceTool, w: float, h: float, d: float, r: float, at: Vector3, side: Color, face: Color) -> void:
+static func slab(st: SurfaceTool, w: float, h: float, d: float, r: float, at: Vector3, side: Color, face: Color) -> void:
 	var ring: PackedVector2Array = []
 	var corners: Array[Vector2] = [Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1), Vector2(1, -1)]
 	for c: int in 4:
