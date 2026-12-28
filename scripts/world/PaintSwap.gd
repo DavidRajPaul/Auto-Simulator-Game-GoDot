@@ -37,6 +37,11 @@ const CONFIG: Dictionary = {
 	# His veshti's waist band shows above the shirt hem: painted with the shirt above 0.88 m.
 	"old_man_veshti": [Color8(231, 231, 231), 0.0, 0.08, Vector4(0.5, 0.0, 0.875, 0.5), true, Vector4(0.0, 0.35, 0.5, 0.5), 0.88],
 	"mixamo_ch22": [Color8(29, 43, 77), 0.08, 0.3, Vector4(0.0, 0.1, 0.28, 0.5)],
+	# Dec 28: the constable's everyday variants. Their shirt colours (add_police_people.py VARIANTS)
+	# have hues no skin, hair or trousers share, so the whole texture can be searched.
+	"man_check_blue": [Color8(66, 100, 150), 0.05, 0.3, Vector4(0, 0, 1, 1)],
+	"man_elder_green": [Color8(152, 184, 132), 0.08, 0.18, Vector4(0, 0, 1, 1)],
+	"man_clean_maroon": [Color8(132, 40, 48), 0.03, 0.5, Vector4(0, 0, 1, 1)],
 }
 
 ## Two-wheeler colours seen on Chennai roads (Activa/Jupiter/Splendor/Pulsar): black, white,
@@ -106,7 +111,7 @@ static func palette_for_person(id: String) -> Array[Color]:
 		return []
 	if id.begins_with("woman_saree") or id == "girl_pavadai":
 		return SAREE_PAINTS
-	if id == "old_man_veshti":
+	if id == "old_man_veshti" or id.begins_with("man_check") or id.begins_with("man_elder") or id.begins_with("man_clean"):
 		return SHIRT_PAINTS
 	if id == "mixamo_ch22":
 		return TROUSER_PAINTS

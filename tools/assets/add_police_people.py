@@ -1,0 +1,423 @@
+#!/usr/bin/env python3
+"""The owner's Tripo traffic constable, and everyday men made from the same body.
+
+The source is one rigged Tripo GLB (65 Mixamo bones, ~9.8k triangles, 2048 px textures), kept out of
+git in assets_src/incoming/models/police/police_src.glb. It becomes:
+  * assets/models/police/traffic_constable.glb: 22-bone rig, one 1024 px texture, idle / walk /
+    wave / talk, a name plate. Used by scripts/world/TrafficPolice.gd only.
+  * assets/models/people/man_*.glb: the same body with the cap turned into hair, other clothes and
+    small face changes (moustache, grey hair, skin tone). The face SHAPE is never touched. These are
+    ordinary pedestrians (people.json), simplified to about 6k triangles with face and hands kept.
+Clips are copied from mixamo_ch22.glb. Matt material (the Tripo export looked wet).
+
+Usage: python3 tools/assets/add_police_people.py
+"""
+from __future__ import annotations
+
+import io
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import people_detail as detail  # noqa: E402
+from add_mixamo_clips import add_clips, bake, write_glb, CLIPS, META  # noqa: E402
+from gltf_rig import Gltf, arc, mat_to_quat, orthonormal  # noqa: E402
+from process_people import FALLBACK_CLIP_GLB, KEEP, OUT, Rig, bake_clip, extract_mesh, write_character  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[2]
+SRC = ROOT / "assets_src" / "incoming" / "models" / "police" / "police_src.glb"
+WORK = SRC.parent / "_work"
+POLICE_OUT = ROOT / "assets" / "models" / "police"
+CLIP_DONOR = OUT / "mixamo_ch22.glb"
+POLICE_CLIPS = ("wave", "talk", "talk_2")
+SIZE = 1024
+HEIGHT = 1.74  # with the cap
+NAME_ON_PLATE = "R. KUMAR"  # made up
+TRIS = 6200  # civilians
+BELT = (0.932, 1.002)  # height of the belt on the source body
+
+VARIANTS = {
+    # id: height m, shirt, second shirt colour (check / stripe), trousers, moustache, grey hair, skin gain
+    "man_check_blue": (1.72, (66, 100, 150), (118, 148, 190), (48, 50, 58), "keep", False, 1.0),
+    "man_elder_green": (1.66, (152, 184, 132), (132, 162, 114), (92, 70, 52), "grey", True, 0.93),
+    "man_clean_maroon": (1.76, (132, 40, 48), (132, 40, 48), (52, 76, 112), "none", False, 1.10),
+}
+
+
+def load():
+    g = Gltf(SRC)
+    rig = Rig(g, 0, HEIGHT)
+    p = extract_mesh(rig)[0]
+    rig.fit(p["pos"])
+    p["pos"] = np.array([rig.norm_point(v) for v in p["pos"]])
+    p["nrm"] = p["nrm"] @ rig.turn.T
+    soften_shoulders(p, rig.pose(rig.rest))
+    tex_i = g.j["textures"][g.j["materials"][0]["pbrMetallicRoughness"]["baseColorTexture"]["index"]]["source"]
+    view = g.j["bufferViews"][g.j["images"][tex_i]["bufferView"]]
+    start = view.get("byteOffset", 0)
+    tex = Image.open(io.BytesIO(g.glb_bin[start:start + view["byteLength"]])).convert("RGB")
+    return g, rig, p, tex.resize((SIZE, SIZE), Image.LANCZOS)
+
+
+def soften_shoulders(p, pose_rest, radius=0.11, steps=12) -> None:
+    """Averages the skin weights round each shoulder joint with the neighbouring vertices, so the
+    shoulder rolls over when the arm comes down instead of leaving a corner standing up."""
+    n = len(p["pos"])
+    _, weld = np.unique(np.round(p["pos"], 4), axis=0, return_inverse=True)
+    weld = weld.reshape(-1)
+    m = weld.max() + 1
+    w = np.zeros((m, len(KEEP)))
+    pos = np.zeros((m, 3))
+    for v in range(n):
+        pos[weld[v]] = p["pos"][v]
+        row = np.zeros(len(KEEP))
+        np.add.at(row, p["J"][v], p["W"][v])
+        w[weld[v]] = row
+    tri = weld[p["idx"].reshape(-1, 3)]
+    edges = np.concatenate([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]])
+    edges = np.concatenate([edges, edges[:, ::-1]])
+    near = np.zeros(m, bool)
+    for side in ("LeftArm", "RightArm"):
+        near |= np.linalg.norm(pos - pose_rest[side][1], axis=1) < radius
+    for _ in range(steps):
+        total = np.zeros_like(w)
+        count = np.zeros(m)
+        np.add.at(total, edges[:, 0], w[edges[:, 1]])
+        np.add.at(count, edges[:, 0], 1.0)
+        w[near] = 0.5 * w[near] + 0.5 * total[near] / np.maximum(count[near], 1.0)[:, None]
+    for v in range(n):
+        if near[weld[v]]:
+            top = np.argsort(-w[weld[v]])[:4]
+            p["J"][v] = top
+            p["W"][v] = w[weld[v]][top] / w[weld[v]][top].sum()
+
+
+def quat_to_mat(q):
+    x, y, z, w = q / np.linalg.norm(q)
+    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                     [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                     [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+
+
+def signal_clip(pose_rest, idle, seconds=2.8):
+    """A Chennai constable waving traffic on: the right arm goes out to the side and the forearm
+    sweeps in towards the chest twice. Built on the first idle frame."""
+    n = int(seconds * 30) + 1
+    times = np.linspace(0.0, seconds, n)
+    base = {b: idle["rot"][b][0].copy() for b in KEEP}
+    rot = {b: [base[b].copy() for _ in range(n)] for b in KEEP}
+    chain = ["Hips", "Spine", "Spine1", "Spine2", "RightShoulder"]
+    parent = np.eye(3)
+    for b in chain:
+        parent = parent @ quat_to_mat(base[b])
+
+    def local_dir(bone, child):
+        return pose_rest[bone][0].T @ (pose_rest[child][1] - pose_rest[bone][1])
+
+    def aim(parent_rot, bone, child, want):
+        now = parent_rot @ quat_to_mat(base[bone])
+        return arc(now @ local_dir(bone, child), np.array(want, float)) @ now
+
+    upper_want = (-0.97, -0.05, 0.22)  # out to his right, a little forward
+    for i, t in enumerate(times):
+        lift = min(1.0, t / 0.45, max(0.0, (seconds - t) / 0.45))
+        lift = lift * lift * (3.0 - 2.0 * lift)
+        sweep = 0.5 - 0.5 * np.cos(np.clip((t - 0.45) / (seconds - 0.9), 0.0, 1.0) * 4.0 * np.pi)
+        upper = aim(parent, "RightArm", "RightForeArm", upper_want)
+        out_dir = np.array([-0.93, 0.05, 0.36])
+        in_dir = np.array([0.15, 0.93, 0.34])
+        fore_want = out_dir * (1.0 - sweep) + in_dir * sweep
+        fore = aim(upper, "RightForeArm", "RightHand", fore_want)
+        for bone, local in (("RightArm", parent.T @ upper), ("RightForeArm", upper.T @ fore)):
+            q = mat_to_quat(orthonormal(local))
+            r = base[bone] if np.dot(base[bone], q) >= 0 else -base[bone]
+            m = r * (1.0 - lift) + q * lift
+            rot[bone][i] = m / np.linalg.norm(m)
+    return {"times": times, "rot": rot, "hips": np.tile(idle["hips"][0], (n, 1)), "duration": seconds}
+
+
+def texel_map(p):
+    """For every texture pixel: 3D position and dominant bone of the surface drawn there."""
+    pos = np.full((SIZE, SIZE, 3), np.nan)
+    bone = np.full((SIZE, SIZE), -1)
+    uv = p["uv"] * SIZE - 0.5
+    main = p["J"][np.arange(len(p["J"])), p["W"].argmax(1)]
+    for tri in p["idx"].reshape(-1, 3):
+        a, b, c = uv[tri]
+        lo = np.floor(np.minimum(np.minimum(a, b), c) - 2).astype(int).clip(0, SIZE - 1)
+        hi = np.ceil(np.maximum(np.maximum(a, b), c) + 2).astype(int).clip(0, SIZE - 1)
+        det = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+        if abs(det) < 1e-9:
+            continue
+        xs, ys = np.meshgrid(np.arange(lo[0], hi[0] + 1), np.arange(lo[1], hi[1] + 1))
+        w1 = ((xs - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (ys - a[1])) / det
+        w2 = ((b[0] - a[0]) * (ys - a[1]) - (xs - a[0]) * (b[1] - a[1])) / det
+        w0 = 1.0 - w1 - w2
+        edge = 1.5 / max(np.sqrt(abs(det)), 1.0)
+        inside = (w0 >= -edge) & (w1 >= -edge) & (w2 >= -edge)
+        # Padding pixels never overwrite a pixel that lies truly inside another triangle.
+        strict = (w0 >= 0) & (w1 >= 0) & (w2 >= 0)
+        use = inside & (strict | (bone[ys, xs] < 0))
+        xyz = w0[..., None] * p["pos"][tri[0]] + w1[..., None] * p["pos"][tri[1]] + w2[..., None] * p["pos"][tri[2]]
+        pos[ys[use], xs[use]] = xyz[use]
+        bone[ys[use], xs[use]] = main[tri[0]]
+    return pos, bone
+
+
+def bones(bone, *names):
+    return np.isin(bone, [KEEP.index(n) for n in names])
+
+
+def name_plate(tex: np.ndarray, pos, bone) -> None:
+    lum = tex.mean(2)
+    x, y, z = pos[..., 0], pos[..., 1], pos[..., 2]
+    plate = bones(bone, "Spine", "Spine1", "Spine2", "RightShoulder") & (x < -0.02) & (x > -0.16) \
+        & (y > 1.26) & (y < 1.42) & (z > 0.04) & (lum < 70)
+    if plate.sum() < 20:
+        print("     name plate not found")
+        return
+    x0, x1 = np.percentile(x[plate], [2, 98])
+    y0, y1 = np.percentile(y[plate], [2, 98])
+    img = Image.new("L", (128, 32), 0)
+    d = ImageDraw.Draw(img)
+    font = ImageFont.load_default(size=24)
+    box = d.textbbox((0, 0), NAME_ON_PLATE, font=font)
+    d.text(((128 - box[2]) / 2, (32 - box[3] - box[1]) / 2), NAME_ON_PLATE, fill=255, font=font)
+    mask = np.asarray(img, float) / 255.0
+    u = ((x[plate] - x0) / (x1 - x0) * 127).clip(0, 127).astype(int)
+    v = ((y1 - y[plate]) / (y1 - y0) * 31).clip(0, 31).astype(int)
+    k = mask[v, u][:, None]
+    tex[plate] = tex[plate] * (1 - k) + np.array([235.0, 235.0, 225.0]) * k
+
+
+def uncap(p):
+    """Presses the peaked cap onto the skull, so the same head can wear hair instead."""
+    pos, nrm = p["pos"].copy(), p["nrm"].copy()
+    head = p["J"][np.arange(len(pos)), p["W"].argmax(1)] == KEEP.index("Head")
+    cap = head & (pos[:, 1] > 1.603)
+    centre = np.array([0.0, 1.585, 0.020])
+    radii = np.array([0.090, 0.113, 0.106])
+    d = (pos[cap] - centre) / radii
+    n = np.linalg.norm(d, axis=1, keepdims=True)
+    d = d / np.maximum(n, 1e-6)
+    pos[cap] = centre + d * radii
+    out = d / radii
+    nrm[cap] = out / np.linalg.norm(out, axis=1, keepdims=True)
+    return dict(p, pos=pos, nrm=nrm), cap
+
+
+def clumps(x, y, z):
+    """Short-hair grain from 3D position (no seams where the texture islands meet)."""
+    out = 1.0
+    for scale, amp, seed in ((260.0, 0.22, 3.0), (620.0, 0.16, 11.0), (110.0, 0.12, 5.0)):
+        h = np.sin(np.floor(np.nan_to_num(x) * scale) * 12.9898 + np.floor(np.nan_to_num(y) * scale * 0.45) * 78.233
+                   + np.floor(np.nan_to_num(z) * scale) * 37.719 + seed) * 43758.5453
+        out = out + amp * (np.mod(h, 1.0) - 0.5) * 2.0
+    return out
+
+
+def round_shoulders(p, pose_rest, drop=0.028):
+    """Takes the raised epaulette off the shoulder tops (everyday shirts have none)."""
+    pos = p["pos"].copy()
+    for side in ("LeftArm", "RightArm"):
+        joint = pose_rest[side][1]
+        over = np.clip((pos[:, 1] - joint[1]) / 0.05, 0.0, 1.0)
+        near = np.exp(-(((pos[:, 0] - joint[0]) / 0.055) ** 2))
+        pos[:, 1] -= drop * over * near
+        pos[:, 0] -= np.sign(joint[0]) * 0.010 * over * near
+    return dict(p, pos=pos)
+
+
+def repaint(tex, pos, bone, spec):
+    _, shirt, second, trousers, moustache, grey, skin_gain = spec
+    out = tex.copy()
+    x, y, z = pos[..., 0], pos[..., 1], pos[..., 2]
+    r, g, b = tex[..., 0], tex[..., 1], tex[..., 2]
+    lum = tex.mean(2)
+    spread = tex.max(2) - tex.min(2)
+    rng = np.random.default_rng(7)
+    noise = rng.normal(1.0, 0.07, lum.shape)[..., None]
+    torso = bones(bone, "Hips", "Spine", "Spine1", "Spine2", "Neck", "LeftShoulder", "RightShoulder",
+                  "LeftArm", "RightArm")
+    skin_like = (r > g * 1.18) & (g >= b * 0.95) & (lum < 170)
+    # Shirt: everything white above the belt, plus the whistle cord and name plate on the chest.
+    shade = np.where(lum < 135, 0.93, np.clip(lum / 235.0, 0.55, 1.08))[..., None]
+    shirt_px = torso & (y > 0.995) & (y < 1.50) & ~skin_like
+    check = (np.mod(x * 24.0, 1.0) < 0.14) | (np.mod(y * 24.0, 1.0) < 0.14)
+    cloth = np.where(check[..., None], np.array(second, float), np.array(shirt, float))
+    out[shirt_px] = (cloth * shade)[shirt_px]
+    # Belt and buckle become a plain waistband.
+    legs = bones(bone, "Hips", "Spine", "Spine1", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg", "LeftFoot",
+                 "RightFoot")
+    belt_band = (y > BELT[0]) & (y < BELT[1]) & (np.abs(x) < 0.17)
+    leather = legs & (y > 0.90) & (y < 1.05) & (r > g * 1.5) & (r > 60)
+    belt = (belt_band & ~skin_like) | leather
+    shirt_px &= ~belt
+    khaki = legs & ~belt & (y > 0.10) & (y <= BELT[0] + 0.02) & (r > b + 8) & (g > r * 0.62) & (lum > 30)
+    weave = np.clip(lum / 140.0, 0.45, 1.2)[..., None]
+    out[khaki] = (np.array(trousers, float) * weave * noise)[khaki]
+    out[belt] = (np.array(trousers, float) * 0.55)
+    # Skin tone (face, neck, arms, hands): a gentle change only.
+    skin = (y > 0.75) & skin_like & ~khaki & ~belt & ~shirt_px
+    out[skin] = np.clip(tex[skin] * skin_gain, 0, 255)
+    head = bones(bone, "Head")
+    base = np.median(tex[head & (y > 1.555) & (y < 1.575) & (z > 0.08) & skin_like], 0) * skin_gain
+    tache = head & (z > 0.07) & (y > 1.508) & (y < 1.546) & (np.abs(x) < 0.050) & (lum < 82)
+    if moustache == "none":
+        out[tache] = (base * 0.86 * noise)[tache]
+    elif moustache == "grey":
+        out[tache] = (np.array([168.0, 164.0, 158.0]) * noise)[tache]
+    # The cap area: hair on top, sides and back; forehead skin at the front.
+    hair_colour = np.array([150.0, 148.0, 145.0]) if grey else np.array([30.0, 23.0, 17.0])
+    strands = (1.0 + (clumps(x, y, z) - 1.0) * (0.35 if grey else 1.0))[..., None]
+    hairline = 1.634 - 2.2 * x * x + 0.0015 * np.sin(x * 420.0)
+    crown = head & (y > 1.595)
+    skin_fill = base * 0.84 * rng.normal(1.0, 0.02, lum.shape)[..., None]
+    hair = hair_colour * strands
+    # Soft edge: hair thins into the forehead over 8 mm; temples stay covered.
+    k = np.clip((y - hairline) / 0.010 + 0.5, 0.0, 1.0)
+    k = np.where(z > 0.062, k, 1.0)[..., None]
+    out[crown] = (hair * k + skin_fill * (1.0 - k))[crown]
+    # The cap's painted shadow below the old brim: fade it into the new forehead (brows kept).
+    under = head & (z > 0.062) & (y > 1.592) & (y <= 1.622) & (lum > 52)
+    t = (np.clip((y - 1.592) / 0.030, 0.0, 1.0) * 0.6 + 0.4 * (y > 1.600))[..., None]
+    out[under] = (out * (1.0 - t) + skin_fill * t)[under]
+    if grey:
+        side = head & (y > 1.515) & (lum < 62) & (z < 0.055)
+        out[side] = (hair_colour * 0.9 * noise)[side]
+    return bleed(np.clip(out, 0, 255), bone >= 0)
+
+
+def bleed(tex, painted, steps=12):
+    """Spreads the painted colours over the unused gaps, so mip-maps never show the old white."""
+    tex, done = tex.copy(), painted.copy()
+    for _ in range(steps):
+        for axis, shift in ((0, 1), (0, -1), (1, 1), (1, -1)):
+            take = ~done & np.roll(done, shift, axis)
+            tex[take] = np.roll(tex, shift, axis)[take]
+            done |= take
+    return tex
+
+
+def clips_for(pose_rest, names, donor: Gltf, fallback: Gltf):
+    base_rig = Rig(fallback, 0, None)
+    base_rig.fit_skeleton_only()
+    order = [a.get("name", "") for a in fallback.j["animations"]]
+    out = {n: bake_clip(pose_rest, base_rig, order.index(n), False) for n in ("walk", "idle")}
+    head_up(out["idle"], pose_rest)
+    donor_rig = Rig(donor, 0, None)
+    extra = {}
+    for i, a in enumerate(donor.j.get("animations", [])):
+        n = a.get("name", "")
+        if n in CLIPS and n in names:
+            fps = CLIPS[n][2] if len(CLIPS[n]) > 2 else 30
+            extra[n] = bake(pose_rest, donor_rig, CLIPS[n][1], fps, i)
+    return out, extra
+
+
+def head_up(clip, pose_rest, keep=0.3) -> None:
+    """The borrowed idle stares at the ground: keep only a little of its neck and head bow."""
+    for b, parent in (("Neck", "Spine2"), ("Head", "Neck")):
+        rest = mat_to_quat(pose_rest[parent][0].T @ pose_rest[b][0])
+        for i, q in enumerate(clip["rot"][b]):
+            r = rest if np.dot(q, rest) >= 0 else -rest
+            m = keep * q + (1.0 - keep) * r
+            clip["rot"][b][i] = m / np.linalg.norm(m)
+
+
+def relax_shoulders(clips, pose_rest, degrees=11.0) -> None:
+    """Drops the collar bones a little and counter-turns the upper arms (arms stay where they were):
+    with the A-pose clavicles the shoulder tops stand up in corners once the arms hang."""
+    spine = pose_rest["Spine2"][0]
+    for side, sign in (("Left", -1.0), ("Right", 1.0)):
+        a = np.radians(degrees) * sign
+        turn = np.array([[np.cos(a), -np.sin(a), 0.0], [np.sin(a), np.cos(a), 0.0], [0.0, 0.0, 1.0]])
+        for clip in clips.values():
+            sh, arm = clip["rot"][side + "Shoulder"], clip["rot"][side + "Arm"]
+            for i in range(len(sh)):
+                old = quat_to_mat(sh[i])
+                new = spine.T @ turn @ spine @ old
+                for bone, m, prev in ((sh, new, sh[i].copy()), (arm, new.T @ old @ quat_to_mat(arm[i]), arm[i].copy())):
+                    q = mat_to_quat(orthonormal(m))
+                    bone[i] = q if np.dot(q, prev) >= 0 else -q
+
+
+def pack(path: Path, part, pose_rest, texture: np.ndarray, base_clips, extra) -> None:
+    """One GLB: mesh, rig, embedded texture, clips."""
+    WORK.mkdir(parents=True, exist_ok=True)
+    relax_shoulders(base_clips | extra, pose_rest)
+    raw = WORK / (path.stem + ".gltf")
+    write_character(raw, [part], WORK / (path.stem + ".jpg"), False, pose_rest, base_clips)
+    doc = json.loads(raw.read_text())
+    binary = bytearray(raw.with_suffix(".bin").read_bytes())
+    data = io.BytesIO()
+    Image.fromarray(texture.astype(np.uint8)).save(data, "JPEG", quality=90)
+    while len(binary) % 4:
+        binary.append(0)
+    doc["bufferViews"].append({"buffer": 0, "byteOffset": len(binary), "byteLength": len(data.getvalue())})
+    binary += data.getvalue()
+    doc["images"] = [{"bufferView": len(doc["bufferViews"]) - 1, "mimeType": "image/jpeg", "name": "0"}]
+    doc["buffers"] = [{"byteLength": len(binary)}]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write_glb(path, doc, bytes(binary))
+    add_clips(path, extra)
+
+
+def simplify(p):
+    """About TRIS triangles, taken mostly from the body so faces and fingers keep their shape."""
+    region = detail.vertex_regions(p, KEEP)
+    pos, nrm, uv, J, W, region, idx = detail.weld(p["pos"], p["nrm"], p["uv"], p["J"], p["W"], region,
+                                                  p["idx"])[:7]
+    res = detail.simplify_by_region(pos, nrm, uv, J, W, region, idx, TRIS - 2200, 1500, 800)
+    return dict(p, pos=res[0], nrm=res[1], uv=res[2], J=res[3], W=res[4], idx=res[6])
+
+
+def main() -> int:
+    g, rig, part, tex = load()
+    tex = np.asarray(tex, float)
+    pose_rest = rig.pose(rig.rest)
+    donor, fallback = Gltf(CLIP_DONOR), Gltf(FALLBACK_CLIP_GLB)
+    meta = json.loads(META.read_text())
+    donor_info = meta["people"]["mixamo_ch22"]
+
+    pos, bone = texel_map(part)
+    police_tex = tex.copy()
+    name_plate(police_tex, pos, bone)
+    base, extra = clips_for(pose_rest, POLICE_CLIPS, donor, fallback)
+    base["signal"] = signal_clip(pose_rest, base["idle"])
+    extra.pop("wave", None)
+    pack(POLICE_OUT / "traffic_constable.glb", part, pose_rest, police_tex, base, extra)
+    print("OK   traffic_constable:", len(part["idx"]) // 3, "tris")
+
+    bare, _ = uncap(part)
+    pos, bone = texel_map(bare)
+    np.savez_compressed(WORK / "texels.npz", pos=pos, bone=bone)
+    for pid, spec in VARIANTS.items():
+        height = spec[0]
+        # The bare head is shorter than the cap: scale so the man, not the cap, has this height.
+        k = height / bare["pos"][:, 1].max()
+        sized = dict(bare, pos=round_shoulders(bare, pose_rest)["pos"] * k)
+        rest = {n: (rot, at * k) for n, (rot, at) in pose_rest.items()}
+        sized = simplify(sized)
+        base, extra = clips_for(rest, tuple(CLIPS), donor, fallback)
+        pack(OUT / f"{pid}.glb", sized, rest, repaint(tex, pos, bone, spec), base, extra)
+        info = {"walk_speed": round(float(meta["people"]["young_man"]["walk_speed"]) * height / 1.72, 3),
+                "height": height,
+                "credit": "Owner's Tripo character (traffic constable body), clothes and hair repainted"}
+        for key in ("run_speed", "flee_speed", "flee_look_speed"):
+            if key in donor_info:
+                info[key] = round(donor_info[key] * height / donor_info["height"], 3)
+        info["moves"] = {n: [round(float(c["move"][0]), 3), round(float(c["move"][2]), 3), round(c["duration"], 3)]
+                         for n, c in extra.items() if n != "run"}
+        meta["people"][pid] = info
+        print("OK  ", pid, len(sized["idx"]) // 3, "tris")
+    META.write_text(json.dumps(meta, indent=1, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

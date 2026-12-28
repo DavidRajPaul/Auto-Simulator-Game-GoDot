@@ -23,3 +23,7 @@
 Animation clips on every pedestrian GLB (`run`, `dodge`, `stumble`, `fallen`, `get_up`, `wave`, `talk`, `talk_2`, `talk_4`, `drink`, `flee_look`, `flee`): Adobe Mixamo animations downloaded by the owner and retargeted by `tools/assets/add_mixamo_clips.py`; used under the Mixamo terms (royalty-free in games; raw FBX files are not redistributed). `talk_2` / `talk_4` (Talking_2, Talking_4) were added Nov 14.
 
 Nov 20: the saree, churidar and pavadai women were rebuilt with faces and hands kept at full detail (`tools/assets/people_detail.py`); their street clips were carried over from the previous GLBs by `tools/assets/copy_people_clips.py` (woman_saree_kanchi took Female test's, woman_coat took the removed woman_modern's).
+| `assets/models/people/man_check_blue.glb` | police_src.glb (owner-supplied, Dec 28) | Owner-generated with Tripo AI; clothes and hair repainted (`tools/assets/add_police_people.py`) |
+| `assets/models/people/man_elder_green.glb` | police_src.glb (owner-supplied, Dec 28) | Owner-generated with Tripo AI; clothes and hair repainted (`tools/assets/add_police_people.py`) |
+| `assets/models/people/man_clean_maroon.glb` | police_src.glb (owner-supplied, Dec 28) | Owner-generated with Tripo AI; clothes and hair repainted (`tools/assets/add_police_people.py`) |
+| `assets/models/police/traffic_constable.glb` | police_src.glb (owner-supplied, Dec 28) | Owner-generated with Tripo AI |
