@@ -26,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import people_detail as detail  # noqa: E402
 from add_mixamo_clips import add_clips, bake, write_glb, CLIPS, META  # noqa: E402
 from gltf_rig import Gltf, arc, mat_to_quat, orthonormal  # noqa: E402
+import add_mouth  # noqa: E402
 from process_people import FALLBACK_CLIP_GLB, KEEP, OUT, Rig, bake_clip, extract_mesh, write_character  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -570,6 +571,7 @@ def main() -> int:
         meta["people"][pid] = info
         print("OK  ", pid, len(sized["idx"]) // 3, "tris")
     META.write_text(json.dumps(meta, indent=1, sort_keys=True))
+    add_mouth.main([])
     return 0
 
 

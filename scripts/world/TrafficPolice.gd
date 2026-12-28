@@ -63,6 +63,7 @@ func _ready() -> void:
 		if ResourceLoader.exists(path):
 			var officer: Node3D = (load(path) as PackedScene).instantiate() as Node3D
 			PhoneProp.attach(officer)
+			LipSync.attach(officer)
 			if i % 2 == 1:
 				Sunglasses.attach(officer) # every second post: a different man at a glance
 			officer.name = "Officer"

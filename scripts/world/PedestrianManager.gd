@@ -291,6 +291,7 @@ func _ready() -> void:
 		add_child(w.node)
 		w.anim = w.node.find_child("AnimationPlayer", true, false) as AnimationPlayer
 		PhoneProp.attach(w.node)
+		LipSync.attach(w.node)
 		w.mesh = w.node.find_child("Body", true, false) as MeshInstance3D
 		# Dress and saree colours vary per spawn (PaintSwap: the garment's block in the texture).
 		w.paintable = PaintSwap.prepare(w.node, w.id) > 0

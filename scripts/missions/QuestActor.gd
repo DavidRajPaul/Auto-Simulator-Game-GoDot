@@ -67,6 +67,7 @@ static func create(role_name: String, model_path: String, scale_factor: float, p
 	actor._lift = -QuestMarkers.lowest_point(actor.body) * actor._scale
 	actor.body.position = Vector3(0.0, actor._lift, 0.0)
 	PhoneProp.attach(actor.body)
+	LipSync.attach(actor.body)
 	var info: Dictionary = people_info(actor.model_id)
 	actor.height_m = float(info.get("height", 1.6)) * actor._scale
 	return actor
