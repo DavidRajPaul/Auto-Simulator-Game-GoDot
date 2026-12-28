@@ -86,6 +86,7 @@ var _queue: Array[String] = []
 ## Seconds left of the line being said. Timed from the file's own length, not the audio driver,
 ## so beats, subtitles and queued lines stay in step on every device (and in headless tests).
 var _voice_left: float = 0.0
+var _lips: LipSync
 var _stalls: Dictionary = {} # role -> MeshInstance3D
 var _scene_roles: Dictionary = {} # roles a cutscene brought in
 var _lingering: Dictionary = {} # role -> true: walk off, freed once far from the player
@@ -154,6 +155,7 @@ func _ready() -> void:
 	add_child(_camera)
 	_voice = AudioStreamPlayer.new()
 	_voice.name = "Voice"
+	_voice.bus = LipSync.voice_bus()
 	add_child(_voice)
 	_build_overlay()
 	SignalBus.quest_cinematic_provider = can_play
@@ -327,6 +329,7 @@ func end_story() -> void:
 		_end_cinematic()
 	_voice.stop()
 	_voice_left = 0.0
+	_hush_lips()
 	_queue.clear()
 	_drive_box.visible = false
 	_drive_left = 0.0
@@ -474,6 +477,7 @@ func _begin_cinematic() -> void:
 	cinematic = true
 	_voice.stop()
 	_voice_left = 0.0
+	_hush_lips()
 	_queue.clear()
 	var moving: bool = _auto.linear_velocity.length() > 1.0
 	_was_frozen = _auto.freeze
@@ -681,6 +685,7 @@ func skip() -> void:
 		return
 	_voice.stop()
 	_voice_left = 0.0
+	_hush_lips()
 	_line_pending = ""
 	var last_cam: Dictionary = {}
 	for i: int in range(maxi(_beat_i, 0), _beats.size()):
@@ -1065,6 +1070,25 @@ func _play_voice(line: String) -> void:
 	if stream != null:
 		_voice.stream = stream
 		_voice.play()
+	_lip_sync(line)
+
+## Moves the mouth of whoever says this line (characters without one are left alone).
+func _lip_sync(line: String) -> void:
+	_hush_lips()
+	var who: String = story.speaker_key(line).trim_prefix("VO_SPK_").to_lower()
+	var model: Node3D = null
+	if actors.has(who):
+		model = (actors[who] as QuestActor).body
+	elif who != "driver" and _rider != null:
+		model = _rider.body
+	_lips = LipSync.attach(model)
+	if _lips != null:
+		_lips.speak(_voice_left, _voice)
+
+func _hush_lips() -> void:
+	if _lips != null and is_instance_valid(_lips):
+		_lips.stop()
+	_lips = null
 
 ## Says a line from the back seat or the street, after whatever is being said (interrupt: now).
 func say(line: String, interrupt: bool = false) -> void:

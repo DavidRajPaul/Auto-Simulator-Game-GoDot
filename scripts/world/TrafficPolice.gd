@@ -11,8 +11,9 @@ extends Node3D
 ##   * the booth signs — "GREATER CHENNAI CITY POLICE", "<code> <AREA> POLICE ASSISTANCE BOOTH" and
 ##     the Tamil "<code> <area> காவல் சேவை மையம்" of the station whose area it is in — as ONE
 ##     MultiMesh of panels from police_signs.png for the booths near the player (1 draw call);
-##   * a constable in khaki standing on the kerb in front of the nearest MAX_POSTS booths, turning to
-##     wave on whichever road has the green (pooled, built once).
+##   * a traffic constable (white half-sleeve shirt, khaki trousers, navy cap) standing on the kerb in
+##     front of the nearest MAX_POSTS booths, idling, turning to whichever road has the green and
+##     waving it on (pooled, built once).
 
 const MAX_POSTS: int = 3
 const SEARCH_M: float = 260.0
@@ -25,8 +26,13 @@ const TURN_SPEED: float = 2.5
 const OFFICER_M: float = 1.7
 const BOOTHS_FILE: String = "res://data/world/police_booths.json"
 const SIGNS_TEX: String = "res://assets/textures/police_signs.png"
-## The neutral male IPS model (the female one has both arms permanently out).
-const OFFICERS: PackedStringArray = ["res://assets/models/people/police_m_ips.glb"]
+## The owner's traffic constable (tools/assets/add_police_people.py). Not in people/: he never strolls.
+const OFFICERS: PackedStringArray = ["res://assets/models/police/traffic_constable.glb"]
+## Seconds between two gestures while he waits, and what he does.
+const GESTURE_MIN_S: float = 5.0
+const GESTURE_MAX_S: float = 11.0
+const GESTURES: PackedStringArray = ["signal", "talk", "talk_2"]
+const BLEND_S: float = 0.35
 ## Atlas layout (tools/art/make_police_signs.py): 2048², station cells 768 × 256 in two columns,
 ## shared parts in the column at x 1536.
 const ATLAS_PX: float = 2048.0
@@ -41,6 +47,8 @@ var _post_booth: Dictionary = {} # post -> booth index
 var _headings: Dictionary = {} # post -> Array[float] approach yaws
 var _head_edges: Dictionary = {} # post -> Array[int] edge behind each yaw
 var _phase: Dictionary = {} # post -> int
+var _anims: Dictionary = {} # post -> AnimationPlayer
+var _gesture_in: Dictionary = {} # post -> seconds to the next gesture
 var _timer: float = UPDATE_S
 var _signs: MultiMeshInstance3D
 
@@ -54,11 +62,16 @@ func _ready() -> void:
 		var path: String = OFFICERS[i % OFFICERS.size()]
 		if ResourceLoader.exists(path):
 			var officer: Node3D = (load(path) as PackedScene).instantiate() as Node3D
+			PhoneProp.attach(officer)
+			LipSync.attach(officer)
+			if i % 2 == 1:
+				Sunglasses.attach(officer) # every second post: a different man at a glance
 			officer.name = "Officer"
 			for m: Node in officer.find_children("*", "MeshInstance3D", true, false):
 				(m as MeshInstance3D).visibility_range_end = VISIBLE_M
 				(m as MeshInstance3D).visibility_range_end_margin = ViewRange.margin(VISIBLE_M)
 			post.add_child(officer)
+			_setup_anim(post, officer)
 		# The constable is solid: the auto bumps him instead of driving through.
 		var body: StaticBody3D = StaticBody3D.new()
 		body.collision_layer = 8 # Pedestrians_Props
@@ -199,8 +212,14 @@ func _process(delta: float) -> void:
 		return
 	var tm: ChennaiTrafficManager = get_parent().get_node_or_null("ChennaiTrafficManager") as ChennaiTrafficManager
 	for post: Node3D in _posts:
+		var ap: AnimationPlayer = _anims.get(post) as AnimationPlayer
+		if ap != null:
+			ap.active = post.visible # no skeleton work for a hidden constable
 		if not post.visible:
 			continue
+		_gesture_in[post] = float(_gesture_in.get(post, GESTURE_MIN_S)) - delta
+		if float(_gesture_in[post]) <= 0.0:
+			gesture(post, GESTURES[randi() % GESTURES.size()])
 		var heads: Array = _headings.get(post, [])
 		if heads.is_empty():
 			continue
@@ -210,12 +229,38 @@ func _process(delta: float) -> void:
 			var edges: Array = _head_edges.get(post, [])
 			for k: int in edges.size():
 				if tm.approach_light(ni, int(edges[k])) != ChennaiTrafficManager.Light.RED:
+					if int(_phase.get(post, 0)) != k:
+						gesture(post, "signal") # wave the new road on
 					_phase[post] = k
 					break
 		var officer: Node3D = post.get_node_or_null("Officer") as Node3D
 		if officer != null:
 			var want: float = float(heads[int(_phase.get(post, 0))])
 			officer.rotation.y = lerp_angle(officer.rotation.y, want, 1.0 - exp(-TURN_SPEED * delta))
+
+func _setup_anim(post: Node3D, officer: Node3D) -> void:
+	var found: Array[Node] = officer.find_children("*", "AnimationPlayer", true, false)
+	if found.is_empty():
+		return
+	var ap: AnimationPlayer = found[0] as AnimationPlayer
+	if not ap.has_animation("idle"):
+		return
+	ap.get_animation("idle").loop_mode = Animation.LOOP_LINEAR
+	for g: String in GESTURES:
+		if ap.has_animation(g):
+			ap.get_animation(g).loop_mode = Animation.LOOP_NONE
+	ap.animation_finished.connect(func(_clip: StringName) -> void: ap.play("idle", BLEND_S))
+	ap.play("idle")
+	ap.seek(randf() * ap.get_animation("idle").length, true) # posts do not breathe in step
+	_anims[post] = ap
+	_gesture_in[post] = randf_range(GESTURE_MIN_S, GESTURE_MAX_S)
+
+## Plays one gesture, then back to idle. Public for tests.
+func gesture(post: Node3D, clip: String) -> void:
+	_gesture_in[post] = randf_range(GESTURE_MIN_S, GESTURE_MAX_S)
+	var ap: AnimationPlayer = _anims.get(post) as AnimationPlayer
+	if ap != null and ap.has_animation(clip) and ap.current_animation != clip:
+		ap.play(clip, BLEND_S)
 
 ## Signs round the player, constables at the nearest booths. Public for tests.
 func refresh() -> void:

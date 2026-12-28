@@ -151,7 +151,8 @@ const SHARE: Dictionary = {
     "young_man": 3, "man_casual": 2, "old_man_veshti": 3, "girl_churidar": 2,
     "woman_coat": 1, "woman_saree_kanchi": 2, "woman_saree_violet": 2, "woman_saree_green": 2,
     "woman_saree_maroon": 2, "girl_pavadai": 2,
-    "man_dhoti_new": 3, "man_pattern_shirt": 3, "woman_saree_new": 3
+    "man_dhoti_new": 3, "man_pattern_shirt": 3, "woman_saree_new": 3,
+    "man_check_blue": 2, "man_elder_green": 2, "man_clean_maroon": 2
 }
 
 var graph: RoadGraph
@@ -289,6 +290,8 @@ func _ready() -> void:
 		w.node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		add_child(w.node)
 		w.anim = w.node.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		PhoneProp.attach(w.node)
+		LipSync.attach(w.node)
 		w.mesh = w.node.find_child("Body", true, false) as MeshInstance3D
 		# Dress and saree colours vary per spawn (PaintSwap: the garment's block in the texture).
 		w.paintable = PaintSwap.prepare(w.node, w.id) > 0

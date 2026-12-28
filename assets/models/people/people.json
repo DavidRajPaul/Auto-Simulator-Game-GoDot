@@ -225,6 +225,201 @@
    "walk_seconds": 4.333,
    "walk_speed": 1.319
   },
+  "man_check_blue": {
+   "credit": "Owner's Tripo character (traffic constable body), clothes and hair repainted",
+   "flee_look_speed": 1.828,
+   "flee_speed": 1.654,
+   "height": 1.72,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -2.145,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "fallen": [
+     0.0,
+     -0.0,
+     1.5
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "get_up": [
+     0.0,
+     0.0,
+     7.6
+    ],
+    "stumble": [
+     0.013,
+     -1.743,
+     3.333
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.504,
+   "walk_speed": 1.393
+  },
+  "man_clean_maroon": {
+   "credit": "Owner's Tripo character (traffic constable body), clothes and hair repainted",
+   "flee_look_speed": 1.871,
+   "flee_speed": 1.692,
+   "height": 1.76,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -2.195,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "fallen": [
+     0.0,
+     -0.0,
+     1.5
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "get_up": [
+     0.0,
+     0.0,
+     7.6
+    ],
+    "stumble": [
+     0.013,
+     -1.783,
+     3.333
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.562,
+   "walk_speed": 1.425
+  },
+  "man_elder_green": {
+   "credit": "Owner's Tripo character (traffic constable body), clothes and hair repainted",
+   "flee_look_speed": 1.764,
+   "flee_speed": 1.596,
+   "height": 1.66,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -2.07,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "fallen": [
+     0.0,
+     -0.0,
+     1.5
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "get_up": [
+     0.0,
+     0.0,
+     7.6
+    ],
+    "stumble": [
+     0.012,
+     -1.682,
+     3.333
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.417,
+   "walk_speed": 1.344
+  },
   "mixamo_ch22": {
    "credit": "Mixamo character \"Ch22\" (Adobe Mixamo) \u2014 used under the Mixamo terms, royalty-free in games; the raw FBX is not redistributed",
    "flee_look_speed": 1.828,

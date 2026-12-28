@@ -698,6 +698,11 @@ func _test_police_service_gas(city: Node) -> void:
 			post = p
 	_check("A constable stands on the kerb in front of the nearest booth (no podium in the junction)", post != null and post.get_node_or_null("Officer") != null
 		and post.get_node_or_null("Stand") == null and Vector2(post.global_position.x, post.global_position.z).distance_to(Vector2(g.nodes[int((tp.booths[0] as Array)[4])].x, g.nodes[int((tp.booths[0] as Array)[4])].z)) > 5.0)
+	var ap: AnimationPlayer = tp._anims.get(post) as AnimationPlayer
+	_check("The constable stands animated (idle between gestures)", ap != null and ap.is_playing() and ap.has_animation("idle"), "null" if ap == null else "%s playing=%s" % [ap.current_animation, ap.is_playing()])
+	if ap != null:
+		tp.gesture(post, "signal")
+		_check("The constable waves traffic on (one-shot gesture)", ap.current_animation == "signal" and ap.get_animation("signal").loop_mode == Animation.LOOP_NONE)
 	_check("The nearby booths' signs are drawn (one MultiMesh)", tp.sign_panels() >= TrafficPolice.PANELS_PER_BOOTH)
 	# The booth is solid: a ray from the road at kerb height hits it.
 	var space: PhysicsDirectSpaceState3D = (city as Node3D).get_world_3d().direct_space_state

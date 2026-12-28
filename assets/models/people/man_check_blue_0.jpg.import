@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bo1mdt6vekdve"
-path="res://.godot/imported/musician_tripo_image_d3308cda-ac89-4466-8c21-29d3f0383c3e_0_0.jpg-af7cf6a4e7ba2578cab118887c1b2f45.ctex"
+uid="uid://cko7rslkr1y3v"
+path="res://.godot/imported/man_check_blue_0.jpg-4baa7503475e3a166bcca2268ec0280c.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "320486eb70ad8ff9db38ace56674648c"
+"md5": "24812652699a3f9484c6ffba268072a4"
 }
 
 [deps]
 
-source_file="res://assets/models/people/quest/musician_tripo_image_d3308cda-ac89-4466-8c21-29d3f0383c3e_0_0.jpg"
-dest_files=["res://.godot/imported/musician_tripo_image_d3308cda-ac89-4466-8c21-29d3f0383c3e_0_0.jpg-af7cf6a4e7ba2578cab118887c1b2f45.ctex"]
+source_file="res://assets/models/people/man_check_blue_0.jpg"
+dest_files=["res://.godot/imported/man_check_blue_0.jpg-4baa7503475e3a166bcca2268ec0280c.ctex"]
 
 [params]
 

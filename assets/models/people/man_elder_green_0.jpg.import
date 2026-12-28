@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://behcsw7lp2u4t"
-path="res://.godot/imported/job_seeker_tripo_image_95c1247a-8e3b-4a5a-a832-53d30b9b0422_0_0.jpg-b491d5a9319a33cffcf89cd3734a7f3b.ctex"
+uid="uid://t0yiyvoyoiw4"
+path="res://.godot/imported/man_elder_green_0.jpg-4da8d01c10da3de5dc4fc886364f3e59.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "de605258888fb4a2f40ea429c8739efb"
+"md5": "3de6c3f3ed5eb389bc50d839c06827d9"
 }
 
 [deps]
 
-source_file="res://assets/models/people/quest/job_seeker_tripo_image_95c1247a-8e3b-4a5a-a832-53d30b9b0422_0_0.jpg"
-dest_files=["res://.godot/imported/job_seeker_tripo_image_95c1247a-8e3b-4a5a-a832-53d30b9b0422_0_0.jpg-b491d5a9319a33cffcf89cd3734a7f3b.ctex"]
+source_file="res://assets/models/people/man_elder_green_0.jpg"
+dest_files=["res://.godot/imported/man_elder_green_0.jpg-4da8d01c10da3de5dc4fc886364f3e59.ctex"]
 
 [params]
 

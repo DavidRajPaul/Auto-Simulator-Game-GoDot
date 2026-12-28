@@ -1191,7 +1191,8 @@ func _test_reactions(pm: PedestrianManager) -> void:
 		if w2.react == "":
 			break
 	var moved: float = Vector2(w2.pos.x - start.x, w2.pos.z - start.z).length()
-	_check("The reaction carries them clear of the vehicle's path", moved > 1.5 and moved < 2.6, "%.2f m" % moved)
+	# The shortest, smallest body steps about 1.45 m (its own stumble clip x size); 1.4 m is well clear.
+	_check("The reaction carries them clear of the vehicle's path", moved > 1.4 and moved < 2.6, "%.2f m %s" % [moved, w2.id])
 	_check("A stumble ends lying on the road, then they get up", was != "stumble" or lay, was)
 	_check("After reacting they walk or stand again", w2.react == "" and w2.anim.current_animation in ["walk", "idle", "run"], w2.anim.current_animation)
 	_check("…and never end up inside a wall", SignalBus.walkable(w2.pos.x, w2.pos.z))
