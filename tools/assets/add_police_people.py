@@ -45,7 +45,7 @@ VARIANTS = {
     # id: height m, shirt, second shirt colour (check / stripe), trousers, moustache, grey hair, skin gain
     "man_check_blue": (1.72, (66, 100, 150), (118, 148, 190), (48, 50, 58), "keep", False, 1.0),
     "man_elder_green": (1.66, (152, 184, 132), (132, 162, 114), (92, 70, 52), "grey", True, 0.93),
-    "man_clean_maroon": (1.76, (132, 40, 48), (132, 40, 48), (52, 76, 112), "none", False, 1.10),
+    "man_clean_maroon": (1.76, (132, 40, 48), (132, 40, 48), (52, 76, 112), "french", False, 1.10),
 }
 
 
@@ -221,6 +221,46 @@ def clumps(x, y, z):
     return out
 
 
+def french_beard(out, base, pos, head):
+    """A trimmed moustache that curves down into a rounded chin beard, lips clear (lip line y = 1.515)."""
+    x, y, z = pos[..., 0], pos[..., 1], pos[..., 2]
+    ax = np.abs(x)
+    front = (z > 0.05) & (y > 1.44) & (y < 1.56)
+    # Paint the old moustache and its pale rim out with the skin beside it, leaving the lips alone.
+    lum = out.mean(2)
+    near = head & (z > 0.085) & (y > 1.545) & (y < 1.556) & (ax > 0.018) & (ax < 0.038) & (lum > 60)
+    skin = np.median(out[near], 0) if near.any() else base
+    above = np.clip((y - 1.5180) / 0.004 + 0.5, 0.0, 1.0)
+    beside = np.clip((ax - 0.0285) / 0.004 + 0.5, 0.0, 1.0) * np.clip((y - 1.502) / 0.006, 0.0, 1.0)
+    w = np.maximum(above, beside) * np.clip((0.048 - ax) / 0.008, 0.0, 1.0) * np.clip((1.543 - y) / 0.006, 0.0, 1.0)
+    w = (w * front)[..., None]
+    grain0 = np.random.default_rng(5).normal(1.0, 0.025, x.shape)[..., None]
+    out = out * (1.0 - w) + skin * grain0 * w
+
+    rng = np.random.default_rng(11)
+    wob = rng.normal(0.0, 0.0006, x.shape)
+
+    def stroke(points, widths, feather=0.0035):
+        k = np.zeros(x.shape)
+        for (p, q), (w0, w1) in zip(zip(points[:-1], points[1:]), zip(widths[:-1], widths[1:])):
+            d = np.array(q) - np.array(p)
+            t = np.clip(((ax - p[0]) * d[0] + (y - p[1]) * d[1]) / (d @ d), 0.0, 1.0)
+            dist = np.hypot(ax - p[0] - t * d[0], y - p[1] - t * d[1]) + wob
+            k = np.maximum(k, np.clip((w0 + (w1 - w0) * t - dist) / feather + 0.5, 0.0, 1.0))
+        return k
+
+    tache = stroke([(0.0, 1.5262), (0.014, 1.5258), (0.027, 1.5205), (0.033, 1.5130)],
+                   [0.0050, 0.0056, 0.0040, 0.0024])
+    sides = stroke([(0.033, 1.5130), (0.031, 1.4990), (0.022, 1.4870), (0.010, 1.4815)],
+                   [0.0022, 0.0030, 0.0048, 0.0070])
+    chin = np.clip((1.0 - np.hypot(x / 0.021, (y - 1.4835) / 0.0120) + wob * 40.0) / 0.3 + 0.5, 0.0, 1.0)
+    soul = stroke([(0.0, 1.5030), (0.0, 1.4930)], [0.0036, 0.0046])
+    k = np.maximum.reduce([tache, sides * 0.85, chin, soul * 0.9]) * front
+    grain = rng.normal(1.0, 0.2, x.shape)[..., None]
+    k = (k * 0.9)[..., None]
+    return out * (1.0 - k) + np.array([38.0, 27.0, 21.0]) * grain * k
+
+
 def repaint(tex, pos, bone, spec):
     _, shirt, second, trousers, moustache, grey, skin_gain = spec
     out = tex.copy()
@@ -256,8 +296,8 @@ def repaint(tex, pos, bone, spec):
     head = bones(bone, "Head")
     base = np.median(tex[head & (y > 1.555) & (y < 1.575) & (z > 0.08) & skin_like], 0) * skin_gain
     tache = head & (z > 0.07) & (y > 1.508) & (y < 1.546) & (np.abs(x) < 0.050) & (lum < 82)
-    if moustache == "none":
-        out[tache] = (base * 0.86 * noise)[tache]
+    if moustache == "french":
+        out = french_beard(out, base, pos, head)
     elif moustache == "grey":
         out[tache] = (np.array([168.0, 164.0, 158.0]) * noise)[tache]
     # The cap area: hair on top, sides and back; forehead skin at the front.
@@ -275,6 +315,20 @@ def repaint(tex, pos, bone, spec):
     under = head & (z > 0.062) & (y > 1.592) & (y <= 1.622) & (lum > 52)
     t = (np.clip((y - 1.592) / 0.030, 0.0, 1.0) * 0.6 + 0.4 * (y > 1.600))[..., None]
     out[under] = (out * (1.0 - t) + skin_fill * t)[under]
+    if moustache == "french":  # bare forehead: one even skin tone, then fresh eyebrows over it
+        front = head & (z > 0.062) & (y > 1.580) & (y < 1.665)
+        bridge = head & (z > 0.09) & (y > 1.562) & (y < 1.576) & (np.abs(x) < 0.010) & skin_like
+        tone = np.median(out[bridge], 0) if bridge.any() else base
+        w = np.clip((y - 1.589) / 0.005, 0.0, 1.0) * np.clip((hairline - y) / 0.008 + 0.5, 0.0, 1.0)
+        w = (w * front)[..., None]
+        out = out * (1.0 - w) + tone * rng.normal(1.0, 0.025, lum.shape)[..., None] * w
+        ax = np.abs(x)
+        arch = 1.5895 + 0.0040 * np.sin(np.clip((ax - 0.010) / 0.038, 0.0, 1.0) * np.pi * 0.75)
+        thick = 0.0034 * np.clip((0.050 - ax) / 0.020, 0.25, 1.0)
+        brow = np.clip((thick - np.abs(y - arch)) / 0.0025 + 0.5, 0.0, 1.0)
+        brow *= np.clip((ax - 0.009) / 0.004, 0.0, 1.0) * np.clip((0.050 - ax) / 0.004, 0.0, 1.0)
+        brow = (brow * front * 0.85)[..., None]
+        out = out * (1.0 - brow) + np.array([34.0, 24.0, 18.0]) * rng.normal(1.0, 0.18, lum.shape)[..., None] * brow
     if grey:
         side = head & (y > 1.515) & (lum < 62) & (z < 0.055)
         out[side] = (hair_colour * 0.9 * noise)[side]
@@ -292,17 +346,21 @@ def bleed(tex, painted, steps=12):
     return tex
 
 
-CAPS = {"man_check_blue": "sports", "man_elder_green": "prayer"}  # everyone else is bare headed
+CAPS = {"man_check_blue": "sports", "man_elder_green": "prayer", "man_clean_maroon": "hair"}  # on the head
 SWATCH = 32  # rows at the bottom of the texture kept for the cap's cloth
 SKULL = np.array([0.0, 1.585, 0.020])
 SKULL_R = np.array([0.090, 0.113, 0.106])
 
 
 def cap_mesh(style, head_pos):
-    """A cap fitted over the pressed skull: a dome shaped from the head's own vertices (plus 5 mm),
-    with a curved peak for the sports cap. Returns (pos, nrm, uv inside the swatch 0..1, triangles)."""
-    seg, rings = 32, 8
-    front, back = (1.634, 1.612) if style == "sports" else (1.643, 1.614)
+    """Headwear or hair over the pressed skull: a dome shaped from the head's own vertices (plus a few
+    mm). "sports" is a six-panel cap with a curved brim, top button and front badge, "prayer" a soft
+    flat cap, "hair" a short side-swept cut with an uneven hairline.
+    Returns (pos, nrm, uv inside the swatch 0..1, triangles)."""
+    hair = style == "hair"
+    seg, rings = (44, 11) if hair else (32, 8)
+    front, side, back = {"sports": (1.632, 1.620, 1.606), "prayer": (1.643, 1.628, 1.614),
+                         "hair": (1.656, 1.610, 1.573)}[style]
     rel = head_pos - SKULL
     reach = np.linalg.norm(rel, axis=1)
     dirs = rel / reach[:, None]
@@ -310,10 +368,19 @@ def cap_mesh(style, head_pos):
     def surface(phi, theta, lift):
         d = np.array([np.sin(phi) * np.cos(theta), np.sin(theta), np.cos(phi) * np.cos(theta)])
         r = 1.0 / np.linalg.norm(d / SKULL_R)
-        close = (dirs @ d > np.cos(np.radians(11.0))) & (head_pos[:, 1] > back - 0.004)
+        close = (dirs @ d > np.cos(np.radians(11.0))) & (head_pos[:, 1] > min(back, side) - 0.004)
         if close.any():
             r = max(r, reach[close].max())
         return SKULL + d * (r + lift)
+
+    def edge_y(phi):
+        c = np.cos(phi)
+        y = side + (front - side) * max(c, 0.0) ** 0.7 + (back - side) * max(-c, 0.0)
+        if hair:  # a little back at the temples, small uneven tips along the edge
+            y += 0.007 * np.exp(-((abs(np.angle(np.exp(1j * phi))) - 0.62) / 0.22) ** 2)
+            y += 0.0024 * np.sin(phi * 31.0) + 0.0016 * np.sin(phi * 53.0)
+            y += 0.014 * np.sin(phi) * max(c, 0.0) ** 2 - 0.007 * np.exp(-((np.angle(np.exp(1j * phi)) + 0.25) / 0.3) ** 2)
+        return y
 
     pos, uv, tri = [], [], []
 
@@ -323,24 +390,31 @@ def cap_mesh(style, head_pos):
         uv.extend(uvs)
         tri.extend([[start + a, start + b, start + c] for a, b, c in faces])
 
-    grid, guv, rim = [], [], []
+    grid, guv = [], []
     for j in range(rings + 1):
         for i in range(seg + 1):
             phi = 2.0 * np.pi * i / seg
-            base_y = back + (front - back) * (0.5 + 0.5 * np.cos(phi))
-            theta0 = np.arcsin(np.clip((base_y - SKULL[1]) / 0.108, -1.0, 1.0))
+            theta0 = np.arcsin(np.clip((edge_y(phi) - SKULL[1]) / 0.108, -1.0, 1.0))
             t = j / rings
             theta = theta0 + (np.pi / 2 - theta0) * t
-            puff = 0.009 if style == "sports" else 0.006
-            v = surface(phi, theta, puff if 0 < j else 0.004)
+            f = max(np.cos(phi), 0.0)
+            if hair:
+                # Thin at the hairline, fuller on top, swept up and to one side at the front.
+                body = min(t * 3.0, 1.0)
+                lift = 0.0006 + body * 0.0055 + 0.015 * f ** 1.5 * np.sin(min(t * 1.35, 1.0) * np.pi) \
+                    * (1.0 + 0.35 * np.sin(phi)) + body * (1.0 - t) * 0.0022 * np.sin(phi * 17.0 + t * 9.0)
+            elif style == "sports":
+                # Structured front panel stands up; the back hugs the head.
+                lift = 0.004 if j == 0 else 0.007 + 0.013 * f ** 2 * np.sin(min(t * 1.25, 1.0) * np.pi)
+            else:
+                lift = 0.004 if j == 0 else 0.006
+            v = surface(phi, theta, lift)
             if style == "prayer":  # a soft flat crown
                 top = SKULL[1] + 0.114
                 if v[1] > top:
                     v[1] = top + (v[1] - top) * 0.25
             grid.append(v)
             guv.append((i / seg, 0.12 + 0.86 * t))
-            if j == 0:
-                rim.append(v)
     faces = []
     for j in range(rings):
         for i in range(seg):
@@ -349,16 +423,20 @@ def cap_mesh(style, head_pos):
             faces += [(a, b, d), (a, d, c)]
     add(grid, guv, faces)
     if style == "sports":
-        span, steps, rows = np.radians(52.0), 12, 4
+        apex = grid[-1]
+        # Brim: long in the middle, rounded at the corners, curved down at the sides.
+        span, steps, rows = np.radians(60.0), 14, 5
         top = []
         for k in range(rows + 1):
             t = k / rows
             for i in range(steps + 1):
-                a = -span + 2 * span * i / steps
-                root = surface(a, np.arcsin((front - 0.001 - SKULL[1]) / 0.108), 0.007)
-                length = 0.062 * np.cos(a / span * np.pi / 2) ** 0.6
-                v = root + np.array([0.0, -0.009 * t * t - 0.017 * t * (a / span) ** 2, length * t])
-                top.append(v)
+                u = -1.0 + 2.0 * i / steps
+                a = span * u
+                root = surface(a, np.arcsin((edge_y(a) - SKULL[1]) / 0.108), 0.006)
+                length = 0.074 * (1.0 - abs(u) ** 2.6)
+                out = np.array([0.35 * u, 0.0, 1.0]) / np.linalg.norm([0.35 * u, 0.0, 1.0])
+                drop = -0.017 * t - 0.022 * t * u * u
+                top.append(root + out * length * t + np.array([0.0, drop * min(length / 0.05, 1.0), 0.0]))
         vf = []
         for k in range(rows):
             for i in range(steps):
@@ -366,7 +444,34 @@ def cap_mesh(style, head_pos):
                 c, d = a + steps + 1, b + steps + 1
                 vf += [(a, c, d), (a, d, b)]
         add(top, [(0.42, 0.6)] * len(top), vf)
-        add([v - [0.0, 0.0035, 0.0] for v in top], [(0.42, 0.02)] * len(top), [(a, c, b) for a, b, c in vf])
+        thick = np.array([0.0, 0.006, 0.0])
+        add([v - thick for v in top], [(0.42, 0.02)] * len(top), [(a, c, b) for a, b, c in vf])
+        # A stitched edge closes the gap between the two faces.
+        rim = [rows * (steps + 1) + i for i in range(steps + 1)]
+        edge = [top[i] for i in rim] + [top[i] - thick for i in rim]
+        ef = []
+        for i in range(steps):
+            a, b, c, d = i, i + 1, i + steps + 1, i + steps + 2
+            ef += [(a, c, d), (a, d, b)]
+        add(edge, [(0.25, 0.02)] * len(edge), ef)
+        # Button on the crown.
+        n = 8
+        ring = [apex + np.array([0.008 * np.sin(2 * np.pi * i / n), -0.001, 0.008 * np.cos(2 * np.pi * i / n)])
+                for i in range(n)]
+        add(ring + [apex + np.array([0.0, 0.006, 0.0])], [(0.42, 0.6)] * (n + 1),
+            [(i, (i + 1) % n, n) for i in range(n)])
+        # A plain round badge on the front panel.
+        mid = 3
+        centre = grid[mid * (seg + 1)]
+        up = grid[(mid + 1) * (seg + 1)] - grid[(mid - 1) * (seg + 1)]
+        up /= np.linalg.norm(up)
+        right = np.array([1.0, 0.0, 0.0])
+        normal = np.cross(right, up)
+        normal /= np.linalg.norm(normal)
+        disc = [centre + normal * 0.0035 + 0.012 * (np.cos(2 * np.pi * i / 10) * right + np.sin(2 * np.pi * i / 10) * up)
+                for i in range(10)]
+        add(disc + [centre + normal * 0.005], [(0.175, 0.02)] * 11,
+            [(i, (i + 1) % 10, 10) for i in range(10)])
     pos = np.array(pos)
     tri = np.array(tri)
     nrm = np.zeros_like(pos)
@@ -389,12 +494,23 @@ def add_cap(part, texture, style, mesh, k):
     if style == "sports":
         cloth = np.array([26.0, 27.0, 31.0]) * (1.0 + (grain - 1.0) * 0.35)
         cloth[:, (np.mod(u * 6.0, 1.0) < 0.012)] = (58.0, 60.0, 66.0)  # six panel seams
-        cloth[9:19, (u < 0.016) | (u > 0.984)] = (222.0, 222.0, 216.0)  # a small white patch in front
+        badge = (u > 0.150) & (u < 0.200)
+        stitch = (u > 0.230) & (u < 0.270)
+    elif style == "hair":
+        strand = clumps(u[None, :] * 3.0, v * 0.12, np.zeros((SWATCH, SIZE)))[..., None]
+        flow = u[None, :] + 0.16 * v[:, :1] if v.ndim == 2 else u[None, :] + 0.16 * np.linspace(0, 1, SWATCH)[:, None]
+        lock = 1.0 + (0.20 * np.sin(flow * 420.0) * np.sin(flow * 137.0 + 1.3) + 0.10 * np.sin(flow * 71.0))[..., None]
+        cloth = np.array([33.0, 24.0, 18.0]) * (1.0 + (strand - 1.0) * 0.9) * lock
+        cloth = np.repeat(cloth, 1, axis=0) if cloth.shape[0] == SWATCH else np.repeat(cloth, SWATCH, axis=0)
     else:
         cloth = np.array([232.0, 229.0, 218.0]) * (1.0 + (grain - 1.0) * 0.12)
         holes = (np.mod(u * 48.0, 1.0) < 0.35)[None, :] & (np.mod(v * 7.0, 1.0) < 0.3)
         cloth[holes] = (188.0, 184.0, 170.0)  # the crochet pattern
-    cloth[:4] *= 0.7
+    if style != "hair":
+        cloth[:4] *= 0.7
+    if style == "sports":
+        cloth[:4, badge] = (196.0, 160.0, 72.0)
+        cloth[:4, stitch] = (62.0, 64.0, 70.0)  # brim edge
     out[body:] = np.clip(cloth, 0, 255)
     body_uv = part["uv"] * [1.0, body / SIZE]
     cap_uv = np.stack([0.002 + uv[:, 0] * 0.996, (body + 1 + uv[:, 1] * (SWATCH - 2)) / SIZE], 1)
