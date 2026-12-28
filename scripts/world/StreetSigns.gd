@@ -236,8 +236,9 @@ func _on_impact(n: Node3D, body: Node3D) -> void:
 func knock_down(n: Node3D, velocity: Vector3) -> void:
 	var key: int = int(n.get_meta("spot_key", -1))
 	_damage[key] = {"repair_at": _clock + REPAIR_S}
-	(n.get_node("Solid") as StaticBody3D).process_mode = Node.PROCESS_MODE_DISABLED
-	n.get_node("ImpactArea").process_mode = Node.PROCESS_MODE_DISABLED
+	# Deferred: a hit arrives inside a physics callback, where a collision object can't be disabled.
+	n.get_node("Solid").set_deferred("process_mode", Node.PROCESS_MODE_DISABLED)
+	n.get_node("ImpactArea").set_deferred("process_mode", Node.PROCESS_MODE_DISABLED)
 	# +X rotation tips the top towards the board's local +Z.
 	var local_v: Vector3 = n.global_transform.basis.inverse() * velocity
 	var fall_sign: float = 1.0 if local_v.z >= 0.0 else -1.0

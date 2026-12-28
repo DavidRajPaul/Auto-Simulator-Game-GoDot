@@ -66,6 +66,7 @@ func _test_effective_stats() -> void:
 	GameState.upgrades = {"singara_classic": {"engine": 2, "suspension": 1, "tyres": 3}}
 	var eff: VehicleStats = GameState.active_stats()
 	_check("Engine lvl 2: +14% pull, +6 km/h", is_equal_approx(eff.engine_peak_force_n, base.engine_peak_force_n * 1.14) and is_equal_approx(eff.max_speed_kmh, base.max_speed_kmh + 6.0))
+	_check("Tyres lvl 3 raise the most force a tyre can hold", is_equal_approx(eff.tyre_grip, base.tyre_grip * 1.18))
 	_check("Tyres lvl 3: +18% grip", is_equal_approx(eff.rear_lateral_grip, base.rear_lateral_grip * 1.18))
 	_check("Suspension lvl 1: −15% jolts", is_equal_approx(eff.comfort_damping, 0.85))
 	_check("Effective stats never mutate the .tres", is_equal_approx(GameState.base_stats("singara_classic").max_speed_kmh, base.max_speed_kmh))

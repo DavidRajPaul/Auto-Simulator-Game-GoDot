@@ -4,8 +4,12 @@ extends Node3D
 ## data/tutorial/first_ride.tres: each step shows a line, spotlights a control and waits until
 ## the player has actually done the thing (complete_on), never on a timer alone.
 ##
-##   kick_start → pull_out → steer_brake → indicate → horn → pick_up → haggle → follow_gps →
-##   drop_off (+₹100 first-savari bonus) → free_roam
+##   offer ("New to driving an auto?") → pull_out → pick_up → haggle → drop_off (+₹100 bonus)
+##
+## Dec 23 tester feedback: the ten-step version was long, annoying and not obviously a tutorial.
+## So it asks first, teaches only what the first ride needs, and leaves the horn, the indicator
+## and rider comfort to DrivingTips (one line each, the first time they matter). The kick-start
+## is shown by TouchHUD when the engine really stalls. Keep it this short.
 ##
 ## While it runs, GameState.tutorial_active tells the rest of the game to keep the world gentle
 ## (no interstitials, no fuel burn, thin traffic, no random riders, crashes floor at 80 %).
@@ -27,6 +31,8 @@ const MARKER_LIFT_M: float = 0.1
 
 var data: TutorialScript
 var active: bool = false
+## The "Teach me / Skip" card is on screen (first launch only; a replay starts straight away).
+var offer: TutorialOffer
 var step_index: int = -1
 var step_seconds: float = 0.0
 var total_seconds: float = 0.0
@@ -70,6 +76,7 @@ func _ready() -> void:
 		_ride_done = true
 		_flag("ride_completed"))
 	SignalBus.tutorial_skip_requested.connect(skip)
+	add_child(DrivingTips.new())
 	SignalBus.tutorial_replay_requested.connect(func() -> void: start(0))
 	if auto_start and GameState.persistence_enabled and not bool(GameState.settings.get("first_ride_done", false)):
 		_pending_start = -1
@@ -89,8 +96,21 @@ func start(from_step: int = -1) -> void:
 		_begin(from_step)
 
 func skip() -> void:
-	if active:
+	if active or offer != null:
 		_finish(true)
+
+## Ask before teaching. The world waits (paused) until the player picks.
+func show_offer() -> void:
+	if offer != null or active:
+		return
+	offer = TutorialOffer.new()
+	offer.answered.connect(func(teach: bool) -> void:
+		offer = null
+		if teach:
+			start(0)
+		else:
+			_finish(true))
+	add_child(offer)
 
 func is_running() -> bool:
 	return active
@@ -122,6 +142,7 @@ func _begin(from_step: int) -> void:
 	active = true
 	total_seconds = 0.0
 	GameState.tutorial_active = true
+	SignalBus.hint_requested.emit("", 0.0) # nothing else talks over step 1
 	GameState.tutorial_min_condition = data.min_condition
 	# The shift opens at 6:00, exactly at sunrise: the first ride happened in near darkness and
 	# the playtester could barely see the road. Teach in morning light from 7:00.
@@ -132,6 +153,9 @@ func _begin(from_step: int) -> void:
 
 func _finish(skipped: bool) -> void:
 	active = false
+	if offer != null:
+		offer.close()
+		offer = null
 	_marker.visible = false
 	GameState.tutorial_active = false
 	GameState.tutorial_min_condition = 0.0
@@ -220,7 +244,11 @@ func _request_rider(s: TutorialStep) -> void:
 
 func _physics_process(delta: float) -> void:
 	if _pending_start != -2 and _world_ready():
-		_begin(_pending_start)
+		if _pending_start == -1 and int(GameState.settings.get("first_ride_step", 0)) == 0 and not GameState.mission_active:
+			_pending_start = -2
+			show_offer()
+		else:
+			_begin(_pending_start)
 	if not active:
 		return
 	step_seconds += delta

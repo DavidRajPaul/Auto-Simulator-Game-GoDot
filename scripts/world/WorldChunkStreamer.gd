@@ -1261,6 +1261,7 @@ func _palace_wall(m: MeshBuf, faces: PackedVector3Array, a: Vector2, b: Vector2,
 		_finial(m, Vector3(pp.x, h + 0.75, pp.y), "dome", white)
 	_wall_faces(faces, a, b, 0.0, h + 0.4, 0.45)
 
+const TRIPLE_GATE_MIN_M: float = 8.0
 ## Indo-Saracenic gates (Nov 27): "saracenic" (Senate House: two tall banded brick piers with
 ## onion domes and a red-and-cream striped arch over the way) and "tripolia" (Chepauk Palace's
 ## triple arch: four domed piers, a tall centre arch between two lower ones). The way stays open.
@@ -1268,7 +1269,13 @@ func _saracenic_gate(m: MeshBuf, faces: PackedVector3Array, a: Vector2, b: Vecto
 	var red: Color = Color(0.76, 0.34, 0.23)
 	var stripe: Color = Color(0.64, 0.24, 0.17)
 	var white: Color = Color(0.96, 0.94, 0.89)
-	var piers: Array[float] = [0.0, 1.0] if not triple else [0.0, 0.28, 0.72, 1.0]
+	# Two assignments, not "x if triple else y": a ternary of array literals is untyped, so storing
+	# it in an Array[float] fails at run time and the whole gate was never built.
+	var piers: Array[float] = [0.0, 1.0]
+	# A narrow opening gets one wide arch: three would leave a middle way an auto wedges in.
+	triple = triple and length >= TRIPLE_GATE_MIN_M
+	if triple:
+		piers = [0.0, 0.28, 0.72, 1.0]
 	for t: float in piers:
 		var p: Vector2 = a.lerp(b, t)
 		var tall: bool = not triple or (t > 0.1 and t < 0.9)

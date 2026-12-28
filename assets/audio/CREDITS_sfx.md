@@ -17,5 +17,10 @@ credits screen; CC0 ones do not.
 | `people/scream_3.ogg` | 788867 "short scream" | riippumattog | TO CHECK |
 | `people/scream_4.ogg` | 382990 "scream girl" | julialn | TO CHECK |
 
+## Made for this game
+
+`ui/rating_drop.ogg` and `vehicle/police_siren.ogg` are synthesised by `tools/audio/make_alert_sounds.py`:
+original work, no samples, no credit needed.
+
 Not used in the game yet: `nissan-maxima-burnout` (Freesound 71740, audible-edge), kept for a tyre
 screech on hard braking.
