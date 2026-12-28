@@ -34,6 +34,9 @@ P = "assets/models/people/"
 # path: (centre x, lip line y, half width, corner rise)
 MOUTHS = {
     "assets/models/police/traffic_constable.glb": (-0.0026, 1.5147, 0.028, 0.0),
+    "assets/models/police/traffic_woman.glb": (-0.0040, 1.4310, 0.0265, 0.0016),
+    "assets/models/police/khaki_woman.glb": (-0.0050, 1.4162, 0.0250, 0.0010),
+    "assets/models/police/singappen_woman.glb": (-0.0040, 1.4685, 0.0275, 0.0016),
     P + "man_check_blue.glb": (-0.0014, 1.5351, 0.028, 0.0),
     P + "man_elder_green.glb": (-0.0014, 1.4740, 0.027, 0.0),
     P + "man_clean_maroon.glb": (-0.0019, 1.5619, 0.0285, 0.0),

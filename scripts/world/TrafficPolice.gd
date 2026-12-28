@@ -11,7 +11,8 @@ extends Node3D
 ##   * the booth signs — "GREATER CHENNAI CITY POLICE", "<code> <AREA> POLICE ASSISTANCE BOOTH" and
 ##     the Tamil "<code> <area> காவல் சேவை மையம்" of the station whose area it is in — as ONE
 ##     MultiMesh of panels from police_signs.png for the booths near the player (1 draw call);
-##   * a traffic constable (white half-sleeve shirt, khaki trousers, navy cap) standing on the kerb in
+##   * a police officer (the constable, a woman traffic officer, and a khaki or Singappen navy
+##     woman officer, one each) standing on the kerb in
 ##     front of the nearest MAX_POSTS booths, idling, turning to whichever road has the green and
 ##     waving it on (pooled, built once).
 
@@ -26,8 +27,14 @@ const TURN_SPEED: float = 2.5
 const OFFICER_M: float = 1.7
 const BOOTHS_FILE: String = "res://data/world/police_booths.json"
 const SIGNS_TEX: String = "res://assets/textures/police_signs.png"
-## The owner's traffic constable (tools/assets/add_police_people.py). Not in people/: he never strolls.
-const OFFICERS: PackedStringArray = ["res://assets/models/police/traffic_constable.glb"]
+## The owner's officers (tools/assets/add_police_people.py, add_police_women.py). Not in people/: they
+## never stroll. The first MAX_POSTS - 1 are always out; the last post takes one of the rest.
+const OFFICERS: PackedStringArray = [
+	"res://assets/models/police/traffic_constable.glb",
+	"res://assets/models/police/traffic_woman.glb",
+	"res://assets/models/police/khaki_woman.glb",
+	"res://assets/models/police/singappen_woman.glb",
+]
 ## Seconds between two gestures while he waits, and what he does.
 const GESTURE_MIN_S: float = 5.0
 const GESTURE_MAX_S: float = 11.0
@@ -55,17 +62,18 @@ var _signs: MultiMeshInstance3D
 func _ready() -> void:
 	_load()
 	_build_signs()
+	var last: int = randi_range(MAX_POSTS - 1, OFFICERS.size() - 1)
 	for i: int in MAX_POSTS:
 		var post: Node3D = Node3D.new()
 		post.name = "PolicePost_%d" % i
 		post.visible = false
-		var path: String = OFFICERS[i % OFFICERS.size()]
+		var path: String = OFFICERS[last if i == MAX_POSTS - 1 else i]
 		if ResourceLoader.exists(path):
 			var officer: Node3D = (load(path) as PackedScene).instantiate() as Node3D
 			PhoneProp.attach(officer)
 			LipSync.attach(officer)
 			if i % 2 == 1:
-				Sunglasses.attach(officer) # every second post: a different man at a glance
+				Sunglasses.attach(officer, 0.022) # the woman traffic officer wears shades
 			officer.name = "Officer"
 			for m: Node in officer.find_children("*", "MeshInstance3D", true, false):
 				(m as MeshInstance3D).visibility_range_end = VISIBLE_M
