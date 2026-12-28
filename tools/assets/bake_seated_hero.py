@@ -70,7 +70,7 @@ POSE = [
 # Second pass (owner, same day, with photos of Chennai drivers: "like riding a Thunderbird bike"):
 # an auto's bar is LOW, just over the dash. Upper arms hang by the body, elbows near the waist, and
 # the forearm runs almost level from elbow to wrist, wrist straight, fist round the grip.
-GRIPS_AUTO = {"R": np.array([0.235, 0.294, -0.635]), "L": np.array([-0.265, 0.294, -0.635])}
+GRIPS_AUTO = {"R": np.array([0.235, 0.364, -0.635]), "L": np.array([-0.265, 0.364, -0.635])}
 DRIVER_HIP_AUTO = np.array([0.0, -0.745 + 0.80, -0.20])
 WRIST_BEHIND_GRIP = np.array([0.0, 0.01, 0.08])  # auto frame: wrist just behind the bar, straight
 ELBOW_POLE = (0.3, -0.3, -1.0)  # file frame (x outward per side): elbows back and a little out/down

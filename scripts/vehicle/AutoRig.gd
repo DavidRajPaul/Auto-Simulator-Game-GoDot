@@ -16,9 +16,10 @@ const DIAL_MAX_KMH: float = 80.0
 const WIPER_SWEEP: float = 1.25
 const WIPER_HZ: float = 0.8
 const HUB: Vector3 = Vector3(0.0, GROUND_Y + 0.216, -1.097)
-const STEER_AXIS: Vector3 = Vector3(-0.032, 0.883, 0.468)
-const METER_POS: Vector3 = Vector3(-0.37, GROUND_Y + 1.15, -0.648)
-const DIAL_POS: Vector3 = Vector3(-0.03, GROUND_Y + 1.062, -0.668)
+const STEER_AXIS: Vector3 = Vector3(-0.030, 0.898, 0.439)
+## On the back of the driver's partition, facing the passengers, as the owner asked (Dec 28).
+const METER_POS: Vector3 = Vector3(-0.36, GROUND_Y + 1.085, 0.137)
+const DIAL_POS: Vector3 = Vector3(-0.03, GROUND_Y + 1.142, -0.668)
 const PLATE_FRONT: Vector3 = Vector3(0.0, GROUND_Y + 0.66, -1.067)
 const PLATE_REAR: Vector3 = Vector3(0.0, GROUND_Y + 0.60, 1.277)
 const SIGN_REAR: Vector3 = Vector3(0.0, GROUND_Y + 0.84, 1.262)

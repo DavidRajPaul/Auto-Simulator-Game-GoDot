@@ -23,15 +23,15 @@ def add_box(name, c, s, hexmat):
     o = bpy.data.objects.new(name, me); sc.collection.objects.link(o); return o
 
 # a mark on the throttle grip so its twist can be seen, and speedometer ticks
-add_box("Grip_R_mark", (0.22, 0.645, 1.066), (0.07, 0.008, 0.008), "chrome")
+add_box("Grip_R_mark", (0.22, 0.645, 1.136), (0.07, 0.008, 0.008), "chrome")
 for i in range(9):
     a = -2.2 + 4.4*i/8
-    add_box("SpeedoTick%d" % i, (-0.03 + 0.030*math.sin(a), 0.6755, 1.085 + 0.030*math.cos(a)), (0.004, 0.002, 0.006), "chrome")
+    add_box("SpeedoTick%d" % i, (-0.03 + 0.030*math.sin(a), 0.6755, 1.155 + 0.030*math.cos(a)), (0.004, 0.002, 0.006), "chrome")
 # needle: points up at rest, turned by the shader
 nd = bpy.data.objects.get("Needle")
 if nd:
     bpy.data.objects.remove(nd)
-add_box("Needle", (-0.03, 0.672, 1.099), (0.004, 0.003, 0.030), "lamp_red")
+add_box("Needle", (-0.03, 0.672, 1.169), (0.004, 0.003, 0.030), "lamp_red")
 # brake pedal under the driver's right foot (pivots at its front edge)
 add_box("BrakePedal", (0.165, 0.615, 0.362), (0.085, 0.125, 0.016), "chrome")
 for i in range(4):
@@ -41,7 +41,7 @@ for tag, y, faces in (("F", 1.097, (-0.049, 0.058)), ("R", -0.856, (-0.602, 0.60
     for j, x in enumerate(faces):
         for i in range(5):
             a = 2*math.pi*i/5
-            add_box("WheelMark%s%d_%d" % (tag, j, i), (x, y + 0.078*math.sin(a), 0.216 + 0.078*math.cos(a)), (0.006, 0.036, 0.036), "rubber")
+            add_box("WheelMark%s%d_%d" % (tag, j, i), (x, y + 0.068*math.sin(a), 0.205 + 0.068*math.cos(a)), (0.006, 0.028, 0.028), "rubber")
 # mirror glass, facing back at the driver
 def quad(name, pts, m):
     me = bpy.data.meshes.new(name); me.from_pydata(pts, [], [(0,1,2,3)])
@@ -88,7 +88,7 @@ def classify(o):
     if n.startswith("BrakePedal"): motion = 6
     if n.startswith("Wiper"): motion = 7
     role = 0
-    if n.startswith(("FrontMudguard",)): role = 10
+    if n.startswith(("FrontMudguard",)) or n == "Surround": role = 10
     elif n.startswith(("Rim_",)): role = 11
     elif n.startswith(("Tyre_",)): role = 12
     elif n.startswith("Lamp_Head"): role = 30
@@ -99,6 +99,11 @@ def classify(o):
     elif n.startswith("MirrorGlass_"): role = int(n[-1])
     elif n.startswith("MeterDigits"): role = 40
     elif n == "Needle" or n.startswith("SpeedoTick"): role = 41
+    mat_name = o.data.materials[0].name if o.data.materials else ""
+    if n.startswith("Wall_"): role = 13
+    if n == "SpeedoFace": role = 42
+    elif motion in (1, 3) and role == 0:  # handlebar finishes, drawn procedurally by the shader
+        role = {"chrome": 50, "rubber": 51, "black": 52}.get(mat_name, 0)
     return role, motion
 
 def colour_of(m):

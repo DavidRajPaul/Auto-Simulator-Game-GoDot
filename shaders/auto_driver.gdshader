@@ -11,7 +11,7 @@ uniform float steer = 0.0;
 uniform float pedal = 0.0;
 
 const vec3 HUB = vec3(0.0, -0.529, -1.097);
-const vec3 STEER_AXIS = vec3(-0.032, 0.883, 0.468);
+const vec3 STEER_AXIS = vec3(-0.030, 0.898, 0.439);
 
 vec3 turn(vec3 v, vec3 k, float a) {
 	return v * cos(a) + cross(k, v) * sin(a) + k * dot(k, v) * (1.0 - cos(a));

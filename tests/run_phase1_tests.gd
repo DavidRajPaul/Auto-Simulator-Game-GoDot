@@ -61,6 +61,7 @@ func _run() -> void:
 	_test_passenger_mass(auto)
 	await _test_audio(auto)
 	_test_model(auto)
+	_test_proportions()
 	_check("No traffic instantiate/free during driving", traffic.get_child_count() == child_count_before,
 		"children %d -> %d" % [child_count_before, traffic.get_child_count()])
 
@@ -313,6 +314,50 @@ func _test_model(auto: AutoRickshawController) -> void:
 			tris += (wm.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
 	_check("Player auto ≤ 6,500 triangles (assets budget)", tris > 500 and tris <= 6500, "%d tris" % tris)
 	_check("Body is ≤ 3 surfaces (draw calls)", model.body_mesh.mesh.get_surface_count() <= 3)
+
+## The owner's size rules: the loaded model itself is measured, not the constants.
+func _test_proportions() -> void:
+	var scene: Node = (load(AutoRickshawModel.REAL_MODEL) as PackedScene).instantiate()
+	var mi: MeshInstance3D = scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var xf: Transform3D = mi.transform
+	var up: Node = mi.get_parent()
+	while up != scene:
+		xf = (up as Node3D).transform * xf
+		up = up.get_parent()
+	var all: AABB = xf * mi.mesh.get_aabb()
+	var front_points: PackedVector3Array = PackedVector3Array()
+	var rear_points: PackedVector3Array = PackedVector3Array()
+	for s: int in mi.mesh.get_surface_count():
+		var arrays: Array = mi.mesh.surface_get_arrays(s)
+		if arrays[Mesh.ARRAY_TEX_UV2] == null:
+			continue
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var uv2: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+		for i: int in verts.size():
+			if int(uv2[i].x + 0.5) != 12: # tyre rubber
+				continue
+			var p: Vector3 = xf * verts[i]
+			if int(uv2[i].y + 0.5) == 2:
+				front_points.append(p)
+			elif p.x > 0.0:
+				rear_points.append(p)
+	scene.free()
+	var front: AABB = _bounds(front_points)
+	var rear: AABB = _bounds(rear_points)
+	var wheelbase: float = absf(front.get_center().z - rear.get_center().z)
+	_check("Auto length matches a real Bajaj RE", absf(all.size.z - AutoRickshawModel.LENGTH_M) < 0.08, "%.2f m" % all.size.z)
+	_check("Auto height matches a real Bajaj RE", absf(all.size.y - AutoRickshawModel.HEIGHT_M) < 0.08, "%.2f m" % all.size.y)
+	_check("Front tyre is 4.00-8 size", absf(front.size.y - AutoRickshawModel.TYRE_DIAMETER_M) < 0.015, "%.3f m" % front.size.y)
+	_check("Rear tyres match the front", absf(rear.size.y - front.size.y) < 0.005, "%.3f m" % rear.size.y)
+	_check("Wheelbase in proportion", absf(wheelbase - AutoRickshawModel.WHEELBASE_M) < 0.06, "%.2f m" % wheelbase)
+
+func _bounds(points: PackedVector3Array) -> AABB:
+	if points.is_empty():
+		return AABB()
+	var box: AABB = AABB(points[0], Vector3.ZERO)
+	for p: Vector3 in points:
+		box = box.expand(p)
+	return box
 
 # --- Helpers ---------------------------------------------------------------
 

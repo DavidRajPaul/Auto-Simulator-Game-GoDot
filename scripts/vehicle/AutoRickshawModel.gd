@@ -15,6 +15,12 @@ const GROUND_Y: float = -0.745
 ## the canopy of the original texture; chrome, seat and chassis are untouched. The file is one
 ## mesh with four surfaces (textured body, solid moving parts, windscreen, mirrors), already in
 ## real metres; its own wheels turn (AutoRig), so the WheelModel nodes are hidden.
+## Strict proportions (Bajaj RE: 2658 x 1300 x 1700 mm, 2000 mm wheelbase, 4.00-8 tyres).
+## tools/assets/rig_player_auto.py builds to these and run_phase1_tests measures the model.
+const LENGTH_M: float = 2.66
+const HEIGHT_M: float = 1.72
+const TYRE_DIAMETER_M: float = 0.41
+const WHEELBASE_M: float = 1.95
 const REAL_MODEL: String = "res://assets/models/vehicles/player_auto.glb"
 const PAINT_SHADER: String = "res://shaders/auto_paint.gdshader"
 const PAINT_MASK: String = "res://assets/models/vehicles/player_auto_paint_mask.png"
@@ -37,8 +43,8 @@ const DRIVER_SEAT: Vector3 = Vector3(0.0, GROUND_Y + 0.66, -0.36)
 ## The auto's own handlebar (low, just over the dash, a little left of centre): its grip
 ## axes. The seated hero's fists close round these (tools/assets/bake_seated_hero.py GRIPS_AUTO).
 ## Right grip (+X) = throttle. Nov 29: an extra bar drawn here made two handlebars; never add one.
-const GRIP_R: Vector3 = Vector3(0.22, 0.293, -0.65)
-const GRIP_L: Vector3 = Vector3(-0.28, 0.293, -0.65)
+const GRIP_R: Vector3 = Vector3(0.22, 0.363, -0.65)
+const GRIP_L: Vector3 = Vector3(-0.28, 0.363, -0.65)
 const GRIP_HALF_LEN: float = 0.05
 
 @export var paint: Color = Color(0.98, 0.76, 0.02) # Chennai auto yellow
