@@ -25,6 +25,21 @@ SRC = police.ROOT / "assets_src" / "incoming" / "models" / "police_women"
 WOMEN = {"traffic": 1.66, "khaki": 1.64, "singappen": 1.68}
 
 
+def plain_badge(tex: np.ndarray, part) -> None:
+    """A plain silver disc over the cap badge: no emblem that could pass for an official one."""
+    pos, bone = police.texel_map(part)
+    top = part["pos"][:, 1].max()
+    cx = part["pos"][part["pos"][:, 1] > top - 0.12][:, 0].mean()
+    x, y, z = pos[..., 0], pos[..., 1], pos[..., 2]
+    r = np.hypot(x - cx, y - (top - 0.064))
+    front = (bone >= 0) & (z > 0.06)
+    cap = front & (r > 0.026) & (r < 0.040) & (tex.mean(2) < 90)
+    ring = front & (r < 0.028) & (tex.mean(2) > 70)
+    tex[ring] = np.median(tex[cap], 0)
+    tex[front & (r < 0.018)] = (150.0, 154.0, 160.0)
+    tex[front & (r < 0.014)] = (196.0, 200.0, 206.0)
+
+
 def main() -> int:
     donor, fallback = Gltf(police.CLIP_DONOR), Gltf(police.FALLBACK_CLIP_GLB)
     for name, height in WOMEN.items():
@@ -35,8 +50,11 @@ def main() -> int:
         base, extra = police.clips_for(pose_rest, police.POLICE_CLIPS, donor, fallback)
         base["signal"] = police.signal_clip(pose_rest, base["idle"])
         extra.pop("wave", None)
+        tex = np.asarray(tex, float).copy()
+        if name != "khaki":  # hers is already plain
+            plain_badge(tex, part)
         out = police.POLICE_OUT / f"{name}_woman.glb"
-        police.pack(out, part, pose_rest, np.asarray(tex, float), base, extra)
+        police.pack(out, part, pose_rest, tex, base, extra)
         print("OK  ", out.stem, len(part["idx"]) // 3, "tris")
     add_mouth.main([])
     return 0
