@@ -469,9 +469,15 @@ func spend(amount: int) -> bool:
 	return true
 
 ## Rolling Auto Stand rating: each ride nudges it toward that ride's stars.
-func record_ride_rating(stars: float) -> void:
+## A passenger who walked out rates the driver too, but that ride does not count as done.
+func record_ride_rating(stars: float, completed: bool = true) -> void:
+	var before: float = snappedf(star_rating, 0.1)
 	star_rating = clampf(lerpf(star_rating, stars, 0.15), 1.0, 5.0)
-	completed_savaris += 1
+	var now: float = snappedf(star_rating, 0.1)
+	if now < before - 0.01:
+		SignalBus.rating_dropped.emit(before, now)
+	if completed:
+		completed_savaris += 1
 	SignalBus.stand_respect_changed.emit(stand_respect_xp, star_rating)
 
 func add_respect(xp: int) -> void:
@@ -514,6 +520,7 @@ func effective_stats(vehicle_id: String) -> VehicleStats:
 	s.spring_damping_coeff *= 1.0 + 0.08 * sus
 	s.front_lateral_grip *= 1.0 + 0.06 * tyr
 	s.rear_lateral_grip *= 1.0 + 0.06 * tyr
+	s.tyre_grip *= 1.0 + 0.06 * tyr # the lateral grips alone changed nothing once a tyre slid
 	s.horn_tier = maxi(s.horn_tier, horn_equipped)
 	var paint: int = shown_paint()
 	if paint > 0:
@@ -1063,13 +1070,16 @@ const GRAPHICS_SCALE: Array[float] = [0.7, 0.85, 1.0]
 const SHADOW_FILTER: Array[int] = [RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW]
 const SHADOW_ATLAS: Array[int] = [1024, 2048, 4096]
 const MSAA_3D: Array[int] = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X]
+## SMAA also smooths High's edges. 4x MSAA was tried instead (Dec 26) but speckled the driver.
+const SCREEN_AA: Array[int] = [Viewport.SCREEN_SPACE_AA_DISABLED, Viewport.SCREEN_SPACE_AA_DISABLED, Viewport.SCREEN_SPACE_AA_SMAA]
 
 ## FrameGuard's dynamic-resolution factor (1.0 = the preset's own scale). Only FrameGuard sets it.
 var dynamic_res_factor: float = 1.0
 
 ## Most 3D pixels a preset renders (Nov 28: a tablet on High drew its full ~2.4 MP with 2x MSAA).
 ## The preset's scale is lowered further on big screens so the 3D work stays phone-sized.
-const PIXEL_BUDGET_MP: Array[float] = [1.0, 1.6, 2.3]
+## Dec 26: High raised from 2.3 to 3.0 MP (with SMAA) because edges looked jagged on a tablet.
+const PIXEL_BUDGET_MP: Array[float] = [1.0, 1.6, 3.0]
 
 ## 3D render scale = graphics preset × dynamic factor, capped by the preset's pixel budget. The
 ## HUD is 2D and stays sharp at the screen's own resolution.
@@ -1093,6 +1103,7 @@ func _apply_settings() -> void:
 	RenderingServer.directional_soft_shadow_filter_set_quality(SHADOW_FILTER[gfx])
 	RenderingServer.directional_shadow_atlas_set_size(SHADOW_ATLAS[gfx], true)
 	get_tree().root.msaa_3d = MSAA_3D[gfx] as Viewport.MSAA
+	get_tree().root.screen_space_aa = SCREEN_AA[gfx] as Viewport.ScreenSpaceAA
 	var master: int = AudioServer.get_bus_index("Master")
 	AudioServer.set_bus_volume_db(master, linear_to_db(maxf(float(settings.get("master_volume", 0.9)), 0.001)))
 

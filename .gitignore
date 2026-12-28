@@ -19,3 +19,9 @@ assets_src/incoming/art/
 
 # Sentry Godot SDK: installed by tools/sentry/install_sentry_addon.sh (CI does this), never committed.
 addons/sentry/
+
+# Signing keys never go in git.
+*.jks
+*.p12
+*.pfx
+*.pks

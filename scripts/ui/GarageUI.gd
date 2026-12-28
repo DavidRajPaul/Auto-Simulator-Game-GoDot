@@ -97,6 +97,8 @@ func _ready() -> void:
 	if GameState.is_wrecked():
 		_on_wrecked.call_deferred(true)
 	SignalBus.back_requested.connect(func() -> void:
+		if get_tree().get_first_node_in_group("blocking_dialog") != null:
+			return
 		if not is_open():
 			open_pause()
 		elif _modal_title.text != _shift_title:

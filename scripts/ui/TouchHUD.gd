@@ -205,6 +205,8 @@ func _ready() -> void:
 		_flash(_stall_text, 3.0, Tone.WARN)
 		_set_button_visible("KickStart", true))
 	SignalBus.tutorial_highlight.connect(_on_tutorial_highlight)
+	# A ribbon still up when the tutorial starts would sit on top of the coach strip.
+	SignalBus.tutorial_step_started.connect(func(_i: Dictionary) -> void: _show_banner("", Tone.BONUS))
 	SignalBus.weather_changed.connect(func(_r: bool) -> void: _refresh_wiper_visibility())
 	_set_button_visible("KickStart", false)
 	_set_button_visible("FloodRescue", false)

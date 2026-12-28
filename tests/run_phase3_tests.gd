@@ -44,9 +44,14 @@ func _run() -> void:
 	var mm: MiniMap = main.get_node("PassengerHUD").minimap
 	_check("Mini-map built its road grid", mm != null and not mm._grid.is_empty())
 	await _test_haggle_timeout(savari, auto)
+	_test_ride_comfort()
+	await _test_passenger(savari, auto)
+	_test_patience_rules()
+	await _test_walk_out(savari, auto)
 	await _test_full_ride(savari, auto, main)
 	await _test_comfort_and_near_miss(savari, auto)
 	await _test_near_miss_detector(traffic, auto)
+	await _test_alert_sounds() # waits 8 s, in which the parked auto may take a new rider: last
 
 	print("\n=== %d passed, %d failed ===" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
@@ -170,6 +175,119 @@ func _stop(auto: AutoRickshawController) -> void:
 	auto.linear_velocity = Vector3.ZERO
 	auto.angular_velocity = Vector3.ZERO
 
+## Dec 23 tester report: "accepted the ride but did not know what to do … there was no passenger".
+func _test_passenger(savari: SavariManager, auto: AutoRickshawController) -> void:
+	var said: Array[String] = []
+	var on_hint: Callable = func(t: String, _s: float) -> void: said.append(t)
+	SignalBus.hint_requested.connect(on_hint)
+	var p: RidePassenger = savari.passenger
+	var seen: Array[String] = []
+	for id: String in ["it_commuter", "tnagar_shopper", "tourist", "monsoon_rider", "college_student"]:
+		_stop(auto)
+		savari.state = SavariManager.State.CRUISING
+		savari._clear_unscripted_hails()
+		var h: Dictionary = savari.spawn_hail_at(_kerb_ahead(savari, auto, 4.0), _rider(id))
+		savari.start_haggle(h)
+		if savari.state != SavariManager.State.HAGGLING:
+			continue
+		said.clear()
+		SignalBus.haggle_choice_made.emit(FareCalculator.Choice.ACCEPT)
+		var walked: bool = p.state == RidePassenger.State.WALKING
+		var started: bool = savari.state == SavariManager.State.RIDING # never waits for the passenger
+		for i: int in 480:
+			_stop(auto)
+			await _physics(1)
+			if p.is_seated():
+				break
+		await _physics(3)
+		var model: Node3D = auto.get_node("Model") as Node3D
+		var hip: Vector3 = Vector3.INF
+		if p.is_seated():
+			var sk: Skeleton3D = p._skeleton
+			hip = (model.global_transform.affine_inverse() * sk.global_transform) * sk.get_bone_global_pose(sk.find_bone("Hips")).origin
+		if walked and started and p.is_seated() and p.body.is_visible_in_tree() and hip.distance_to(RidePassenger.SEAT_HIP) < 0.15 and is_equal_approx(p._pose.influence, 1.0):
+			seen.append(id)
+		if id == "it_commuter":
+			_check("Once the passenger is in, the game says what to do", said.has(tr("RIDE_GUIDE_GO") % str(savari.destination["name"])), str(said))
+			var ch: Node3D = p.body
+			said.clear()
+			savari._tick_guide(0.1, 50.0)
+			savari._tick_guide(0.1, 40.0)
+			_check("Near the drop-off it says how to finish, once", said == [tr("RIDE_GUIDE_STOP")], str(said))
+			savari.complete_ride()
+			_check("At the drop-off the passenger gets out and walks off", p.state == RidePassenger.State.GETTING_OUT and ch.get_parent() == p)
+			await _physics(int(RidePassenger.LEAVE_MAX_S * 60.0) + 60)
+			_check("Then goes back to the pool, ready to wait on a kerb again", p.state == RidePassenger.State.NONE and ch.get_parent() == null
+				and (savari._character_pool[str(ch.get_meta("person_id"))] as Array).has(ch) and ch.position == Vector3.ZERO)
+		else:
+			savari.abandon_ride()
+			_check("Fire: %s is gone from the seat at once" % id, p.state == RidePassenger.State.NONE and p.body == null)
+	_check("Every kind of rider walks up and sits on the back seat", seen.size() == 5, str(seen))
+	await _test_boarding_smooth(savari, auto)
+	# Driving off before they arrive: seated at once, never left behind or dragged.
+	_stop(auto)
+	savari.state = SavariManager.State.CRUISING
+	savari.start_haggle(savari.spawn_hail_at(_kerb_ahead(savari, auto, 6.0), _rider("it_commuter")))
+	SignalBus.haggle_choice_made.emit(FareCalculator.Choice.ACCEPT)
+	auto.linear_velocity = -auto.global_transform.basis.z * 6.0
+	await _physics(8)
+	_check("Driving off early seats the passenger at once", p.is_seated() or p.state == RidePassenger.State.CLIMBING, str(p.state))
+	savari.abandon_ride()
+	_stop(auto)
+	savari.state = SavariManager.State.CRUISING
+	savari._clear_unscripted_hails()
+	SignalBus.hint_requested.disconnect(on_hint)
+
+## "Make sure there is no glitches": every frame of boarding and getting out, from eight sides. No
+## jumps, never through the auto's body, never under the ground, and it always ends seated.
+func _test_boarding_smooth(savari: SavariManager, auto: AutoRickshawController) -> void:
+	var p: RidePassenger = savari.passenger
+	var worst: float = 0.0
+	var where: String = ""
+	var worst_drop: float = 0.0
+	var through: int = 0
+	var seated: int = 0
+	var slowest: float = 0.0
+	for k: int in 8:
+		_stop(auto)
+		var ang: float = TAU * float(k) / 8.0
+		var from: Vector3 = auto.global_position + Vector3(sin(ang), 0.0, cos(ang)) * 5.5
+		var ch: Node3D = savari._take_character(["young_man", "woman_saree_green"][k % 2])
+		savari.add_child(ch)
+		ch.global_position = Vector3(from.x, SignalBus.surface_height(from.x, from.z, 0.0), from.z)
+		p.board(ch)
+		var last: Vector3 = ch.global_position
+		var frames: int = 0
+		while not p.is_seated() and frames < 600:
+			_stop(auto)
+			await get_tree().process_frame
+			frames += 1
+			if p.state == RidePassenger.State.WALKING:
+				var at: Vector3 = auto.global_transform.affine_inverse() * ch.global_position
+				if absf(at.x) < 0.7 and absf(at.z) < 1.3:
+					through += 1
+			var step: float = ch.global_position.distance_to(last)
+			if step > worst:
+				worst = step
+				where = "side %d state %d y %.2f -> %.2f" % [k, p.state, last.y, ch.global_position.y]
+			worst_drop = worst_drop if p.state != RidePassenger.State.WALKING else maxf(worst_drop, SignalBus.surface_height(ch.global_position.x, ch.global_position.z, 0.0) - ch.global_position.y)
+			last = ch.global_position
+		slowest = maxf(slowest, frames / 60.0)
+		seated += 1 if p.is_seated() else 0
+		p.alight()
+		for i: int in 150:
+			_stop(auto)
+			await get_tree().process_frame
+			if ch.global_position.distance_to(last) > worst:
+				worst = ch.global_position.distance_to(last)
+				where = "side %d getting out %d y %.2f -> %.2f" % [k, i, last.y, ch.global_position.y]
+			last = ch.global_position
+		p.release()
+	_check("Boarding from all 8 sides ends seated, within 6 s", seated == 8 and slowest < 6.0, "%d seated, slowest %.1f s" % [seated, slowest])
+	_check("No jump in any frame of getting in or out", worst < 0.12, "biggest step %.3f m, %s" % [worst, where])
+	_check("Nobody walks through the auto", through == 0, "%d frames" % through)
+	_check("Feet never sink into the ground (a kerb takes a stride)", worst_drop < 0.24, "%.3f m" % worst_drop)
+
 func _test_haggle_timeout(savari: SavariManager, auto: AutoRickshawController) -> void:
 	_events.clear()
 	var respect_before: int = GameState.stand_respect_xp
@@ -238,17 +356,265 @@ func _test_comfort_and_near_miss(savari: SavariManager, auto: AutoRickshawContro
 		_check("Second ride starts", false)
 		return
 	savari.comfort = 1.0
-	for i: int in 60:
-		SignalBus.vehicle_dynamics.emit(1.1, 0.0, 0.0) # hard cornering at 1.1 g
-	_check("Hard cornering spills the tea cup", savari.comfort < 0.8, "comfort %.2f" % savari.comfort)
+	savari._speed_kmh = 50.0
+	for i: int in 120:
+		SignalBus.vehicle_dynamics.emit(1.1, 0.0, 0.0) # hard cornering at 1.1 g, 50 km/h
+	_check("Hard cornering at speed costs comfort", savari.comfort < 0.8, "comfort %.2f" % savari.comfort)
 	var c: float = savari.comfort
 	SignalBus.vehicle_dynamics.emit(0.0, 0.0, 2.0) # speed breaker at speed
-	_check("Speed breaker jolt spills more", savari.comfort < c)
+	_check("Speed breaker jolt costs more", savari.comfort < c)
 	SignalBus.near_miss.emit(0.3)
 	_check("Near misses are counted on the ride", savari.near_misses == 1)
 	savari.complete_ride()
 	savari._state_timer = 0.0
 	await _physics(2)
+
+## RideComfort on its own (Dec 24): what costs, what doesn't, what comes back, what is said.
+func _test_ride_comfort() -> void:
+	var strict: PassengerArchetype = _rider("tnagar_shopper")
+	var dt: float = 1.0 / 60.0
+	var f: RideComfort = RideComfort.new()
+	for i: int in 480: # a 0.15 s steering tap every second
+		f.step(dt, 0.7 * (1.0 if (i / 60) % 2 == 0 else -1.0) if i % 60 < 9 else 0.0, 0.0, 0.0, 50.0, strict, 1.0)
+	_check("Small steering taps at 50 km/h are free", f.value > 0.98, "%.3f" % f.value)
+	f.reset()
+	var v: float = 50.0
+	while v > 0.0:
+		f.step(dt, 0.0, -1.1, 0.0, v, strict, 1.0)
+		v -= 1.1 * 9.8 * 3.6 * dt
+	_check("One stop from 50 km/h costs almost nothing", f.value > 0.93, "%.3f" % f.value)
+	f.reset()
+	for i: int in 150:
+		f.step(dt, 0.65, 0.0, 0.0, 22.0, strict, 1.0)
+	_check("A slow corner costs almost nothing", f.value > 0.93, "%.3f" % f.value)
+	f.reset()
+	for i: int in 240:
+		f.step(dt, 0.7, 0.0, 0.0, 55.0, strict, 1.0)
+	_check("Throwing it round fast corners does cost", f.value < 0.6, "%.3f" % f.value)
+	_check("The passenger says it is the turns", f.reaction() == "turn")
+	_check("…and does not nag", f.reaction() == "")
+	var low: float = f.value
+	for i: int in 60 * 60:
+		f.step(dt, 0.0, 0.0, 0.0, 40.0, strict, 1.0)
+	_check("A minute of smooth driving wins most of it back, not all", f.value > low + 0.15 and f.value < 0.95 and is_equal_approx(f.value, f.cap), "%.2f -> %.2f" % [low, f.value])
+	f.reset()
+	f.lose("crash", 0.3)
+	_check("A crash is named", f.reaction() == "crash")
+	var said: String = ""
+	for i: int in 60 * 40:
+		f.step(dt, 0.0, 0.0, 0.0, 40.0, strict, 1.0)
+		var r: String = f.reaction()
+		said = r if r != "" else said
+	_check("A calmed passenger says so", said == "smooth", said)
+	var before: float = f.value
+	for i: int in 600:
+		f.step(dt, 0.0, 0.0, 0.0, 0.0, strict, 1.0)
+	_check("Standing still refills nothing", is_equal_approx(f.value, before))
+	for reason: String in ["BRAKE", "TURN", "CLOSE", "BUMP", "CRASH", "SMOOTH", "BEHIND"]:
+		for n: int in SavariManager.REACTION_LINES:
+			for loc: String in ["en", "ta"]:
+				TranslationServer.set_locale(loc)
+				if tr("REACT_%s_%d" % [reason, n + 1]).begins_with("REACT_"):
+					_check("Line REACT_%s_%d in %s" % [reason, n + 1, loc], false)
+	TranslationServer.set_locale("en")
+	var it: PassengerArchetype = _rider("it_commuter")
+	_check("Five stars earn a visibly better price than three", FareCalculator.rider_limit(100, it, PackedStringArray(), 0.0, 0.5, 5.0) >= FareCalculator.rider_limit(100, it, PackedStringArray(), 0.0, 0.5, 3.0) + 20)
+
+## RidePatience on its own (Dec 24): who gets warned, who doesn't, and how it ends.
+func _test_patience_rules() -> void:
+	var r: PassengerArchetype = _rider("it_commuter")
+	var p: RidePatience = RidePatience.new()
+	for i: int in 60 * 300:
+		p.step(1.0 / 60.0, 0.0)
+	_check("Five minutes stuck in traffic: no warning", p.level == RidePatience.Level.CALM)
+	for i: int in 100:
+		p.drove(3.0, -3.0)
+		p.step(0.2, 30.0)
+	_check("300 m the wrong way (a lost player): still no warning", p.level == RidePatience.Level.CALM)
+	for i: int in 200:
+		p.drove(3.0, 3.0)
+		p.step(0.2, 30.0)
+	_check("Turning round wipes it out", p.stray_m == 0.0)
+	var ups: Array[float] = []
+	var driven: float = 0.0
+	for i: int in 700:
+		p.drove(2.0, -2.0)
+		driven += 2.0
+		if p.step(0.2, 36.0) > 0:
+			ups.append(driven)
+	_check("Driving on regardless: three warnings, then the police", ups.size() == 4 and p.level == RidePatience.Level.POLICE and ups[0] >= 340.0 and p.cause == "stray", str(ups))
+	p.reset()
+	var gaps: Array[int] = []
+	for i: int in 60 * 60:
+		if i % 20 == 0:
+			p.crash(12.0, r)
+		if p.step(1.0 / 60.0, 30.0) > 0:
+			gaps.append(i)
+	var ok: bool = gaps.size() == 4
+	for i: int in range(1, gaps.size()):
+		ok = ok and gaps[i] - gaps[i - 1] >= int(RidePatience.STEP_GAP_S * 60.0) - 2
+	_check("However wild, each warning leaves time to react", ok and p.cause == "crash", str(gaps))
+	p.reset()
+	p.crash(3.0, r)
+	_check("Small bumps never count", p.crash_anger == 0.0)
+	p.crash(12.0, r)
+	p.step(0.1, 30.0)
+	_check("One bad crash alone is not a warning", p.level == RidePatience.Level.CALM)
+	p.crash(12.0, r)
+	p.step(0.1, 30.0)
+	var warned: bool = p.level == RidePatience.Level.WORRIED
+	var calmed: bool = false
+	for i: int in 60 * 60:
+		calmed = p.step(1.0 / 60.0, 35.0) < 0 or calmed
+	_check("Careful driving calms them down again", warned and calmed and p.level == RidePatience.Level.CALM)
+	for key: String in ["WARN_STRAY_1", "WARN_CRASH_1", "WARN_2", "WARN_3", "WARN_4", "WARN_CALM", "WARN_HINT_1", "WARN_HINT_2", "WARN_HINT_3", "WARN_HINT_4", "SCOLD_1", "SCOLD_2", "SCOLD_3", "WALK_OUT_NOTE", "FINE_REASON_COMPLAINT", "FINE_TIP_COMPLAINT"]:
+		for loc: String in ["en", "ta"]:
+			TranslationServer.set_locale(loc)
+			if tr(key) == key:
+				_check("%s has %s text" % [key, loc], false)
+	TranslationServer.set_locale("en")
+
+## Dec 24: a lower rating is heard, and the police siren is not the ambulance's.
+func _test_alert_sounds() -> void:
+	var sfx: UISfx = UISfx.new()
+	add_child(sfx)
+	await get_tree().process_frame
+	var drops: Array[Vector2] = []
+	var on_drop: Callable = func(a: float, b: float) -> void: drops.append(Vector2(a, b))
+	SignalBus.rating_dropped.connect(on_drop)
+	var stars0: float = GameState.star_rating
+	var rides0: int = GameState.completed_savaris
+	GameState.star_rating = 4.5
+	GameState.record_ride_rating(5.0)
+	GameState.star_rating = 4.5
+	GameState.record_ride_rating(4.4)
+	_check("A better ride, or a change too small to see, is silent", drops.is_empty(), str(drops))
+	GameState.star_rating = 4.5
+	GameState.record_ride_rating(2.0)
+	_check("A visible drop is announced once", drops.size() == 1 and drops[0].y < drops[0].x, str(drops))
+	sfx.last_played = ""
+	await _physics(int(UISfx.RATING_DROP_AFTER_S * 60.0) + 20)
+	_check("The rating alert plays", sfx.last_played == "rating_drop", sfx.last_played)
+	SignalBus.police_called.emit()
+	await _physics(30)
+	_check("Calling the police brings the siren", sfx.siren.playing and (sfx.siren.stream as AudioStreamOggVorbis).loop)
+	_check("It has its own sound, not the ambulance's", sfx.siren.stream != TrafficVehicleAI._siren_stream and sfx.siren.stream.get_length() < 2.1)
+	await _physics(int((UISfx.SIREN_IN_S + UISfx.SIREN_HOLD_S + UISfx.SIREN_OUT_S) * 60.0) + 30)
+	_check("And it fades away by itself", not sfx.siren.playing)
+	SignalBus.rating_dropped.disconnect(on_drop)
+	GameState.star_rating = stars0
+	GameState.completed_savaris = rides0
+	sfx.queue_free()
+
+func _start_ride(savari: SavariManager, auto: AutoRickshawController, id: String) -> void:
+	_stop(auto)
+	savari.passenger.release()
+	savari.state = SavariManager.State.CRUISING
+	savari._clear_unscripted_hails()
+	savari.start_haggle(savari.spawn_hail_at(_kerb_ahead(savari, auto, 4.0), _rider(id)))
+	SignalBus.haggle_choice_made.emit(FareCalculator.Choice.ACCEPT)
+	for i: int in 480:
+		_stop(auto)
+		await _physics(1)
+		if savari.passenger.is_seated():
+			break
+	savari.set_physics_process(false) # driven by hand from here
+
+func _test_walk_out(savari: SavariManager, auto: AutoRickshawController) -> void:
+	var said: Array[String] = []
+	var ended: Array[String] = []
+	var fines: Array[Dictionary] = []
+	var on_said: Callable = func(why: String, t: String) -> void: said.append("%s:%s" % [why, t])
+	var on_end: Callable = func(t: String) -> void: ended.append(t)
+	var on_fine: Callable = func(i: Dictionary) -> void: fines.append(i)
+	SignalBus.passenger_reacted.connect(on_said)
+	SignalBus.ride_abandoned.connect(on_end)
+	SignalBus.traffic_fine_issued.connect(on_fine)
+	var fines_mode: Variant = GameState.settings.get("traffic_fines", 0)
+	var stars0: float = GameState.star_rating
+	var due0: int = GameState.fine_due_inr
+	GameState.settings["traffic_fines"] = GameState.FINES_ON
+
+	# Worried only: a stop is just a stop.
+	await _start_ride(savari, auto, "it_commuter")
+	var rides: int = GameState.completed_savaris
+	var money: int = GameState.wallet_inr
+	savari.patience.stray_m = 360.0
+	savari._speed_kmh = 30.0
+	savari._tick_patience(0.1)
+	savari._speed_kmh = 0.0
+	for i: int in 50:
+		savari._tick_patience(0.1)
+	_check("Warning 1: stopping at a signal keeps the ride", savari.state == SavariManager.State.RIDING and said.size() == 1 and said[0].contains("Anna"), str(said))
+	# Angry: a stop is where they get out.
+	savari.patience.stray_m = 600.0
+	savari._speed_kmh = 30.0
+	for i: int in 100:
+		savari._tick_patience(0.1)
+	_check("Warning 2 asks to stop", savari.patience.level == RidePatience.Level.ANGRY and savari.state == SavariManager.State.RIDING)
+	savari._speed_kmh = 0.0
+	for i: int in 15:
+		if savari.state == SavariManager.State.RIDING:
+			savari._tick_patience(0.1)
+	_check("Stopping then lets them out, with a scolding", savari.state == SavariManager.State.COOLDOWN and ended.size() == 1 and savari.passenger.state == RidePassenger.State.GETTING_OUT)
+	_check("No fare, no ride counted, a lower rating, no fine", GameState.wallet_inr == money and GameState.completed_savaris == rides and GameState.star_rating < stars0 and fines.is_empty())
+	var ch: Node3D = savari.passenger.body
+	var from: Vector3 = ch.global_position
+	for i: int in 150:
+		await get_tree().process_frame
+	_check("They hurry off on foot", savari.passenger.state == RidePassenger.State.LEAVING and (ch.global_position.distance_to(from) > 2.0 or savari.passenger._halted))
+
+	# Ignored to the end: one fine, and out at the first slow moment.
+	await _start_ride(savari, auto, "tnagar_shopper")
+	money = GameState.wallet_inr
+	savari.patience.stray_m = 1200.0
+	savari._speed_kmh = 45.0
+	for i: int in 600:
+		savari._tick_patience(0.1)
+	_check("Three ignored warnings: the police fine, once", fines.size() == 1 and str(fines[0]["reason"]) == "complaint" and savari.state == SavariManager.State.RIDING, "%d fines" % fines.size())
+	_check("They stay seated while the auto is fast", savari.passenger.is_seated())
+	savari._speed_kmh = 10.0
+	savari._tick_patience(0.1)
+	_check("They jump out when it slows down", savari.state == SavariManager.State.COOLDOWN and ended.size() == 2)
+
+	# Fines switched off in Settings: still no fine.
+	GameState.settings["traffic_fines"] = GameState.FINES_OFF
+	savari.patience.level = RidePatience.Level.POLICE
+	savari._report_to_police()
+	_check("Settings > fines off is respected", fines.size() == 1)
+
+	# At the destination the ride simply ends well, whatever was said on the way.
+	await _start_ride(savari, auto, "it_commuter")
+	savari.patience.stray_m = 600.0
+	savari.patience.level = RidePatience.Level.ANGRY
+	savari.destination["pos"] = savari._player_pos
+	savari._speed_kmh = 0.0
+	for i: int in 30:
+		if savari.state == SavariManager.State.RIDING:
+			savari._tick_ride(0.1)
+	_check("Reaching the destination still pays", savari.state == SavariManager.State.PAYOUT)
+	# Tutorial: never.
+	await _start_ride(savari, auto, "it_commuter")
+	GameState.tutorial_active = true
+	savari.patience.stray_m = 5000.0
+	savari._speed_kmh = 30.0
+	for i: int in 300:
+		savari._tick_patience(0.1)
+	_check("Never in the tutorial", savari.patience.level == RidePatience.Level.CALM and savari.state == SavariManager.State.RIDING)
+	GameState.tutorial_active = false
+	savari.patience.reset()
+	savari.abandon_ride()
+
+	savari.set_physics_process(true)
+	savari.state = SavariManager.State.CRUISING
+	savari._clear_unscripted_hails()
+	savari.passenger.release()
+	GameState.settings["traffic_fines"] = fines_mode
+	GameState.star_rating = stars0
+	GameState.fine_due_inr = due0
+	SignalBus.passenger_reacted.disconnect(on_said)
+	SignalBus.ride_abandoned.disconnect(on_end)
+	SignalBus.traffic_fine_issued.disconnect(on_fine)
 
 func _test_near_miss_detector(traffic: ChennaiTrafficManager, auto: AutoRickshawController) -> void:
 	_events.erase("near_miss")

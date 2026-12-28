@@ -54,6 +54,8 @@ func _run() -> void:
 	await _reset_auto(auto)
 	await _test_feel_targets(auto)
 	await _reset_auto(auto)
+	await _test_no_spin(auto)
+	await _reset_auto(auto)
 	await _test_horn(traffic, auto)
 	await _test_water_stall_and_kick_start(auto)
 	_test_passenger_mass(auto)
@@ -186,6 +188,40 @@ func _test_feel_targets(auto: AutoRickshawController) -> void:
 		radius += Vector2(p.x - centre.x, p.z - centre.z).length()
 	radius /= float(pts.size())
 	_check("U-turn radius at 10 km/h ≈ 2.4 m (1.5–3.2)", radius >= 1.5 and radius <= 3.2, "%.2f m" % radius)
+
+## Dec 23 tester report: "it skids and spins around". ACCEL held + a full-lock tap used to slide
+## the auto past 100 deg. Better tyres must also really turn tighter (they changed nothing).
+func _test_no_spin(auto: AutoRickshawController) -> void:
+	var stock: float = auto.stats.tyre_grip
+	var turned: Array[float] = []
+	for grip: float in [1.0, 1.18]:
+		auto.stats.tyre_grip = grip
+		for kmh: float in [30.0, 55.0]:
+			await _reset_auto(auto)
+			auto.linear_velocity = -auto.global_transform.basis.z * (kmh / 3.6)
+			Input.action_press("accelerate")
+			await _physics(6)
+			Input.action_press("steer_left")
+			var slip: float = 0.0
+			var yaw: float = auto.global_rotation.y
+			var turn: float = 0.0
+			for i: int in 120:
+				await get_tree().physics_frame
+				if i < 60:
+					turn += angle_difference(yaw, auto.global_rotation.y)
+					yaw = auto.global_rotation.y
+				var v: Vector3 = Vector3(auto.linear_velocity.x, 0.0, auto.linear_velocity.z)
+				var f: Vector3 = -auto.global_transform.basis.z
+				f.y = 0.0
+				if v.length() > 2.0:
+					slip = maxf(slip, rad_to_deg(f.angle_to(v)))
+			Input.action_release("steer_left")
+			Input.action_release("accelerate")
+			turned.append(rad_to_deg(turn))
+			_check("Hard turn on the throttle at %.0f km/h (grip %.2f) never spins" % [kmh, grip], slip < 25.0 and auto.global_transform.basis.y.y > 0.8, "slide %.0f deg" % slip)
+	auto.stats.tyre_grip = stock
+	_check("It still turns well at 30 km/h", turned[0] > 35.0, "%.0f deg in 1 s" % turned[0])
+	_check("Better tyres turn tighter", turned[2] > turned[0] * 1.08 and turned[3] > turned[1] * 1.08, str(turned))
 
 func _test_horn(traffic: ChennaiTrafficManager, auto: AutoRickshawController) -> void:
 	_park_all(traffic)

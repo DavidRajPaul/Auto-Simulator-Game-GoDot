@@ -29,6 +29,7 @@ const CLUE_EFFECT: Dictionary = {"late": 0.16, "bags": 0.1, "rain": 0.13, "night
 const GREED_PENALTY: float = 0.04
 const MAX_GREED_STREAK: int = 5
 const GREEDY_OVER: float = 0.22 # An ask this far past the top price is an insult.
+const STAR_WEIGHT: float = 0.12
 const MIN_ASK_STEP_INR: int = 10
 const HIGH_ASK_RATIO: float = 1.3
 const COUNTER_SHARE: float = 0.6 # A counter moves this far toward the top price.
@@ -48,7 +49,9 @@ static func rider_limit(meter: int, rider: PassengerArchetype, clues: PackedStri
 		ratio += float(CLUE_EFFECT.get(clue, 0.0))
 	ratio += 0.05 * clampf(prestige, 0.0, 1.0)
 	ratio += 0.16 * (clampf(demand, 0.0, 1.0) - 0.5) # Rush hour: fewer free autos.
-	ratio += 0.06 * (clampf(stars, 1.0, 5.0) - 4.5)
+	# Dec 24: doubled from 0.06. On a 50-100 rupee fare the old 3 % for five stars vanished in the
+	# rounding to 5 rupees, so good driving never showed up in a price.
+	ratio += STAR_WEIGHT * (clampf(stars, 1.0, 5.0) - 4.5)
 	ratio -= GREED_PENALTY * float(clampi(greed_streak, 0, MAX_GREED_STREAK)) # Word spreads at the stand.
 	return maxi(meter, round5(float(meter) * ratio))
 

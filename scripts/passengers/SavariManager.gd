@@ -33,9 +33,11 @@ const CLUE_ODDS: Dictionary = {
 const PAYOUT_SECONDS: float = 3.0
 ## Scripted (tutorial / mission) riders: plenty of time to read the card, and they always agree.
 const SCRIPTED_HAGGLE_SECONDS: float = 60.0
-## Straight-line trip length (real metres, the map is 1 : 1): ~0.8–3 km by road, 2–5 min.
-const MIN_TRIP_M: float = 600.0
-const MAX_TRIP_M: float = 2400.0
+## Straight-line trip length (real metres, the map is 1 : 1). Raised Dec 23 (testers: "fares are low"): most
+## rides sat inside the ₹50 minimum. The meter itself is the real one and stays.
+const MIN_TRIP_M: float = 800.0
+const MAX_TRIP_M: float = 2600.0
+const SCRIPTED_OPEN_RATIO: float = 0.8
 const REROUTE_OFF_ROUTE_M: float = 30.0
 const RIDE_UPDATE_INTERVAL_S: float = 0.2
 ## Which low-poly person each passenger archetype looks like (PersonMesh.Style).
@@ -54,6 +56,7 @@ const ARCHETYPE_PEOPLE: Dictionary = {
 	"tnagar_shopper": ["woman_saree_green", "woman_saree_maroon", "woman_saree_violet", "woman_saree_kanchi"],
 	"monsoon_rider": ["old_man_veshti"],
 	"college_student": ["girl_churidar", "girl_pavadai", "woman_coat"],
+	"tourist": ["mixamo_ch22", "woman_coat"], # was a plain procedural figure that can't sit down
 }
 const PEOPLE_DIR: String = "res://assets/models/people/"
 ## The auto catches fire mid-ride: the rider gets out on the kerb side (left: India drives on the
@@ -80,7 +83,32 @@ var destination: Dictionary = {}
 var route: Dictionary = {}
 var agreed_offer: int = 0
 var agreed_fare: int = 0
-var comfort: float = 1.0
+## Comfort lives in RideComfort (what costs it, what refills it, what the passenger says).
+var feel: RideComfort = RideComfort.new()
+var comfort: float:
+	get:
+		return feel.value
+	set(v):
+		feel.reset()
+		feel.value = clampf(v, 0.0, 1.0)
+## Warnings when the driver goes rogue, then out (RidePatience).
+var patience: RidePatience = RidePatience.new()
+const LEAVE_STOPPED_S: float = 1.2
+## After the police call they jump out as soon as it is safe to.
+const JUMP_OUT_KMH: float = 12.0
+const COMPLAINT_FINE_INR: int = 200
+const WALK_OUT_STARS: float = 2.0
+const POLICE_STARS: float = 1.0
+const WALK_OUT_RESPECT: int = -5
+const POLICE_RESPECT: int = -10
+var _stopped_s: float = 0.0
+var _last_left_m: float = -1.0
+var _last_drive_pos: Vector3 = Vector3.ZERO
+const REACTION_LINES: int = 3
+const BEHIND_AGAIN_S: float = 15.0
+var _react_last: Dictionary = {}
+var _route_behind: bool = false
+var _behind_said_s: float = 0.0
 var time_left_s: float = 0.0
 var near_misses: int = 0
 var _haggle_timer: float = 0.0
@@ -112,6 +140,14 @@ var _rider_person: String = "" # the people/*.glb id the current rider is played
 ## Savari dialogue + voices (SavariVoice): the rider's voice for the ride under way.
 var voice: SavariVoice
 var _rider_voice: String = "man"
+## The passenger you see: walks up, sits on the rear bench, gets out (RidePassenger).
+var passenger: RidePassenger
+## What to do now, in words (Dec 23 tester: "accepted the ride but did not know what to do").
+const GUIDE_SHOW_S: float = 6.0
+const GUIDE_IDLE_S: float = 12.0
+const GUIDE_STOP_M: float = 70.0
+var _guide_idle_s: float = 0.0
+var _guide_stop_told: bool = false
 ## A rider shouts for the auto once it is this close (and still further than the pickup).
 const CALL_M: float = 38.0
 const CALL_SHOW_S: float = 2.6
@@ -137,6 +173,11 @@ func _ready() -> void:
 	voice = SavariVoice.new()
 	voice.name = "SavariVoice"
 	add_child(voice)
+	passenger = RidePassenger.new()
+	passenger.name = "RidePassenger"
+	passenger.give_back = func(ch: Node3D) -> void: _park_character(ch.get_parent(), ch)
+	passenger.seated.connect(_guide_go)
+	add_child(passenger)
 	SignalBus.player_pose_updated.connect(_on_pose)
 	SignalBus.speed_updated.connect(func(kmh: float) -> void: _speed_kmh = kmh)
 	SignalBus.haggle_choice_made.connect(_on_haggle_choice)
@@ -145,6 +186,7 @@ func _ready() -> void:
 	SignalBus.vehicle_dynamics.connect(_on_dynamics)
 	SignalBus.player_collision.connect(_on_collision)
 	SignalBus.near_miss.connect(_on_near_miss)
+	SignalBus.route_behind_changed.connect(_on_route_behind)
 	SignalBus.road_graph_ready.connect(func(g: RoadGraph) -> void: graph = g)
 	SignalBus.scripted_hail_requested.connect(spawn_scripted_hail)
 	SignalBus.vehicle_wrecked.connect(_on_wrecked)
@@ -542,7 +584,7 @@ func start_haggle(h: Dictionary) -> void:
 	var a: PassengerArchetype = h["archetype"]
 	var scripted: bool = bool(h.get("scripted", false))
 	destination = h["destination"] if scripted else _choose_destination(a)
-	route = graph.find_route(_player_pos, destination["pos"])
+	route = graph.find_route(_player_pos, destination["pos"], _player_fwd)
 	if not bool(route.get("ok", false)):
 		_remove_hail(h)
 		_publish_hails()
@@ -556,9 +598,11 @@ func start_haggle(h: Dictionary) -> void:
 	if scripted:
 		_haggle_clues = PackedStringArray()
 		_haggle_limit = _haggle_meter
-		_haggle_offer = _haggle_meter
+		# A real but safe first bargain: she opens a little low, and both answers close the deal.
+		# (It used to be one "Accept" button, which stretched over the whole card.)
+		_haggle_offer = maxi(5, FareCalculator.round5(float(_haggle_meter) * SCRIPTED_OPEN_RATIO))
 		_haggle_patience = 1
-		_haggle_asks = []
+		_haggle_asks = [_haggle_meter]
 	else:
 		_haggle_clues = _read_rider(a)
 		_haggle_limit = FareCalculator.rider_limit(_haggle_meter, a, _haggle_clues, GameState.prestige(), demand,
@@ -590,7 +634,7 @@ func _haggle_info(line: String) -> Dictionary:
 	return {"archetype": a.id, "name": tr("RIDER_%s_NAME" % a.id.to_upper()), "line": line,
 		"destination": destination["name"], "distance_km": _haggle_trip_km * FareCalculator.REAL_KM_PER_GAME_KM,
 		"meter": _haggle_meter, "offer": _haggle_offer, "asks": _haggle_asks.duplicate(), "clues": _haggle_clues,
-		"patience": _haggle_patience, "patience_max": a.haggle_patience, "scripted": bool(_haggle_hail.get("scripted", false))}
+		"patience": _haggle_patience, "patience_max": a.haggle_patience, "stars": GameState.star_rating, "scripted": bool(_haggle_hail.get("scripted", false))}
 
 func _choose_destination(a: PassengerArchetype) -> Dictionary:
 	var options: Array[Dictionary] = []
@@ -692,13 +736,22 @@ func _close_deal(fare: int) -> void:
 	_rider_voice = str(_haggle_hail.get("voice", "man"))
 	var deal_l: Dictionary = voice.rider_line("deal", _rider_voice)
 	voice.say([deal_l])
+	var boards: bool = _rider_person != ""
+	if boards:
+		passenger.board(ch)
 	_remove_hail(_haggle_hail)
 	_haggle_hail = {}
 	_publish_hails()
 	rider = a
+	_guide_idle_s = 0.0
+	_guide_stop_told = false
+	_behind_said_s = 0.0
 	agreed_offer = offer
 	agreed_fare = fare
 	comfort = 1.0
+	patience.reset()
+	_stopped_s = 0.0
+	_last_left_m = -1.0
 	near_misses = 0
 	time_left_s = FareCalculator.ride_time_limit_s(float(route["length"]), a)
 	state = State.RIDING
@@ -707,32 +760,58 @@ func _close_deal(fare: int) -> void:
 	_publish_route(route)
 	_dest_marker.global_position = destination["pos"]
 	_dest_marker.visible = true
+	if not boards:
+		_guide_go()
 
 # --- Riding --------------------------------------------------------------------
 
 func _tick_ride(delta: float) -> void:
 	time_left_s -= delta
+	if _tick_patience(delta):
+		return
 	var dest: Vector3 = destination["pos"]
 	var flat_dist: float = Vector2(dest.x - _player_pos.x, dest.z - _player_pos.z).length()
 	if flat_dist <= DROPOFF_RADIUS_M and _speed_kmh <= STOPPED_KMH:
 		complete_ride()
 		return
+	_tick_guide(delta, flat_dist)
 	_reroute_timer -= delta
 	if _reroute_timer <= 0.0:
 		_reroute_timer = 2.0
 		if _distance_to_route() > REROUTE_OFF_ROUTE_M:
-			var r: Dictionary = graph.find_route(_player_pos, dest)
+			var r: Dictionary = graph.find_route(_player_pos, dest, _player_fwd)
 			if bool(r.get("ok", false)):
 				route = r
+				_last_left_m = -1.0 # a new route: its length says nothing about the last metres
 				_publish_route(route)
 	_ride_update_timer -= delta
 	if _ride_update_timer <= 0.0:
 		_ride_update_timer = RIDE_UPDATE_INTERVAL_S
+		_measure_progress(_remaining_route_m())
 		SignalBus.ride_updated.emit({
 			"destination": destination["name"], "remaining_m": _remaining_route_m(),
 			"time_left_s": time_left_s, "comfort": comfort, "fare": agreed_fare,
-			"near_misses": near_misses, "archetype": tr("RIDER_%s_NAME" % rider.id.to_upper()),
+			"patience": patience.level, "near_misses": near_misses, "archetype": tr("RIDER_%s_NAME" % rider.id.to_upper()),
 		})
+
+func _guide_go() -> void:
+	if state == State.RIDING and not GameState.tutorial_active:
+		SignalBus.hint_requested.emit(tr("RIDE_GUIDE_BACK" if _route_behind else "RIDE_GUIDE_GO") % str(destination["name"]), GUIDE_SHOW_S)
+
+## Says it again to a player who just sits there, and says how a ride ends once they get close.
+func _tick_guide(delta: float, dest_m: float) -> void:
+	_behind_said_s = maxf(0.0, _behind_said_s - delta)
+	if GameState.tutorial_active:
+		return
+	if dest_m < GUIDE_STOP_M:
+		if not _guide_stop_told:
+			_guide_stop_told = true
+			SignalBus.hint_requested.emit(tr("RIDE_GUIDE_STOP"), GUIDE_SHOW_S)
+		return
+	_guide_idle_s = _guide_idle_s + delta if _speed_kmh < STOPPED_KMH else 0.0
+	if _guide_idle_s >= GUIDE_IDLE_S:
+		_guide_idle_s = 0.0
+		_guide_go()
 
 ## Sat-nav: the lane-offset, corner-rounded guide line + turn-by-turn for the GPS (RouteLine),
 ## the mini-map and the full map. An empty route clears them.
@@ -768,6 +847,7 @@ func complete_ride() -> void:
 	GameState.add_inr(int(b["total"]))
 	GameState.record_ride_rating(float(b["stars"]))
 	SignalBus.passenger_alighted.emit()
+	passenger.alight()
 	_publish_route({})
 	SignalBus.ride_completed.emit(b)
 	_dest_marker.visible = false
@@ -796,6 +876,7 @@ func abandon_ride() -> void:
 	_publish_route({})
 	_dest_marker.visible = false
 	SignalBus.ride_abandoned.emit(tr("RIDER_FLED_FIRE"))
+	passenger.release() # the runner below is their double
 	_start_fleer(_rider_person)
 	rider = null
 	_rider_person = ""
@@ -906,31 +987,115 @@ func _remaining_route_m() -> float:
 func _on_dynamics(lateral_g: float, longitudinal_g: float, vertical_jolt: float) -> void:
 	if state != State.RIDING:
 		return
-	var dt: float = 1.0 / float(Engine.physics_ticks_per_second)
-	var tol: float = rider.comfort_tolerance_g
-	var spill: float = 0.0
-	if absf(lateral_g) > tol:
-		spill += (absf(lateral_g) - tol) * 0.6 * dt
-	if longitudinal_g < -0.55: # hard braking
-		spill += (-longitudinal_g - 0.55) * 0.4 * dt
-	if vertical_jolt > 0.9: # speed breaker / pothole at speed
-		spill += minf((vertical_jolt - 0.9) * 0.08, 0.15)
-	spill *= _comfort_damping
-	if rider.likes_fast_driving:
-		spill *= 0.35
-		if _speed_kmh < 20.0:
-			spill += 0.004 * dt # bored
-	comfort = clampf(comfort - spill, 0.0, 1.0)
+	feel.step(1.0 / float(Engine.physics_ticks_per_second), lateral_g, longitudinal_g, vertical_jolt, _speed_kmh, rider, _comfort_damping)
+	_react(feel.reaction())
 
 func _on_collision(impulse: float) -> void:
 	if state == State.RIDING:
-		comfort = clampf(comfort - clampf(impulse * 0.04, 0.05, 0.35), 0.0, 1.0)
+		feel.lose("crash", clampf(impulse * 0.04, 0.05, 0.35))
+		if not GameState.tutorial_active:
+			patience.crash(impulse, rider)
 
 func _on_near_miss(_clearance_m: float) -> void:
 	if state != State.RIDING:
 		return
 	near_misses += 1
-	comfort = clampf(comfort + (0.05 if rider.likes_fast_driving else -0.06), 0.0, 1.0)
+	if rider.likes_fast_driving:
+		feel.gain(0.05)
+	else:
+		feel.lose("close", RideComfort.NEAR_MISS_LOSS)
+
+## The passenger says why (three wordings each, never the same one twice running).
+func _react(reason: String) -> void:
+	if reason == "" or GameState.tutorial_active:
+		return
+	if reason != "smooth" and patience.level != RidePatience.Level.CALM:
+		return # the warnings speak louder than a remark about the brakes
+	var n: int = (int(_react_last.get(reason, -1)) + 1) % REACTION_LINES
+	_react_last[reason] = n
+	SignalBus.passenger_reacted.emit(reason, tr("REACT_%s_%d" % [reason.to_upper(), n + 1]))
+
+# --- Out of patience (Dec 24 tester idea) ------------------------------------------
+
+## Metres driven against metres gained on the route.
+func _measure_progress(left_m: float) -> void:
+	var moved: float = Vector2(_player_pos.x - _last_drive_pos.x, _player_pos.z - _last_drive_pos.z).length()
+	_last_drive_pos = _player_pos
+	if _last_left_m >= 0.0 and not GameState.tutorial_active and moved < 20.0: # further = a rescue or a respawn
+		patience.drove(moved, _last_left_m - left_m)
+	_last_left_m = left_m
+
+## True when the passenger has left.
+func _tick_patience(delta: float) -> bool:
+	if GameState.tutorial_active or not passenger_is_aboard():
+		return false
+	var change: int = patience.step(delta, _speed_kmh)
+	if change > 0:
+		_warn()
+	elif change < 0:
+		SignalBus.passenger_reacted.emit("smooth", tr("WARN_CALM"))
+	if not patience.wants_out():
+		_stopped_s = 0.0
+		return false
+	if patience.level == RidePatience.Level.POLICE:
+		if _speed_kmh <= JUMP_OUT_KMH:
+			walk_out()
+			return true
+		return false
+	_stopped_s = _stopped_s + delta if _speed_kmh <= STOPPED_KMH else 0.0
+	var dest: Vector3 = destination["pos"]
+	if _stopped_s >= LEAVE_STOPPED_S and Vector2(dest.x - _player_pos.x, dest.z - _player_pos.z).length() > DROPOFF_RADIUS_M:
+		walk_out()
+		return true
+	return false
+
+## Seated, or a rider with no character to show.
+func passenger_is_aboard() -> bool:
+	return passenger.is_seated() or passenger.state == RidePassenger.State.NONE
+
+func _warn() -> void:
+	var call_him: String = tr("CALL_THAMBI" if _rider_voice == "elder" else "CALL_ANNA")
+	var key: String = "WARN_%s_1" % patience.cause.to_upper() if patience.level == RidePatience.Level.WORRIED else "WARN_%d" % patience.level
+	SignalBus.passenger_reacted.emit("warning", tr(key) % call_him)
+	SignalBus.hint_requested.emit(tr("WARN_HINT_%d" % patience.level), GUIDE_SHOW_S)
+	if patience.level == RidePatience.Level.POLICE:
+		SignalBus.police_called.emit()
+		_report_to_police()
+
+## The complaint follows Settings > Traffic fines like every other fine, but there is no "first one
+## is free": the passenger already warned three times.
+func _report_to_police() -> void:
+	var mode: int = int(GameState.settings.get("traffic_fines", GameState.FINES_ON))
+	var place: String = graph.edges[int(graph.closest_point(_player_pos)["edge"])].road_name if graph != null else ""
+	if mode == GameState.FINES_ON:
+		GameState.issue_fine("complaint", COMPLAINT_FINE_INR, place)
+	else:
+		GameState.traffic_offence("complaint", COMPLAINT_FINE_INR, place)
+
+## They get out, say what they think and hurry off: no fare, a bad rating.
+func walk_out() -> void:
+	if state != State.RIDING:
+		return
+	var police: bool = patience.level == RidePatience.Level.POLICE
+	GameState.record_ride_rating(POLICE_STARS if police else WALK_OUT_STARS, false)
+	GameState.add_respect(POLICE_RESPECT if police else WALK_OUT_RESPECT)
+	deal_streak = 0
+	SignalBus.passenger_alighted.emit()
+	passenger.alight(true)
+	_publish_route({})
+	_dest_marker.visible = false
+	SignalBus.ride_abandoned.emit("“%s”" % tr("SCOLD_%d" % (rng.randi() % REACTION_LINES + 1)))
+	SignalBus.hint_requested.emit(tr("WALK_OUT_NOTE"), GUIDE_SHOW_S)
+	rider = null
+	_rider_person = ""
+	state = State.COOLDOWN
+	_state_timer = REJECT_COOLDOWN_S
+
+func _on_route_behind(behind: bool) -> void:
+	_route_behind = behind
+	if behind and state == State.RIDING and passenger.is_seated() and _behind_said_s <= 0.0:
+		_behind_said_s = BEHIND_AGAIN_S
+		_react("behind")
 
 func _on_pose(pos: Vector3, fwd: Vector3) -> void:
 	_player_pos = pos
