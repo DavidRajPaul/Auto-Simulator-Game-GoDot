@@ -9,20 +9,23 @@ extends Node3D
 
 ## Correct for drawn asphalt being 0.06 m above physics ground.
 const GROUND_Y: float = -0.745
-## The downloaded Chennai auto (rSquare, CC BY 4.0) is ALWAYS the body. Never swap the chassis
+## The owner's own rigged Chennai auto (made in Tripo, rigged in Blender) is ALWAYS the body. Never swap the chassis
 ## when paint changes (that once replaced the player auto with a different procedural mesh).
 ## Paint is a real recolour: PAINT_SHADER + PAINT_MASK repaint only the yellow panels (R) and
-## the canopy (G) of the original texture; wheels, chrome, seat and chassis are untouched.
-## The file's wheels are baked into the body, so the WheelModel nodes are hidden.
+## the canopy of the original texture; chrome, seat and chassis are untouched. The file is one
+## mesh with four surfaces (textured body, solid moving parts, windscreen, mirrors), already in
+## real metres; its own wheels turn (AutoRig), so the WheelModel nodes are hidden.
 const REAL_MODEL: String = "res://assets/models/vehicles/player_auto.glb"
 const PAINT_SHADER: String = "res://shaders/auto_paint.gdshader"
 const PAINT_MASK: String = "res://assets/models/vehicles/player_auto_paint_mask.png"
 const GLASS_SHADER: String = "res://shaders/auto_glass.gdshader"
-## Part ids baked into UV2.x by tools/assets/bake_auto_parts.py.
+## Part ids baked into UV2.x by tools/assets/export_player_auto.py.
 const PART_MIRROR_L: int = 1
 const PART_MIRROR_R: int = 2
 const LAMP_BREAK_WEAR: float = 70.0
-const REAL_SIZE: Vector3 = Vector3(1.3, 1.75, 2.6)
+const PARTS_SHADER: String = "res://shaders/auto_parts.gdshader"
+const MIRROR_SHADER: String = "res://shaders/auto_mirror.gdshader"
+const DRIVER_SHADER: String = "res://shaders/auto_driver.gdshader"
 ## The driver is the owner's hero (namma_auto_hero.glb) baked once into a static seated pose by
 ## tools/assets/bake_seated_hero.py: one mesh, one material (the animated file is 33 parts =
 ## 33 draw calls). Origin = his hip joint, so DRIVER_HIP is the hip point on the front bench.
@@ -31,7 +34,7 @@ const REAL_SIZE: Vector3 = Vector3(1.3, 1.75, 2.6)
 const DRIVER_MODEL: String = "res://assets/models/hero/namma_auto_hero_seated.glb"
 const DRIVER_HIP: Vector3 = Vector3(0.0, GROUND_Y + 0.80, -0.20)
 const DRIVER_SEAT: Vector3 = Vector3(0.0, GROUND_Y + 0.66, -0.36)
-## The downloaded body's own handlebar (low, just over the dash, a little left of centre): its grip
+## The auto's own handlebar (low, just over the dash, a little left of centre): its grip
 ## axes. The seated hero's fists close round these (tools/assets/bake_seated_hero.py GRIPS_AUTO).
 ## Right grip (+X) = throttle. Nov 29: an extra bar drawn here made two handlebars; never add one.
 const GRIP_R: Vector3 = Vector3(0.22, 0.293, -0.65)
@@ -53,6 +56,11 @@ var uses_real_model: bool = false
 var paint_material: ShaderMaterial
 ## The glass shader (windshield crack, mirror glass); null until the real model loads.
 var glass_material: ShaderMaterial
+var parts_material: ShaderMaterial
+var mirror_material: ShaderMaterial
+## Moving parts, lamps and live text.
+var rig: AutoRig
+var _ctrl: AutoRickshawController
 var _damage_materials: Array[ShaderMaterial] = []
 var _body_mi: MeshInstance3D
 var _damage_dirty: bool = false
@@ -68,6 +76,9 @@ func _ready() -> void:
 	SignalBus.damage_changed.connect(func() -> void: _damage_dirty = true)
 	var ctrl: AutoRickshawController = get_parent() as AutoRickshawController
 	_live = ctrl != null and ctrl.use_player_profile
+	_ctrl = ctrl
+	if ctrl != null and rig != null:
+		rig.follow(ctrl)
 	if _live:
 		add_child(AutoCharms.new())
 	if _live:
@@ -117,6 +128,26 @@ func build() -> void:
 	if driver == null:
 		driver = _make_driver()
 		add_child(driver)
+	_rig_driver()
+
+## The hero's hands turn with the bar: his one material becomes a shader that bends him.
+func _rig_driver() -> void:
+	if rig == null or not driver_is_hero() or not rig.driver_materials.is_empty() or not is_inside_tree():
+		return
+	for node: Node in driver.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = node as MeshInstance3D
+		var src: StandardMaterial3D = mi.get_active_material(0) as StandardMaterial3D
+		if src == null or src.albedo_texture == null:
+			continue
+		var mat: ShaderMaterial = ShaderMaterial.new()
+		mat.shader = load(DRIVER_SHADER) as Shader
+		mat.set_shader_parameter("albedo_tex", src.albedo_texture)
+		mat.set_shader_parameter("roughness", src.roughness)
+		var to_auto: Transform3D = global_transform.affine_inverse() * mi.global_transform
+		mat.set_shader_parameter("to_auto", Projection(to_auto))
+		mat.set_shader_parameter("from_auto", Projection(to_auto.affine_inverse()))
+		mi.set_surface_override_material(0, mat)
+		rig.driver_materials.append(mat)
 
 func _make_driver() -> Node3D:
 	var holder: Node3D = Node3D.new()
@@ -155,13 +186,31 @@ func _attach_real_model() -> void:
 	holder.name = "RealBody"
 	holder.position.y = GROUND_Y
 	add_child(holder)
-	if TrafficModelFit.attach(holder, REAL_MODEL, REAL_SIZE, true):
+	var scene: PackedScene = load(REAL_MODEL) as PackedScene if ResourceLoader.exists(REAL_MODEL) else null
+	if scene != null:
+		holder.add_child(scene.instantiate())
 		real_body = holder
 		uses_real_model = true
 		body_mesh.visible = false
 		_apply_paint_material()
+		_attach_rig()
 	else:
 		holder.queue_free()
+
+func _attach_rig() -> void:
+	if rig == null:
+		rig = AutoRig.new()
+		rig.name = "Rig"
+		rig.parts = parts_material
+		add_child(rig)
+	else:
+		rig.parts = parts_material
+		rig.refresh_style()
+	if mirror_material != null:
+		if rig.mirrors == null:
+			rig.mirrors = AutoMirrors.new()
+			add_child(rig.mirrors)
+		rig.mirrors.setup(mirror_material)
 
 ## Swaps the textured body surface to the repaint shader (same textures, stock yellow keeps the
 ## texture's own colours) and the glass to the glass shader. Both draw the visible crash damage
@@ -170,6 +219,8 @@ func _attach_real_model() -> void:
 func _apply_paint_material(_force: bool = false) -> void:
 	paint_material = null
 	glass_material = null
+	parts_material = null
+	mirror_material = null
 	_damage_materials.clear()
 	_body_mi = null
 	if real_body == null or not ResourceLoader.exists(PAINT_SHADER) or not ResourceLoader.exists(PAINT_MASK):
@@ -179,6 +230,17 @@ func _apply_paint_material(_force: bool = false) -> void:
 		for s: int in mi.mesh.get_surface_count():
 			var src: StandardMaterial3D = mi.get_active_material(s) as StandardMaterial3D
 			if src == null:
+				continue
+			if src.resource_name == "auto_solid":
+				parts_material = ShaderMaterial.new()
+				parts_material.shader = load(PARTS_SHADER) as Shader
+				parts_material.set_shader_parameter("body_colour", paint)
+				mi.set_surface_override_material(s, parts_material)
+				continue
+			if src.resource_name == "auto_mirror":
+				mirror_material = ShaderMaterial.new()
+				mirror_material.shader = load(MIRROR_SHADER) as Shader
+				mi.set_surface_override_material(s, mirror_material)
 				continue
 			if src.albedo_texture == null:
 				if src.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED and ResourceLoader.exists(GLASS_SHADER):
@@ -214,9 +276,11 @@ func _apply_paint_material(_force: bool = false) -> void:
 	_mirror_was_broken = {}
 	_refresh_damage()
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if Engine.is_editor_hint() or real_body == null:
 		return
+	if _ctrl != null and rig != null:
+		rig.drive(_ctrl, delta)
 	if _damage_dirty:
 		_damage_dirty = false
 		_refresh_damage()
@@ -244,6 +308,11 @@ func _refresh_damage() -> void:
 		mat.set_shader_parameter("mirror_l_broken", broken_l)
 		mat.set_shader_parameter("mirror_r_broken", broken_r)
 		mat.set_shader_parameter("lamp_broken", 1.0 if float(wear["lights"]) >= LAMP_BREAK_WEAR else 0.0)
+	if parts_material != null:
+		parts_material.set_shader_parameter("lamp_broken", 1.0 if float(wear["lights"]) >= LAMP_BREAK_WEAR else 0.0)
+	if mirror_material != null:
+		mirror_material.set_shader_parameter("mirror_l_broken", broken_l)
+		mirror_material.set_shader_parameter("mirror_r_broken", broken_r)
 	if glass_material != null:
 		var c: Array = marks.get("crack", [0.0, 136.0])
 		glass_material.set_shader_parameter("crack", float(wear["glass"]) / 100.0)

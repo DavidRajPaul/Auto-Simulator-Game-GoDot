@@ -15,20 +15,20 @@ uniform bool has_normal = false;
 uniform bool has_orm = false;
 uniform vec3 body_colour : source_color = vec3(0.98, 0.76, 0.02);
 uniform vec3 canopy_colour : source_color = vec3(0.07, 0.07, 0.07);
-uniform vec3 body_stock : source_color = vec3(0.987, 0.856, 0.0);
+uniform vec3 body_stock : source_color = vec3(0.871, 0.569, 0.039);
 uniform vec3 canopy_stock : source_color = vec3(0.13, 0.13, 0.13);
 uniform float roughness_scale = 1.0;
 // The file's metallicFactor (0 for the player auto). Its ORM texture has metallic = 1 everywhere,
 // which glTF multiplies by this factor; reading orm.b alone made the whole body chrome, and chrome
 // with no sky reflections renders black in shade (Nov 3 device test).
 uniform float metallic_scale = 0.0;
-uniform float canopy_min_y = 96.0;
-uniform float canopy_max_x = 68.0;
+uniform float canopy_min_y = 120.0;
+uniform float canopy_max_x = 75.0;
 uniform bool stock_paint = false;
 uniform vec4 panel_damage = vec4(0.0);
 uniform vec3 mesh_centre = vec3(0.0);
 uniform vec3 mesh_size = vec3(1.0);
-// Visible crash damage (Nov 3). Part ids are baked into UV2.x by tools/assets/bake_auto_parts.py:
+// Visible crash damage (Nov 3). Part ids are baked into UV2.x by tools/assets/export_player_auto.py:
 // 0 body, 1 left mirror, 2 right mirror, 3 windshield, 4 rear glass, 5 headlamp.
 // dents: up to 8 impact points in MESH space (the file's units, cm), w = strength 0..1. Each pushes
 // the body in towards the auto's centre line over dent_radius, bends the normal so the dent reads
@@ -105,9 +105,10 @@ void fragment() {
 	float kb = clamp(luma(base) / max(luma(body_stock), 0.001), 0.0, 1.4);
 	// The canvas is near-black in the texture: keep only a gentle shading variation.
 	float kc = clamp(0.85 + (luma(base) - luma(canopy_stock)) * 1.5, 0.65, 1.15);
+	// The yellow panels are always repainted (the texture's own yellow is nearer orange than a
+	// Chennai auto); stock paint keeps the texture's canopy.
 	vec3 col = mix(base, body_colour * kb, body_m);
-	col = mix(col, canopy_colour * kc, canopy_m);
-	if (stock_paint) { col = base; }
+	if (!stock_paint) { col = mix(col, canopy_colour * kc, canopy_m); }
 	// Road grime on worn panels (the old full-panel scratch stripes read as banding: Nov 3).
 	col = mix(col, col * 0.7, body_m * wear * 0.35);
 	// Dents: a darker crease on the rim, paint scraped to bare grey metal in irregular patches at

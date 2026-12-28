@@ -1,6 +1,6 @@
 shader_type spatial;
 // Player-auto glass (AutoRickshawModel), replacing the file's blinn1 material (dark tint, alpha
-// 0.24, rough). Part ids in UV2.x (tools/assets/bake_auto_parts.py): 1 / 2 mirror glass, 3
+// 0.24, rough). Part ids in UV2.x (tools/assets/export_player_auto.py): 1 / 2 mirror glass, 3
 // windshield, 4 rear glass. Visible crash damage (Nov 3):
 //   crack 0..1 on the windshield, grown from crack_origin (MESH x/y, cm) over crack_reach:
 //     > 0     a chip and short radial cracks

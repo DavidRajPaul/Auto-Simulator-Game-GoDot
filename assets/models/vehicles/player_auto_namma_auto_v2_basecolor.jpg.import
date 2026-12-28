@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c6pp6ne8ux2cb"
-path="res://.godot/imported/player_auto_0.png-e92fd4f3280cbe98e06608bfa7cc16f7.ctex"
+uid="uid://3tgij7v6ydeh"
+path="res://.godot/imported/player_auto_namma_auto_v2_basecolor.jpg-b870a428baf33eec75c5cb420f2d771b.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "8de94a45537205d3fd8a5f74301336a2"
+"md5": "aed481afd1bdb444dfe6ec39e392e0e0"
 }
 
 [deps]
 
-source_file="res://assets/models/vehicles/player_auto_0.png"
-dest_files=["res://.godot/imported/player_auto_0.png-e92fd4f3280cbe98e06608bfa7cc16f7.ctex"]
+source_file="res://assets/models/vehicles/player_auto_namma_auto_v2_basecolor.jpg"
+dest_files=["res://.godot/imported/player_auto_namma_auto_v2_basecolor.jpg-b870a428baf33eec75c5cb420f2d771b.ctex"]
 
 [params]
 

@@ -15,4 +15,4 @@
 | `assets/models/city/trees/mango.glb` (+ `_atlas.png`) | city trees `mango_tree/scene.gltf` (bake_cc_trees.py) | "Mango Tree" (https://sketchfab.com/3d-models/mango-tree-4b186052228d43d8b3fbb63213677de8) by stealth86 (Sketchfab), CC BY 4.0 |
 | `assets/models/city/trees/poplar_a/b/c.glb` (+ `_atlas.png`) | city trees `tree_animate/scene.gltf` (bake_cc_trees.py: 3 trees split from one mesh, leaves recoloured greener) | "Tree Animate" (https://sketchfab.com/3d-models/tree-animate-f0f9eb5e6c104bbb8e1f41c97019e6f2) by RandyGF (Sketchfab), CC BY 4.0 |
 | `assets/models/city/trees/tree_impostors.png` rows 5–14 | rendered from the three tree packs above by bake_cc_trees.py | same as the tree each row shows, CC BY 4.0 |
-| `assets/models/vehicles/player_auto.glb` | traffic/rsquare_auto_rickshaw/scene.gltf | Auto Rickshaw by rSquare (Sketchfab), CC BY 4.0 |
+| `assets/models/vehicles/player_auto.glb` | own model (Tripo Studio image-to-3D, rigged in Blender) | Owner's asset, made with a paid Tripo plan |

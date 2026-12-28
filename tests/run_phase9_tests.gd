@@ -1031,8 +1031,9 @@ func _test_seated_driver(city: Node) -> void:
 	if model.real_body != null:
 		for n: Node in model.real_body.find_children("*", "MeshInstance3D", true, false):
 			var mi: MeshInstance3D = n as MeshInstance3D
-			for v: Vector3 in mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array:
-				lo = minf(lo, (mi.global_transform * v).y)
+			for surface: int in mi.mesh.get_surface_count(): # the tyres are on the moving-parts surface
+				for v: Vector3 in mi.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX] as PackedVector3Array:
+					lo = minf(lo, (mi.global_transform * v).y)
 	var road: float = SignalBus.surface_height(auto.global_position.x, auto.global_position.z, WorldChunkStreamer.ROAD_Y)
 	_check("Auto tyres touch the drawn road surface (within 2 cm)", absf(lo - road) < 0.02 or (road < 0.0 and absf(lo - WorldChunkStreamer.ROAD_Y) < 0.02), "tyre %.3f, ground %.3f" % [lo, road])
 

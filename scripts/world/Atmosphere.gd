@@ -277,6 +277,7 @@ func apply(minute: float, rain: float) -> void:
 	var compat: bool = RenderingServer.get_current_rendering_method() == "gl_compatibility"
 	for n: Node in get_tree().get_nodes_in_group("headlight"):
 		(n as Light3D).visible = lights_on and not compat
+		n.set_meta("lamps_on", lights_on) # the auto's own lamp glass lights up with it
 		var beam: MeshInstance3D = _headlight_beam(n as Node3D)
 		if beam != null:
 			beam.visible = lights_on and compat

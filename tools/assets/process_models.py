@@ -42,9 +42,7 @@ SPECS = [
      "Tamilnadu SETC Bus 2017-2026 by Nobel Tech (Sketchfab), CC BY 4.0"),
     ("traffic/lorry.glb", "traffic/tamilnadu_lorry/scene.gltf", None, 512, False,
      "Tamilnadu Lorry by Oren garage (Sketchfab), CC BY 4.0"),
-    # The player's own auto: same rSquare model at higher detail (seen up close all the time).
-    ("vehicles/player_auto.glb", "traffic/rsquare_auto_rickshaw/scene.gltf", 0.5, 1024, False,
-     "Auto Rickshaw by rSquare (Sketchfab), CC BY 4.0"),
+    # The player's own auto is not processed here: tools/assets/export_player_auto.py writes it.
 ]
 
 

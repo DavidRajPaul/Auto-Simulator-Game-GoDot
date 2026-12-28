@@ -142,7 +142,8 @@ func _test_gears(auto: AutoRickshawController, hud: TouchHUD) -> void:
 	_check("In R, ACCEL drives backwards (within reverse limit)", back_speed < -5.0 and -back_speed <= auto.stats.reverse_max_speed_kmh + 2.0, "%.1f km/h" % back_speed)
 	Input.action_press("brake")
 	await _physics(20)
-	_check("Brake lights on while braking", auto.is_braking and (auto.get_node("BrakeLamps") as MeshInstance3D).visible)
+	await get_tree().process_frame
+	_check("Brake lights on while braking", auto.is_braking and (auto.get_node("Model") as AutoRickshawModel).rig.brake_lamp)
 	await _physics(100)
 	Input.action_release("brake")
 	_check("BRAKE stops the auto in reverse too", auto.current_speed_kmh < 1.5, "%.1f km/h" % auto.current_speed_kmh)
@@ -174,20 +175,20 @@ func _test_indicators(auto: AutoRickshawController, hud: TouchHUD) -> void:
 	await _physics(2) # physics_frame fires before nodes' _physics_process
 	Input.action_release("indicator_left")
 	_check("Left indicator on", auto.indicator == -1 and hud.indicator == -1)
-	var lamp: MeshInstance3D = auto.get_node("IndicatorLeft") as MeshInstance3D
+	var rig: AutoRig = (auto.get_node("Model") as AutoRickshawModel).rig
 	var seen_on: bool = false
 	var seen_off: bool = false
 	var blinks: int = 0
 	_events.erase("indicator_blink")
 	for i: int in 90:
 		await get_tree().physics_frame
-		seen_on = seen_on or lamp.visible
-		seen_off = seen_off or not lamp.visible
+		seen_on = seen_on or rig.indicator_left
+		seen_off = seen_off or not rig.indicator_left
 		if _events.has("indicator_blink"):
 			blinks += 1
 			_events.erase("indicator_blink")
 	_check("Indicator lamp blinks (~1.5 Hz) with ticks", seen_on and seen_off and blinks >= 2, "%d ticks in 1.5 s" % blinks)
-	_check("Right lamp stays dark", not (auto.get_node("IndicatorRight") as MeshInstance3D).visible)
+	_check("Right lamp stays dark", not rig.indicator_right)
 	Input.action_press("indicator_left")
 	await _physics(2) # physics_frame fires before nodes' _physics_process
 	Input.action_release("indicator_left")

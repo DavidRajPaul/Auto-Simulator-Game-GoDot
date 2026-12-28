@@ -45,6 +45,29 @@ const PAINTS: Array[Dictionary] = [
 	{"name": "Mylapore Saffron", "cost": 310, "body": Color(0.95, 0.45, 0.08), "canopy": Color(0.4, 0.05, 0.08), "prestige": 0.3},
 	{"name": "Neon Night", "cost": 530, "body": Color(0.75, 0.1, 0.85), "canopy": Color(0.05, 0.05, 0.1), "prestige": 0.5},
 ]
+## Wheel rim colours and the auto's lettering (cosmetic, free).
+const RIMS: Array[Dictionary] = [
+	{"name": "Silver", "colour": Color(0.72, 0.74, 0.76)},
+	{"name": "Black", "colour": Color(0.04, 0.04, 0.045)},
+	{"name": "Gold", "colour": Color(0.85, 0.62, 0.15)},
+	{"name": "Red", "colour": Color(0.7, 0.04, 0.03)},
+	{"name": "White", "colour": Color(0.92, 0.92, 0.9)},
+]
+const DEFAULT_PLATE: String = "TN 07 AB 1234"
+const PLATE_MAX_CHARS: int = 13
+const SIGN_MAX_CHARS: int = 18
+var rim_equipped: int = 0
+var plate_text: String = DEFAULT_PLATE
+var sign_text: String = ""
+
+func set_style(rim: int, plate: String, sign_words: String) -> void:
+	rim_equipped = clampi(rim, 0, RIMS.size() - 1)
+	plate_text = plate.strip_edges().left(PLATE_MAX_CHARS).to_upper()
+	if plate_text == "":
+		plate_text = DEFAULT_PLATE
+	sign_text = sign_words.strip_edges().left(SIGN_MAX_CHARS)
+	_loadout_changed()
+
 ## Dashboard charms (cosmetic; each adds a little Alangaram prestige). Index 0 = none.
 ## Models: scripts/vehicle/AutoCharms.gd, all under 400 triangles.
 const CHARMS: Array[Dictionary] = [
@@ -1120,6 +1143,7 @@ func to_dict() -> Dictionary:
 		"fines_issued": fines_issued, "warned_day": warned_day, "respect": stand_respect_xp, "rating": star_rating,
 		"rides": completed_savaris, "owned": Array(owned_vehicles), "active": active_vehicle, "upgrades": upgrades,
 		"horns_owned": horns_owned, "horn": horn_equipped, "paints": Array(paints_owned), "paint": paint_equipped, "charms": Array(charms_owned), "charm": charm_equipped,
+		"rim": rim_equipped, "plate": plate_text, "sign": sign_text,
 		"trial": {"vehicle": trial_vehicle, "return": trial_return, "day": trial_day, "paint": trial_paint, "paint_day": trial_paint_day},
 		"fuel": fuel_level, "condition": condition, "parked": parked_autos.duplicate(true), "damage": component_damage.duplicate(true), "marks": damage_marks.duplicate(true), "day": day, "minute": shift_minute, "day_stats": day_stats,
 		"settings": settings, "rain": [rain_window.x, rain_window.y], "progress": progress.to_dict(),
@@ -1167,6 +1191,9 @@ func from_dict(d: Dictionary) -> void:
 	paint_equipped = int(d.get("paint", 0)) if paints_owned.has(int(d.get("paint", 0))) else 0
 	charms_owned = PackedInt32Array(d.get("charms", [0]))
 	charm_equipped = int(d.get("charm", 0)) if charms_owned.has(int(d.get("charm", 0))) and int(d.get("charm", 0)) < CHARMS.size() else 0
+	rim_equipped = clampi(int(d.get("rim", 0)), 0, RIMS.size() - 1)
+	plate_text = str(d.get("plate", DEFAULT_PLATE)).left(PLATE_MAX_CHARS)
+	sign_text = str(d.get("sign", "")).left(SIGN_MAX_CHARS)
 	if trial_paint_day != saved_day or trial_paint <= 0 or trial_paint >= PAINTS.size() or paints_owned.has(trial_paint):
 		trial_paint = -1
 	fuel_level = float(d.get("fuel", -1.0))

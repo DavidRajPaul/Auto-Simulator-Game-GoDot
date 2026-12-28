@@ -69,8 +69,9 @@ var _auto_reversed: bool = false
 var _blink_t: float = 0.0
 var _indicator_start_yaw: float = 0.0
 var _indicator_turned: bool = false
-var _brake_lamps: MeshInstance3D
-var _indicator_lamps: Array[MeshInstance3D] = [] # [left, right]
+## The pedals as the driver's hand and foot work them (before auto-reverse swaps them).
+var throttle_input: float = 0.0
+var brake_input: float = 0.0
 var _last_kick_s: float = -10.0
 var _clock_s: float = 0.0 # physics time (deterministic under --fixed-fps)
 ## Limp mode: a badly damaged engine loses power and top speed and cuts out now and then.
@@ -165,7 +166,6 @@ func _ready() -> void:
 		SignalBus.vehicle_loadout_changed.connect(apply_stats)
 		SignalBus.engine_switch_off_requested.connect(switch_off_engine)
 	_recolour.call_deferred()
-	_build_lamps()
 	SignalBus.camera_mode_changed.connect(func(mode_name: String) -> void:
 		_self_shadows = mode_name != "Cockpit"
 		_apply_self_shadows())
@@ -376,7 +376,7 @@ func _apply_self_shadows() -> void:
 		var n: Node = stack.pop_back()
 		# Particles never cast shadows (ParticleSleep): a smoke or spray shadow is noise, and each
 		# emitter would be drawn again in the shadow pass.
-		if n is GeometryInstance3D and not n is CPUParticles3D and n.name not in ["BrakeLamps", "IndicatorLeft", "IndicatorRight"]:
+		if n is GeometryInstance3D and not n is CPUParticles3D and not n is Label3D:
 			(n as GeometryInstance3D).cast_shadow = setting
 		stack.append_array(n.get_children())
 
@@ -427,6 +427,8 @@ func _physics_process(delta: float) -> void:
 	var brake_in: float = Input.get_action_strength("brake")
 	var steer_in: float = Input.get_action_strength("steer_left") - Input.get_action_strength("steer_right")
 	var handbrake_on: bool = Input.is_action_pressed("handbrake")
+	throttle_input = throttle_in
+	brake_input = brake_in
 
 	# Read current physics velocity BEFORE handling gear changes and auto-reverse.
 	# Previously _auto_gear()/set_gear() used last tick's current_speed_kmh,
@@ -742,20 +744,13 @@ func _update_lamps(brake_in: float, delta: float) -> void:
 	if braking != is_braking:
 		is_braking = braking
 		SignalBus.brake_lights_changed.emit(is_braking)
-	if _brake_lamps != null:
-		_brake_lamps.visible = is_braking or gear == GEAR_REVERSE
 	if indicator == 0:
-		for l: MeshInstance3D in _indicator_lamps:
-			l.visible = false
 		return
 	_blink_t += delta
 	var on: bool = fmod(_blink_t * INDICATOR_BLINK_HZ, 1.0) < 0.5
 	if on != indicator_lamp_on:
 		indicator_lamp_on = on
 		SignalBus.indicator_blink.emit(indicator, on)
-	if _indicator_lamps.size() == 2:
-		_indicator_lamps[0].visible = indicator == -1 and on
-		_indicator_lamps[1].visible = indicator == 1 and on
 	# Self-cancel after the turn is made and the handlebar straightens, like a real switch.
 	var turned: float = angle_difference(_indicator_start_yaw, global_rotation.y)
 	if absf(turned) > INDICATOR_CANCEL_TURN_RAD:
@@ -766,36 +761,6 @@ func _update_lamps(brake_in: float, delta: float) -> void:
 				SignalBus.signalled_turn.emit(indicator)
 		if absf(current_steer_rad) < 0.08:
 			set_indicator(0)
-
-## Emissive brake/reverse and indicator lamp glows (hidden when off). One shared material each.
-func _build_lamps() -> void:
-	var red: StandardMaterial3D = StandardMaterial3D.new()
-	red.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	red.albedo_color = Color(1.0, 0.12, 0.08)
-	var amber: StandardMaterial3D = StandardMaterial3D.new()
-	amber.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	amber.albedo_color = Color(1.0, 0.62, 0.05)
-	_brake_lamps = _lamp_mesh("BrakeLamps", [Vector3(-0.46, -0.12, 1.29), Vector3(0.46, -0.12, 1.29)], Vector3(0.14, 0.1, 0.03), red)
-	_indicator_lamps = [
-		_lamp_mesh("IndicatorLeft", [Vector3(-0.37, -0.02, -1.16), Vector3(-0.58, -0.12, 1.29)], Vector3(0.05, 0.06, 0.07), amber),
-		_lamp_mesh("IndicatorRight", [Vector3(0.37, -0.02, -1.16), Vector3(0.58, -0.12, 1.29)], Vector3(0.05, 0.06, 0.07), amber),
-	]
-
-func _lamp_mesh(lamp_name: String, centres: Array[Vector3], size: Vector3, mat: Material) -> MeshInstance3D:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for c: Vector3 in centres:
-		var bm: BoxMesh = BoxMesh.new()
-		bm.size = size
-		st.append_from(bm, 0, Transform3D(Basis.IDENTITY, c))
-	var mi: MeshInstance3D = MeshInstance3D.new()
-	mi.name = lamp_name
-	mi.mesh = st.commit()
-	mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.visible = false
-	add_child(mi)
-	return mi
 
 ## Limp mode from the damage stage (DamageFX): sets limp_speed / limp_power and runs the misfire
 ## clock. True while the engine has cut out, so the throttle does nothing for that moment.

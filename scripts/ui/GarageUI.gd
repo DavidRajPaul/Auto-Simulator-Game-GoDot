@@ -672,12 +672,12 @@ func _render_garage() -> void:
 		c.queue_free()
 	var tabs: HBoxContainer = HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 8)
-	for key: String in ["TAB_REPAIR", "TAB_UPGRADES", "TAB_HORN", "TAB_PAINT", "TAB_CHARMS", "TAB_AUTOS"]:
+	for key: String in ["TAB_REPAIR", "TAB_UPGRADES", "TAB_HORN", "TAB_PAINT", "TAB_CHARMS", "TAB_STYLE", "TAB_AUTOS"]:
 		var k: String = key
 		var b: Button = UIKit.button(tr(key), UIKit.Tone.ORANGE if key == _current_tab else UIKit.Tone.PURPLE, func() -> void:
 			_current_tab = k
 			_render_garage(), 18)
-		b.custom_minimum_size = Vector2(140, 58)
+		b.custom_minimum_size = Vector2(122, 58)
 		tabs.add_child(b)
 	_modal_body.add_child(tabs)
 	_modal_body.add_child(UIKit.chip("coin", "%s ₹%s" % [tr("WALLET"), UIKit.inr(GameState.wallet_inr)]))
@@ -748,6 +748,8 @@ func _render_garage() -> void:
 				_row("%s\n%s" % [c["name"], c["desc"]], label, unlocked and not worn and (owned or GameState.wallet_inr >= int(c["cost"])), func() -> void:
 					GameState.buy_charm(idx)
 					_render_garage())
+		"TAB_STYLE":
+			_render_style()
 		"TAB_AUTOS":
 			if GameState.owned_vehicles.size() < GameState.VEHICLE_ORDER.size() and AdMonetizationManager.can_offer_rewarded("ad_test_drive"):
 				_fine_note(tr("TEST_DRIVE_NOTE"))
@@ -773,6 +775,40 @@ func _render_garage() -> void:
 				# Rewarded: drive an auto you don't own (even a locked one) until the shift ends.
 				if not owned and not trial:
 					_ad_button(auto_row, tr("TEST_DRIVE_TRY"), "ad_test_drive", {"vehicle": id})
+
+## Rim colour, number plate and the owner's own words on the auto (English or Tamil).
+func _render_style() -> void:
+	var names: PackedStringArray = PackedStringArray()
+	for r: Dictionary in GameState.RIMS:
+		names.append(str(r["name"]))
+	_choice_row(tr("RIM_COLOUR"), names, GameState.rim_equipped, func(i: int) -> void:
+		GameState.set_style(i, GameState.plate_text, GameState.sign_text)
+		_render_garage())
+	_text_row(tr("NUMBER_PLATE"), "PlateEdit", GameState.plate_text, GameState.PLATE_MAX_CHARS, func(t: String) -> void:
+		GameState.set_style(GameState.rim_equipped, t, GameState.sign_text))
+	_text_row(tr("AUTO_WORDS"), "SignEdit", GameState.sign_text, GameState.SIGN_MAX_CHARS, func(t: String) -> void:
+		GameState.set_style(GameState.rim_equipped, GameState.plate_text, t))
+
+func _text_row(title: String, edit_name: String, value: String, max_chars: int, on_save: Callable) -> void:
+	_modal_body.add_child(UIKit.label(title, 22, UIKit.YELLOW, true))
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	var edit: LineEdit = LineEdit.new()
+	edit.name = edit_name
+	edit.text = value
+	edit.max_length = max_chars
+	edit.custom_minimum_size = Vector2(380, 62)
+	edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	edit.add_theme_font_size_override("font_size", 24)
+	row.add_child(edit)
+	var save: Callable = func(t: String) -> void:
+		on_save.call(t)
+		_render_garage()
+	edit.text_submitted.connect(save)
+	var b: Button = UIKit.button(tr("SAVE"), UIKit.Tone.GREEN, func() -> void: save.call(edit.text), 20)
+	b.custom_minimum_size = Vector2(150, 62)
+	row.add_child(b)
+	_modal_body.add_child(row)
 
 func _locked_label(key: String) -> String:
 	return "%s %d" % [tr("UNLOCKS_AT_LV"), DriverProgress.required_level(key)]
