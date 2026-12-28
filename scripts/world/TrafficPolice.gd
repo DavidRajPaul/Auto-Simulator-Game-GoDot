@@ -62,6 +62,7 @@ func _ready() -> void:
 		var path: String = OFFICERS[i % OFFICERS.size()]
 		if ResourceLoader.exists(path):
 			var officer: Node3D = (load(path) as PackedScene).instantiate() as Node3D
+			PhoneProp.attach(officer)
 			officer.name = "Officer"
 			for m: Node in officer.find_children("*", "MeshInstance3D", true, false):
 				(m as MeshInstance3D).visibility_range_end = VISIBLE_M
