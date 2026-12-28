@@ -291,6 +291,126 @@ def bleed(tex, painted, steps=12):
     return tex
 
 
+CAPS = {"man_check_blue": "sports", "man_elder_green": "prayer"}  # everyone else is bare headed
+SWATCH = 32  # rows at the bottom of the texture kept for the cap's cloth
+SKULL = np.array([0.0, 1.585, 0.020])
+SKULL_R = np.array([0.090, 0.113, 0.106])
+
+
+def cap_mesh(style, head_pos):
+    """A cap fitted over the pressed skull: a dome shaped from the head's own vertices (plus 5 mm),
+    with a curved peak for the sports cap. Returns (pos, nrm, uv inside the swatch 0..1, triangles)."""
+    seg, rings = 32, 8
+    front, back = (1.634, 1.612) if style == "sports" else (1.643, 1.614)
+    rel = head_pos - SKULL
+    reach = np.linalg.norm(rel, axis=1)
+    dirs = rel / reach[:, None]
+
+    def surface(phi, theta, lift):
+        d = np.array([np.sin(phi) * np.cos(theta), np.sin(theta), np.cos(phi) * np.cos(theta)])
+        r = 1.0 / np.linalg.norm(d / SKULL_R)
+        close = (dirs @ d > np.cos(np.radians(11.0))) & (head_pos[:, 1] > back - 0.004)
+        if close.any():
+            r = max(r, reach[close].max())
+        return SKULL + d * (r + lift)
+
+    pos, uv, tri = [], [], []
+
+    def add(points, uvs, faces):
+        start = len(pos)
+        pos.extend(points)
+        uv.extend(uvs)
+        tri.extend([[start + a, start + b, start + c] for a, b, c in faces])
+
+    grid, guv, rim = [], [], []
+    for j in range(rings + 1):
+        for i in range(seg + 1):
+            phi = 2.0 * np.pi * i / seg
+            base_y = back + (front - back) * (0.5 + 0.5 * np.cos(phi))
+            theta0 = np.arcsin(np.clip((base_y - SKULL[1]) / 0.108, -1.0, 1.0))
+            t = j / rings
+            theta = theta0 + (np.pi / 2 - theta0) * t
+            puff = 0.009 if style == "sports" else 0.006
+            v = surface(phi, theta, puff if 0 < j else 0.004)
+            if style == "prayer":  # a soft flat crown
+                top = SKULL[1] + 0.114
+                if v[1] > top:
+                    v[1] = top + (v[1] - top) * 0.25
+            grid.append(v)
+            guv.append((i / seg, 0.12 + 0.86 * t))
+            if j == 0:
+                rim.append(v)
+    faces = []
+    for j in range(rings):
+        for i in range(seg):
+            a, b = j * (seg + 1) + i, j * (seg + 1) + i + 1
+            c, d = a + seg + 1, b + seg + 1
+            faces += [(a, b, d), (a, d, c)]
+    add(grid, guv, faces)
+    if style == "sports":
+        span, steps, rows = np.radians(52.0), 12, 4
+        top = []
+        for k in range(rows + 1):
+            t = k / rows
+            for i in range(steps + 1):
+                a = -span + 2 * span * i / steps
+                root = surface(a, np.arcsin((front - 0.001 - SKULL[1]) / 0.108), 0.007)
+                length = 0.062 * np.cos(a / span * np.pi / 2) ** 0.6
+                v = root + np.array([0.0, -0.009 * t * t - 0.017 * t * (a / span) ** 2, length * t])
+                top.append(v)
+        vf = []
+        for k in range(rows):
+            for i in range(steps):
+                a, b = k * (steps + 1) + i, k * (steps + 1) + i + 1
+                c, d = a + steps + 1, b + steps + 1
+                vf += [(a, c, d), (a, d, b)]
+        add(top, [(0.42, 0.6)] * len(top), vf)
+        add([v - [0.0, 0.0035, 0.0] for v in top], [(0.42, 0.02)] * len(top), [(a, c, b) for a, b, c in vf])
+    pos = np.array(pos)
+    tri = np.array(tri)
+    nrm = np.zeros_like(pos)
+    for a, b, c in tri:
+        n = np.cross(pos[b] - pos[a], pos[c] - pos[a])
+        nrm[[a, b, c]] += n
+    nrm /= np.maximum(np.linalg.norm(nrm, axis=1, keepdims=True), 1e-12)
+    return pos, nrm, np.array(uv), tri
+
+
+def add_cap(part, texture, style, mesh, k):
+    """Puts the cap on a (scaled) body: cloth painted in a strip under the squeezed body texture."""
+    pos, nrm, uv, tri = mesh
+    body = SIZE - SWATCH
+    out = np.zeros_like(texture)
+    out[:body] = np.asarray(Image.fromarray(texture.astype(np.uint8)).resize((SIZE, body), Image.LANCZOS))
+    u = np.arange(SIZE) / SIZE
+    v = (np.arange(SWATCH) / SWATCH)[:, None]
+    grain = clumps(u[None, :] * 0.6, v * 0.04, np.zeros((SWATCH, SIZE)))[..., None]
+    if style == "sports":
+        cloth = np.array([26.0, 27.0, 31.0]) * (1.0 + (grain - 1.0) * 0.35)
+        cloth[:, (np.mod(u * 6.0, 1.0) < 0.012)] = (58.0, 60.0, 66.0)  # six panel seams
+        cloth[9:19, (u < 0.016) | (u > 0.984)] = (222.0, 222.0, 216.0)  # a small white patch in front
+    else:
+        cloth = np.array([232.0, 229.0, 218.0]) * (1.0 + (grain - 1.0) * 0.12)
+        holes = (np.mod(u * 48.0, 1.0) < 0.35)[None, :] & (np.mod(v * 7.0, 1.0) < 0.3)
+        cloth[holes] = (188.0, 184.0, 170.0)  # the crochet pattern
+    cloth[:4] *= 0.7
+    out[body:] = np.clip(cloth, 0, 255)
+    body_uv = part["uv"] * [1.0, body / SIZE]
+    cap_uv = np.stack([0.002 + uv[:, 0] * 0.996, (body + 1 + uv[:, 1] * (SWATCH - 2)) / SIZE], 1)
+    n = len(pos)
+    J = np.zeros((n, 4), part["J"].dtype)
+    J[:, 0] = KEEP.index("Head")
+    W = np.zeros((n, 4), part["W"].dtype)
+    W[:, 0] = 1.0
+    merged = dict(part,
+                  pos=np.concatenate([part["pos"], pos * k]), nrm=np.concatenate([part["nrm"], nrm]),
+                  uv=np.concatenate([body_uv, cap_uv]), J=np.concatenate([part["J"], J]),
+                  W=np.concatenate([part["W"], W]),
+                  idx=np.concatenate([part["idx"].reshape(-1), tri.reshape(-1) + len(part["pos"])])
+                  .astype(part["idx"].dtype).reshape((-1, *part["idx"].shape[1:])))
+    return merged, out
+
+
 def clips_for(pose_rest, names, donor: Gltf, fallback: Gltf):
     base_rig = Rig(fallback, 0, None)
     base_rig.fit_skeleton_only()
@@ -319,7 +439,7 @@ TORSO = (("Hips", None), ("Spine", "Hips"), ("Spine1", "Spine"), ("Spine2", "Spi
          ("LeftShoulder", "Spine2"), ("RightShoulder", "Spine2"))
 
 
-def keep_posture(clips, pose_rest, idle) -> None:
+def keep_posture(clips, pose_rest, idle, damp=0.5) -> None:
     """Keeps this body's own spine, neck and collar posture and takes only the movement from the
     borrowed clips. Turning these bones to point where the donor skeleton's bones point (what the
     retarget does) arched the constable's back: chest pushed out, a hollow under the neck."""
@@ -345,6 +465,9 @@ def keep_posture(clips, pose_rest, idle) -> None:
         legs = {s: [quat_to_mat(clip["rot"]["Hips"][i]) @ quat_to_mat(clip["rot"][s + "UpLeg"][i]) for i in range(frames)]
                 for s in ("Left", "Right")}
         for b, parent in TORSO:
+            # Falls, runs and dodges keep their own hips: a correction there would tip a lying body.
+            if b == "Hips" and name not in standing:
+                continue
             rest = mat_to_quat(pose_rest[parent][0].T @ pose_rest[b][0] if parent else pose_rest[b][0])
             # Standing clips: movement about their own average. Others keep their lean on top of it.
             ref = mean(clip["rot"][b]) if name in standing else reference[b]
@@ -352,8 +475,8 @@ def keep_posture(clips, pose_rest, idle) -> None:
             prev = None
             for i, q in enumerate(clip["rot"][b]):
                 m = quat_mul(fix, q)
-                if b in ("Neck", "Head"):
-                    m = 0.5 * m + 0.5 * (rest if np.dot(m, rest) >= 0 else -rest)
+                if damp and b in ("Neck", "Head"):
+                    m = (1.0 - damp) * m + damp * (rest if np.dot(m, rest) >= 0 else -rest)
                 m /= np.linalg.norm(m)
                 if prev is not None and np.dot(m, prev) < 0:
                     m = -m
@@ -431,7 +554,11 @@ def main() -> int:
         rest = {n: (rot, at * k) for n, (rot, at) in pose_rest.items()}
         sized = simplify(sized)
         base, extra = clips_for(rest, tuple(CLIPS), donor, fallback)
-        pack(OUT / f"{pid}.glb", sized, rest, repaint(tex, pos, bone, spec), base, extra)
+        painted = repaint(tex, pos, bone, spec)
+        if pid in CAPS:
+            head = bare["pos"][bare["J"][np.arange(len(bare["pos"])), bare["W"].argmax(1)] == KEEP.index("Head")]
+            sized, painted = add_cap(sized, painted, CAPS[pid], cap_mesh(CAPS[pid], head), k)
+        pack(OUT / f"{pid}.glb", sized, rest, painted, base, extra)
         info = {"walk_speed": round(float(meta["people"]["young_man"]["walk_speed"]) * height / 1.72, 3),
                 "height": height,
                 "credit": "Owner's Tripo character (traffic constable body), clothes and hair repainted"}
