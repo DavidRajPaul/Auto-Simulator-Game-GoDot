@@ -38,9 +38,9 @@ MOUTHS = {
     P + "man_elder_green.glb": (-0.0014, 1.4740, 0.027, 0.0),
     P + "man_clean_maroon.glb": (-0.0019, 1.5619, 0.0285, 0.0),
     P + "quest/paati.glb": (0.0174, 0.8749, 0.0175, 0.0),
-    P + "quest/musician.glb": (-0.0074, 0.7330, 0.027, 0.0),
-    P + "quest/student.glb": (0.0372, 0.8858, 0.0195, 0.0038),
-    P + "quest/job_seeker.glb": (0.0338, 0.8554, 0.0195, 0.0065),
+    P + "quest/musician.glb": (0.0000, 0.8627, 0.0155, 0.0010),
+    P + "quest/student.glb": (0.0150, 0.8644, 0.0150, 0.0012),
+    P + "quest/job_seeker.glb": (-0.0005, 0.8620, 0.0155, 0.0012),
 }
 TARGETS = ["open", "round"]
 DTYPES = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}

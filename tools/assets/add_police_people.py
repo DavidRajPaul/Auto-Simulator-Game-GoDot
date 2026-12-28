@@ -274,6 +274,8 @@ def repaint(tex, pos, bone, spec):
                   "LeftArm", "RightArm")
     skin_like = (r > g * 1.18) & (g >= b * 0.95) & (lum < 170)
     # Shirt: everything white above the belt, plus the whistle cord and name plate on the chest.
+    # No skin shows on the front of the chest: the plate's warm dark edge texels are cloth too.
+    skin_like &= ~(torso & (y > 1.05) & (y < 1.40) & (np.abs(x) < 0.17) & (z > 0.0))
     shade = np.where(lum < 135, 0.93, np.clip(lum / 235.0, 0.55, 1.08))[..., None]
     shirt_px = torso & (y > 0.995) & (y < 1.50) & ~skin_like
     check = (np.mod(x * 24.0, 1.0) < 0.14) | (np.mod(y * 24.0, 1.0) < 0.14)

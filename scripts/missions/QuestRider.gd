@@ -373,16 +373,21 @@ func _hip_at(clip: String, time: float) -> Vector3:
 	_anim.play(clip)
 	_anim.seek(time, true)
 	_skeleton.force_update_all_bone_transforms()
-	var hip: int = _skeleton.find_bone("Hip")
+	var hip: int = _hip_bone()
 	if hip < 0:
 		return Vector3.ZERO
 	var world: Vector3 = _skeleton.global_transform * _skeleton.get_bone_global_pose(hip).origin
 	return body.global_transform.affine_inverse() * world
 
+## The older Tripo rigs call it "Hip", the Mixamo-preset ones "Hips". -1 without either.
+func _hip_bone() -> int:
+	var hip: int = _skeleton.find_bone("Hip")
+	return hip if hip >= 0 else _skeleton.find_bone("Hips")
+
 ## Removes the walk clip's forward travel from the Hip track, in that track's own space.
 func _strip_root_motion(a: Animation) -> void:
 	for t: int in a.get_track_count():
-		if a.track_get_type(t) != Animation.TYPE_POSITION_3D or not str(a.track_get_path(t)).ends_with(":Hip"):
+		if a.track_get_type(t) != Animation.TYPE_POSITION_3D or not (str(a.track_get_path(t)).ends_with(":Hip") or str(a.track_get_path(t)).ends_with(":Hips")):
 			continue
 		var n: int = a.track_get_key_count(t)
 		if n < 2:
@@ -502,9 +507,9 @@ func seat_point_in_auto() -> Vector3:
 	var model: Node3D = auto.get_node_or_null("Model") as Node3D if auto != null else null
 	if model == null or body == null or body.get_parent() != model:
 		return Vector3.INF
-	if _skeleton == null or _skeleton.find_bone("Hip") < 0:
+	if _skeleton == null or _hip_bone() < 0:
 		return model.global_transform.affine_inverse() * body.global_position
-	var world: Vector3 = _skeleton.global_transform * _skeleton.get_bone_global_pose(_skeleton.find_bone("Hip")).origin
+	var world: Vector3 = _skeleton.global_transform * _skeleton.get_bone_global_pose(_hip_bone()).origin
 	return model.global_transform.affine_inverse() * world
 
 ## Moves her toward the walk target. True on arrival. Without a walk clip she hops, at a walking pace.
