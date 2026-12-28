@@ -8,7 +8,8 @@ const AT: Vector3 = Vector3(0.0, 0.028, 0.117)
 
 static var _mesh: ArrayMesh
 
-static func attach(model: Node) -> Sunglasses:
+## `back` moves them towards the head, for a face flatter than the constable's.
+static func attach(model: Node, back: float = 0.0) -> Sunglasses:
 	if model == null:
 		return null
 	var skeletons: Array[Node] = model.find_children("*", "Skeleton3D", true, false)
@@ -25,7 +26,7 @@ static func attach(model: Node) -> Sunglasses:
 	var rest: Transform3D = skeleton.get_bone_global_rest(head)
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	mi.mesh = glasses_mesh()
-	mi.transform = rest.affine_inverse() * Transform3D(Basis.IDENTITY, rest.origin + AT)
+	mi.transform = rest.affine_inverse() * Transform3D(Basis.IDENTITY, rest.origin + AT - Vector3(0.0, 0.0, back))
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = 30.0
 	glasses.add_child(mi)
