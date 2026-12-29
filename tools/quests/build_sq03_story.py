@@ -337,12 +337,12 @@ cast = {
     "volunteer": {"model": PEOPLE + "young_man.glb", "scale": 1.0, "paint": NONE, "world": VOLUNTEER, "face": HALL_ROAD,
                   "anim": "idle", "stages": PSA(AT_HALL)},
     # The queue at the front gate: why the drum can't go in that way.
-    "rasika_1": rasika("woman_saree_kanchi.glb", QUEUE[0]),
+    "rasika_1": rasika("woman_saree_rose.glb", QUEUE[0]),
     "rasika_2": rasika("man_casual.glb", QUEUE[1]),
-    "rasika_3": rasika("woman_saree_green.glb", QUEUE[2]),
-    "rasika_4": rasika("girl_pavadai.glb", QUEUE[3], 0.9),
+    "rasika_3": rasika("woman_saree_teal.glb", QUEUE[2]),
+    "rasika_4": rasika("girl_pavadai.glb", QUEUE[3], 1.04),
     "rasika_5": rasika("woman_coat.glb", QUEUE[4]),
-    "lalitha": {"model": PEOPLE + "woman_saree_maroon.glb", "scale": 1.0, "paint": NONE, "world": LALITHA, "face": BACK_ROAD,
+    "lalitha": {"model": PEOPLE + "woman_saree_red_check.glb", "scale": 1.0, "paint": NONE, "world": LALITHA, "face": BACK_ROAD,
                 "anim": "idle", "stages": PSA(["to_back", "backstage", "payoff", "thanks"])},
 }
 

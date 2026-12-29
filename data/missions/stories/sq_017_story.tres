@@ -13,7 +13,7 @@ speakers = {
 }
 cast = {
 "vasanthi": {
-"model": "res://assets/models/people/woman_saree_kanchi.glb",
+"model": "res://assets/models/people/woman_saree_rose.glb",
 "scale": 1.0,
 "world": Vector3(400.1, 0, -195.7),
 "face": Vector3(394.4, 0, -190.8),
@@ -43,7 +43,7 @@ cast = {
 "paint": Color(0.0, 0.0, 0.0, 0.0)
 },
 "maragatham": {
-"model": "res://assets/models/people/woman_saree_green.glb",
+"model": "res://assets/models/people/woman_saree_teal.glb",
 "scale": 0.96,
 "world": Vector3(328.5, 0, -198.4),
 "face": Vector3(327.4, 0, -202.5),

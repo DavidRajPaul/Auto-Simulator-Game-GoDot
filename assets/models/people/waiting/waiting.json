@@ -12,32 +12,32 @@
   "credit": "Owner's Tripo character (lady in saree); colours and small marks varied"
  },
  "man_casual": {
-  "stand_hip": 0.897,
-  "credit": "\"Dhanush 3d model\" by Peter Charles (Sketchfab), CC BY 4.0 \u2014 face repainted as a generic character",
-  "sit_drop": 0.522
+  "stand_hip": 0.891,
+  "credit": "Owner's Tripo character; colours, small marks and proportions varied",
+  "sit_drop": 0.546
  },
  "old_man_veshti": {
-  "stand_hip": 0.96,
-  "credit": "\"Indian Old man walking\" by anandmohan662 (Sketchfab), CC BY 4.0",
-  "sit_drop": 0.563
+  "stand_hip": 0.902,
+  "credit": "Owner's Tripo character; colours, small marks and proportions varied",
+  "sit_drop": 0.554
  },
  "young_man": {
-  "stand_hip": 0.96,
-  "credit": "\"Alex Texel A-pose\" by alex.texelsales (Sketchfab), CC BY 4.0",
-  "sit_drop": 0.56
+  "stand_hip": 0.912,
+  "credit": "Owner's Tripo character; colours, small marks and proportions varied",
+  "sit_drop": 0.554
  },
  "girl_churidar": {
-  "stand_hip": 0.851,
-  "credit": "\"South Indian Women\" by alnmathew (Sketchfab), CC BY 4.0",
-  "sit_drop": 0.509
+  "stand_hip": 0.844,
+  "credit": "Owner's Tripo character; colours, small marks and proportions varied",
+  "sit_drop": 0.513
  },
  "woman_coat": {
-  "stand_hip": 0.898,
-  "credit": "\"Lady in Coat\" by aribb (Sketchfab), CC BY 4.0",
-  "sit_drop": 0.548
+  "stand_hip": 0.857,
+  "credit": "Owner's Tripo character; colours, small marks and proportions varied",
+  "sit_drop": 0.531
  },
- "woman_saree_kanchi": {
-  "stand_hip": 0.837,
-  "credit": "\"Wife Final\" by svgmishra95 (Sketchfab), CC BY 4.0"
+ "woman_saree_rose": {
+  "stand_hip": 0.836,
+  "credit": "Owner's Tripo character (lady in saree); colours and small marks varied"
  }
 }

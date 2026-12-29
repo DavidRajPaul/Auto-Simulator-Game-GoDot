@@ -152,7 +152,7 @@ def build(part, pose_rest, height, width, depth):
 def main() -> int:
     donor, fallback = Gltf(police.CLIP_DONOR), Gltf(police.FALLBACK_CLIP_GLB)
     meta = json.loads(police.META.read_text())
-    donor_info = meta["people"]["mixamo_ch22"]
+    donor_info = police.DONOR_INFO
     cache = {}
     only = tuple(sys.argv[1:])
     for pid, (source, height, (width, depth), change, skin_gain, mole, cloth) in VARIANTS.items():
@@ -173,7 +173,7 @@ def main() -> int:
         for clip in ("stumble", "fallen", "get_up"):  # a child only ever steps out of the way, never goes down
             extra.pop(clip, None)
         police.pack(police.OUT / f"{pid}.glb", shaped, rest, painted, base, extra)
-        info = {"walk_speed": round(float(meta["people"]["young_man"]["walk_speed"]) * height / 1.72, 3),
+        info = {"walk_speed": round(police.DONOR_INFO["walk_speed_172"] * height / 1.72, 3),
                 "height": height,
                 "credit": "Owner's Tripo character (child); colours, small marks and proportions varied"}
         for key in ("run_speed", "flee_speed", "flee_look_speed"):

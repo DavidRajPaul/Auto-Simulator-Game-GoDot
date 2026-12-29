@@ -30,7 +30,7 @@ cast = {
 "stages": PackedStringArray("approach", "hall", "gate", "front_line", "rear_line")
 },
 "rasika_1": {
-"model": "res://assets/models/people/woman_saree_kanchi.glb",
+"model": "res://assets/models/people/woman_saree_rose.glb",
 "scale": 1.0,
 "paint": Color(0.0, 0.0, 0.0, 0.0),
 "world": Vector3(1060.3, 0, 1538.4),
@@ -48,7 +48,7 @@ cast = {
 "stages": PackedStringArray("approach", "hall", "gate", "front_line", "rear_line")
 },
 "rasika_3": {
-"model": "res://assets/models/people/woman_saree_green.glb",
+"model": "res://assets/models/people/woman_saree_teal.glb",
 "scale": 1.0,
 "paint": Color(0.0, 0.0, 0.0, 0.0),
 "world": Vector3(1064.2, 0, 1539.2),
@@ -58,7 +58,7 @@ cast = {
 },
 "rasika_4": {
 "model": "res://assets/models/people/girl_pavadai.glb",
-"scale": 0.9,
+"scale": 1.04,
 "paint": Color(0.0, 0.0, 0.0, 0.0),
 "world": Vector3(1066.2, 0, 1539.6),
 "face": Vector3(1050.0, 0, 1537.0),
@@ -75,7 +75,7 @@ cast = {
 "stages": PackedStringArray("approach", "hall", "gate", "front_line", "rear_line")
 },
 "lalitha": {
-"model": "res://assets/models/people/woman_saree_maroon.glb",
+"model": "res://assets/models/people/woman_saree_red_check.glb",
 "scale": 1.0,
 "paint": Color(0.0, 0.0, 0.0, 0.0),
 "world": Vector3(1102.6, 0, 1617.1),

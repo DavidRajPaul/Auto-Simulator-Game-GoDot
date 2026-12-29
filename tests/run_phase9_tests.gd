@@ -637,13 +637,13 @@ func _test_colour_variety(city: Node) -> void:
 	auto_v.deactivate()
 	bike.deactivate()
 	var pm: PedestrianManager = city.get_node("PedestrianManager") as PedestrianManager
-	var sarees: Dictionary = {} # the Tripo ladies come in baked colours: count the looks
-	var painted: int = 0
+	var sarees: Dictionary = {} # the Tripo people come in baked colours: count the looks
+	var looks: Dictionary = {}
 	for w: PedestrianManager.Walker in pm.people:
-		painted += 1 if w.paintable else 0
+		looks[w.id] = true
 		if w.id.begins_with("woman_saree"):
 			sarees[w.id] = true
-	_check("Pedestrians' clothes come in many colours, sarees included", painted >= 10 and sarees.size() >= 4, "%d paintable, %d saree looks" % [painted, sarees.size()])
+	_check("Pedestrians' clothes come in many colours, sarees included", looks.size() >= 24 and sarees.size() >= 4, "%d looks, %d saree looks" % [looks.size(), sarees.size()])
 	# People wait at the nearest stops: some on the bench, some standing.
 	var stops: BusStops = city.get_node("BusStops") as BusStops
 	GameState.shift_minute = 510.0 # 8:30, morning rush
@@ -1142,7 +1142,7 @@ func _test_reactions(pm: PedestrianManager) -> void:
 	var clips_ok: bool = true
 	var children_ok: bool = true
 	for w: PedestrianManager.Walker in pm.people:
-		if w.id.begins_with("school_") or w.id.begins_with("casual_"): # children step aside and never go down
+		if w.id.begins_with("school_") or w.id.begins_with("casual_") or w.id.begins_with("girl_pavadai"): # children step aside and never go down
 			children_ok = children_ok and w.anim != null and w.anim.has_animation("dodge")
 			children_ok = children_ok and not w.anim.has_animation("stumble") and not w.anim.has_animation("fallen")
 			continue
@@ -1169,7 +1169,7 @@ func _test_reactions(pm: PedestrianManager) -> void:
 	for w: PedestrianManager.Walker in pm.people:
 		if picked.size() == 2:
 			break
-		if not (w.active and w.react == "" and w.anim.active and w != jogger) or w.id.begins_with("school_") or w.id.begins_with("casual_"):
+		if not (w.active and w.react == "" and w.anim.active and w != jogger) or w.id.begins_with("school_") or w.id.begins_with("casual_") or w.id.begins_with("girl_pavadai"):
 			continue
 		var fwd: Vector3 = w.heading
 		# Pass on the road side, so the person steps back onto the pavement.

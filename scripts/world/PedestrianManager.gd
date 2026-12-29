@@ -45,7 +45,8 @@ const UPDATE_S: float = 0.6
 const STARTLE_M: float = 4.5
 const STARTLE_SPEED_MPS: float = 2.0
 ## Comfortable street paces (m/s) per character; playback follows.
-const PACE: Dictionary = {"old_man_veshti": Vector2(0.85, 1.0)}
+const PACE: Dictionary = {"old_man_veshti": Vector2(0.85, 1.0), "old_man_veshti_2": Vector2(0.85, 1.0),
+	"old_man_veshti_3": Vector2(0.85, 1.0)}
 const DEFAULT_PACE: Vector2 = Vector2(1.1, 1.35)
 ## Crowd variety (Nov 25, owner: "I see the same models often"): every spawn gets its own body
 ## size, so the same model reads as a different person. Stride, run/flee pace and root-motion
@@ -124,8 +125,7 @@ const BUMP_COOLDOWN_S: float = 1.0
 const KOLAM_MINUTES: Vector2 = Vector2(325.0, 455.0) # 05:25 - 07:35
 const KOLAM_MAX: int = 4
 const KOLAM_STAND_M: float = 0.85
-const WOMEN: Array[String] = ["woman_saree_mustard", "woman_saree_teal", "woman_saree_rose", "woman_saree_violet_check",
-	"woman_saree_blue_check", "woman_saree_red_check", "woman_saree_kanchi", "girl_churidar"]
+const WOMEN: Array[String] = ["woman_saree_mustard", "woman_saree_teal", "woman_saree_rose", "woman_saree_violet_check", "woman_saree_blue_check", "woman_saree_red_check", "girl_churidar", "girl_churidar_2", "girl_churidar_3", "woman_coat", "woman_coat_2", "woman_coat_3"]
 ## Rain: walkers run to the nearest shop front and wait there; some open an umbrella and walk
 ## on; the rest hurry. Noon sun: a few women walk under an umbrella too.
 const SHELTER_REACH_M: float = 45.0
@@ -148,23 +148,23 @@ const BAG_SIZES: Array[Vector3] = [Vector3(0.24, 0.3, 0.1), Vector3(0.32, 0.36, 
 const UMBRELLA_COLOURS: Array[Color] = [Color(0.06, 0.06, 0.07), Color(0.06, 0.06, 0.07), Color(0.08, 0.1, 0.25), Color(0.55, 0.08, 0.1),
 	Color(0.1, 0.35, 0.2), Color(0.85, 0.3, 0.5), Color(0.9, 0.75, 0.2)]
 
-const SHARE: Dictionary = {
-    "young_man": 3, "man_casual": 2, "old_man_veshti": 3, "girl_churidar": 2,
-    "woman_coat": 1, "woman_saree_kanchi": 2, "woman_saree_mustard": 1, "woman_saree_teal": 1,
-    "woman_saree_rose": 1, "woman_saree_violet_check": 1, "woman_saree_blue_check": 1,
-    "woman_saree_red_check": 1, "girl_pavadai": 2,
-    "man_dhoti_new": 3, "man_pattern_shirt": 3, "woman_saree_new": 3,
-    "man_check_blue": 2, "man_elder_green": 2, "man_clean_maroon": 2,
-    "woman_saree_green": 0, "woman_saree_maroon": 0, "woman_saree_violet": 0,
-    "school_boy_sky": 1, "school_boy_white": 1, "school_boy_cream": 1, "school_boy_yellow": 1,
-    "school_girl_red": 1, "school_girl_green": 1, "school_girl_blue": 1, "school_girl_mustard": 1,
-    "casual_boy_mustard": 1, "casual_boy_teal": 1, "casual_boy_red": 1, "casual_boy_blue": 1,
-    "casual_girl_yellow": 1, "casual_girl_pink": 1, "casual_girl_green": 1, "casual_girl_sky": 1
-}
-## Child models come in families of look-alikes. Only this many of each family walk in one session
-## (picked afresh each launch), so the crowd stays mostly grown-ups.
-const CHILD_KINDS: Array[String] = ["school_boy_", "school_girl_", "casual_boy_", "casual_girl_"]
+## Every id not listed here has a share of 1.
+const SHARE: Dictionary = {}
+## Models come in families of look-alikes (one Tripo person, small variations). Only some of each
+## family walk in one session (picked afresh each launch); the others are not even loaded.
+const CHILD_KINDS: Array[String] = ["school_boy_", "school_girl_", "casual_boy_", "casual_girl_", "girl_pavadai"]
 const CHILDREN_PER_KIND: int = 2
+const ADULT_KINDS: Array[String] = ["old_man_veshti", "young_man", "man_casual", "man_lungi", "girl_churidar", "woman_coat"]
+const ADULTS_PER_KIND: int = 2
+## One pavadai girl at a time, so the pool of 30 has room for everybody else.
+const KIND_LIMIT: Dictionary = {"girl_pavadai": 1}
+
+## True for `id` in the family `kind` ("young_man", "young_man_2" ... share "young_man").
+static func in_kind(id: String, kind: String) -> bool:
+	return id.begins_with(kind) if kind.ends_with("_") else id == kind or id.begins_with(kind + "_")
+
+static func kind_count(kind: String) -> int:
+	return int(KIND_LIMIT.get(kind, CHILDREN_PER_KIND if kind in CHILD_KINDS else ADULTS_PER_KIND))
 
 var graph: RoadGraph
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -333,25 +333,21 @@ func _pool_slots() -> Array[int]:
 	var slots: Array[int] = []
 	var turn: int = 0
 	var added: bool = true
-	var resting: Dictionary = _resting_children()
 	while added and slots.size() < POOL:
 		added = false
 		for k: int in _scenes.size():
-			if not resting.has(k) and int(SHARE.get(_ids[k], 1)) > turn and slots.size() < POOL:
+			if int(SHARE.get(_ids[k], 1)) > turn and slots.size() < POOL:
 				slots.append(k)
 				added = true
 		turn += 1
 	return slots
 
-## Indices of the child models that sit this session out.
-func _resting_children() -> Dictionary:
+## The family members that sit this session out.
+func _resting(ids: Array) -> Dictionary:
 	var resting: Dictionary = {}
-	for kind: String in CHILD_KINDS:
-		var family: Array[int] = []
-		for k: int in _ids.size():
-			if _ids[k].begins_with(kind):
-				family.append(k)
-		while family.size() > CHILDREN_PER_KIND:
+	for kind: String in CHILD_KINDS + ADULT_KINDS:
+		var family: Array = ids.filter(func(id: Variant) -> bool: return in_kind(str(id), kind))
+		while family.size() > kind_count(kind):
 			resting[family.pop_at(randi() % family.size())] = true
 	return resting
 
@@ -363,7 +359,10 @@ func _load_people() -> void:
 	var meta: Dictionary = (JSON.parse_string(f.get_as_text()) as Dictionary).get("people", {})
 	var ids: Array = meta.keys()
 	ids.sort()
+	var resting: Dictionary = _resting(ids)
 	for id: Variant in ids:
+		if resting.has(id):
+			continue
 		var path: String = PEOPLE_DIR + str(id) + ".glb"
 		if not ResourceLoader.exists(path):
 			continue

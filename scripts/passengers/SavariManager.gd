@@ -52,12 +52,13 @@ const ARCHETYPE_STYLE: Dictionary = {
 ## stand in their idle with a WaveModifier raising the arm. Archetypes not listed (tourist)
 ## keep the low-poly PersonMesh.
 const ARCHETYPE_PEOPLE: Dictionary = {
-	"it_commuter": ["young_man", "man_casual", "woman_coat"],
+	"it_commuter": ["young_man", "young_man_2", "young_man_3",
+		"man_casual", "man_casual_2", "man_casual_3", "woman_coat", "woman_coat_2", "woman_coat_3"],
 	"tnagar_shopper": ["woman_saree_mustard", "woman_saree_teal", "woman_saree_rose", "woman_saree_violet_check",
-		"woman_saree_blue_check", "woman_saree_red_check", "woman_saree_kanchi"],
-	"monsoon_rider": ["old_man_veshti"],
-	"college_student": ["girl_churidar", "girl_pavadai", "woman_coat"],
-	"tourist": ["mixamo_ch22", "woman_coat"], # was a plain procedural figure that can't sit down
+		"woman_saree_blue_check", "woman_saree_red_check"],
+	"monsoon_rider": ["old_man_veshti", "old_man_veshti_2", "old_man_veshti_3", "man_lungi", "man_lungi_2", "man_lungi_3"],
+	"college_student": ["girl_churidar", "girl_churidar_2", "girl_churidar_3"],
+	"tourist": ["young_man_3", "woman_coat_3"], # was a plain procedural figure that can't sit down
 }
 const PEOPLE_DIR: String = "res://assets/models/people/"
 ## The auto catches fire mid-ride: the rider gets out on the kerb side (left: India drives on the

@@ -170,22 +170,22 @@ decoy = lambda model, scale, paint, at, kite=False, kite_colour=None: {
     **({"kite_colour": kite_colour} if kite_colour else {})}
 
 cast = {
-    "lakshmi": {"model": PEOPLE + "woman_saree_green.glb", "scale": 1.0, "paint": NONE},
-    "karthik": {"model": PEOPLE + "man_casual.glb", "scale": 0.72, "paint": BLUE, "world": KARTHIK, "face": BEACH_ROAD,
+    "lakshmi": {"model": PEOPLE + "woman_saree_teal.glb", "scale": 1.0, "paint": NONE},
+    "karthik": {"model": PEOPLE + "school_boy_sky.glb", "scale": 0.86, "paint": NONE, "world": KARTHIK, "face": BEACH_ROAD,
                 "anim": "idle", "stages": PSA(["spot_boy"]), "target_for": "spot_boy"},
     "tea_anna": {"model": PEOPLE + "old_man_veshti.glb", "scale": 1.0, "paint": NONE, "world": V3((2051.6, 0, 1441.3)),
                  "face": TEA_ROAD, "anim": "idle", "stages": PSA(["ask_tea", "tea", "spot_kite"])},
-    "flower_akka": {"model": PEOPLE + "woman_saree_maroon.glb", "scale": 1.0, "paint": NONE, "world": V3((2064.8, 0, 1389.8)),
+    "flower_akka": {"model": PEOPLE + "woman_saree_red_check.glb", "scale": 1.0, "paint": NONE, "world": V3((2064.8, 0, 1389.8)),
                     "face": V3((2058.2, 0, 1387.7)), "anim": "idle", "stages": PSA(["ask_tea"]), "line": "sq07_f01",
                     "reply": "sq07_l08", "near_m": 10.0, "stall": "flowers"},
-    "priya": {"model": PEOPLE + "girl_pavadai.glb", "scale": 0.8, "paint": NONE},
-    "kid2": {"model": PEOPLE + "man_casual.glb", "scale": 0.66, "paint": Col((0.93, 0.7, 0.16, 1.0))},
+    "priya": {"model": PEOPLE + "girl_pavadai.glb", "scale": 0.92, "paint": NONE},
+    "kid2": {"model": PEOPLE + "casual_boy_mustard.glb", "scale": 0.78, "paint": NONE},
     # The crowd on the sand: Karthik is the only blue shirt without a kite.
-    "boy_blue_kite": decoy("man_casual.glb", 0.72, BLUE, V3((2248.0, 0, 1833.0)), True, Col((0.95, 0.85, 0.15, 1.0))),
-    "girl_kite": decoy("girl_pavadai.glb", 0.8, NONE, V3((2254.0, 0, 1828.0)), True, Col((0.2, 0.5, 0.95, 1.0))),
-    "boy_white": decoy("man_casual.glb", 0.7, Col((0.92, 0.92, 0.9, 1.0)), V3((2256.0, 0, 1853.0))),
-    "girl_churidar": decoy("girl_churidar.glb", 0.8, NONE, V3((2248.5, 0, 1860.0))),
-    "boy_red_kite": decoy("man_casual.glb", 0.74, Col((0.78, 0.16, 0.14, 1.0)), V3((2258.0, 0, 1840.0)), True, Col((0.2, 0.75, 0.3, 1.0))),
+    "boy_blue_kite": decoy("casual_boy_blue.glb", 0.84, NONE, V3((2248.0, 0, 1833.0)), True, Col((0.95, 0.85, 0.15, 1.0))),
+    "girl_kite": decoy("girl_pavadai_2.glb", 0.95, NONE, V3((2254.0, 0, 1828.0)), True, Col((0.2, 0.5, 0.95, 1.0))),
+    "boy_white": decoy("school_boy_white.glb", 0.80, NONE, V3((2256.0, 0, 1853.0))),
+    "girl_churidar": decoy("casual_girl_green.glb", 0.89, NONE, V3((2248.5, 0, 1860.0))),
+    "boy_red_kite": decoy("casual_boy_red.glb", 0.90, NONE, V3((2258.0, 0, 1840.0)), True, Col((0.2, 0.75, 0.3, 1.0))),
 }
 
 props = {

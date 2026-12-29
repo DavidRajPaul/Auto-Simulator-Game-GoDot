@@ -22,21 +22,8 @@ const CONFIG: Dictionary = {
 	# People: the garment's block in the texture.
 	# Nov 20: rects and colours come from people.json "paint" (process_people.py writes them when
 	# it rebuilds a character); the atlas layout changed with the face / hands fix.
-	"woman_saree_green": [Color8(48, 139, 84), 0.12, 0.2, Vector4(0.5, 0.7656, 0.5156, 0.7812)],
-	"woman_saree_maroon": [Color8(155, 38, 56), 0.12, 0.2, Vector4(0.5, 0.7656, 0.5156, 0.7812)],
-	"woman_saree_violet": [Color8(179, 76, 186), 0.12, 0.2, Vector4(0.5, 0.7656, 0.5156, 0.7812)],
-	"girl_churidar": [Color8(108, 131, 0), 0.12, 0.2, Vector4(0.0, 0.0, 0.5, 0.5)],
-	"girl_pavadai": [Color8(200, 70, 120), 0.5, 0.15, Vector4(0.0, 0.0, 0.5, 0.5)], # patterned: rotate every hue
-	"woman_saree_kanchi": [Color8(53, 14, 0), 0.04, 0.3, Vector4(0.0, 0.0, 0.5, 0.5)],
-	"woman_coat": [Color8(183, 131, 93), 0.06, 0.25, Vector4(0.5, 0.0, 1.0, 0.5)],
-	"man_casual": [Color8(110, 125, 175), 0.12, 0.12, Vector4(0.5, 0.0, 1.0, 0.5)],
-	# Nov 25 (owner: "same models often"): the men vary too. Rects found by mapping each texture
-	# block to body height on the mesh: the old man's shirt is the right-hand white block (his
-	# veshti, the left block, stays white); the Mixamo man's jeans are the blue block at left.
-	# young_man stays as he is: his striped shirt shares one block with his face (eye whites).
-	# His veshti's waist band shows above the shirt hem: painted with the shirt above 0.88 m.
-	"old_man_veshti": [Color8(231, 231, 231), 0.0, 0.08, Vector4(0.5, 0.0, 0.875, 0.5), true, Vector4(0.0, 0.35, 0.5, 0.5), 0.88],
-	"mixamo_ch22": [Color8(29, 43, 77), 0.08, 0.3, Vector4(0.0, 0.1, 0.28, 0.5)],
+	# The Tripo street people, saree ladies and children are baked in their own colours
+	# (add_street_people.py and friends), so only the constable's variants are repainted.
 	# Dec 28: the constable's everyday variants. Their shirt colours (add_police_people.py VARIANTS)
 	# have hues no skin, hair or trousers share, so the whole texture can be searched.
 	"man_check_blue": [Color8(66, 100, 150), 0.05, 0.3, Vector4(0, 0, 1, 1)],
@@ -109,12 +96,8 @@ static func vehicle_palette(key: String) -> Array[Color]:
 static func palette_for_person(id: String) -> Array[Color]:
 	if not CONFIG.has(id):
 		return []
-	if id.begins_with("woman_saree") or id == "girl_pavadai":
-		return SAREE_PAINTS
-	if id == "old_man_veshti" or id.begins_with("man_check") or id.begins_with("man_elder") or id.begins_with("man_clean"):
+	if id.begins_with("man_check") or id.begins_with("man_elder") or id.begins_with("man_clean"):
 		return SHIRT_PAINTS
-	if id == "mixamo_ch22":
-		return TROUSER_PAINTS
 	return DRESS_PAINTS
 
 ## Put the paint_swap material on every textured surface under `root` (once per node).

@@ -22,7 +22,7 @@ cast = {
 "paint": Color(0.0, 0.0, 0.0, 0.0)
 },
 "kanagu": {
-"model": "res://assets/models/people/woman_saree_maroon.glb",
+"model": "res://assets/models/people/woman_saree_red_check.glb",
 "scale": 1.0,
 "world": Vector3(609.1, 0, -767.6),
 "face": Vector3(602.6, 0, -769.1),

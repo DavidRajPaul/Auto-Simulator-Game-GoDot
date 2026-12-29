@@ -93,7 +93,7 @@ def repaint(source, tex, pos, bone, top, skin_gain, mole, cloth):
 def main() -> int:
     donor, fallback = Gltf(police.CLIP_DONOR), Gltf(police.FALLBACK_CLIP_GLB)
     meta = json.loads(police.META.read_text())
-    donor_info = meta["people"]["mixamo_ch22"]
+    donor_info = police.DONOR_INFO
     cache = {}
     for pid, (source, skin_gain, mole, cloth) in VARIANTS.items():
         height = HEIGHT[source]
@@ -111,7 +111,7 @@ def main() -> int:
         pose_rest, part, tex, pos, bone, base, extra, top = cache[source]
         painted = repaint(source, tex, pos, bone, top, skin_gain, mole, cloth)
         police.pack(police.OUT / f"{pid}.glb", part, pose_rest, painted, base, extra)
-        info = {"walk_speed": round(float(meta["people"]["young_man"]["walk_speed"]) * height / 1.72, 3),
+        info = {"walk_speed": round(police.DONOR_INFO["walk_speed_172"] * height / 1.72, 3),
                 "height": height,
                 "credit": "Owner's Tripo character (lady in saree); colours and small marks varied"}
         for key in ("run_speed", "flee_speed", "flee_look_speed"):

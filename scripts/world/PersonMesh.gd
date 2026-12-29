@@ -39,6 +39,10 @@ const RIDER_MODELS: Array[String] = [
 	"res://assets/models/people/riders/man_casual_rider.glb",
 	"res://assets/models/people/riders/woman_coat_rider.glb",
 	"res://assets/models/people/riders/girl_churidar_rider.glb",
+	"res://assets/models/people/riders/young_man_2_rider.glb",
+	"res://assets/models/people/riders/man_casual_3_rider.glb",
+	"res://assets/models/people/riders/woman_coat_2_rider.glb",
+	"res://assets/models/people/riders/girl_churidar_3_rider.glb",
 ]
 ## seated_rider()'s hip joint sits this far from its origin.
 const PROCEDURAL_HIP: Vector3 = Vector3(0.0, 0.08, 0.02)

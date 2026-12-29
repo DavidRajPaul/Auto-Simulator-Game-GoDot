@@ -389,7 +389,7 @@ func _test_wreck_rescue(main: Node, auto: AutoRickshawController, services: Serv
 	savari.destination = {"pos": spot + Vector3(600, 0, 0), "name": "Test"}
 	savari.route = {}
 	savari.agreed_fare = 120
-	savari._rider_person = "woman_saree_green"
+	savari._rider_person = "woman_saree_teal"
 	savari.state = SavariManager.State.RIDING
 	phud._ride_card.visible = true
 	var rides: int = GameState.completed_savaris
@@ -405,7 +405,7 @@ func _test_wreck_rescue(main: Node, auto: AutoRickshawController, services: Serv
 		and abandoned.size() == 1 and abandoned[0] == tr("RIDER_FLED_FIRE"))
 	_check("No fare and no rating for a ride the fire ended", GameState.wallet_inr == 0 and GameState.completed_savaris == rides)
 	_check("The ride card goes away", not phud._ride_card.visible)
-	var runner: Node3D = savari._fleer.get_node_or_null("Runner_woman_saree_green") as Node3D
+	var runner: Node3D = savari._fleer.get_node_or_null("Runner_woman_saree_teal") as Node3D
 	var ap: AnimationPlayer = runner.find_child("AnimationPlayer", true, false) as AnimationPlayer if runner != null else null
 	_check("The rider gets out on the kerb (left) side", savari._fleer.visible and runner != null and runner.visible
 		and (savari._fleer.global_position - auto.global_position).dot(left) > 0.5)

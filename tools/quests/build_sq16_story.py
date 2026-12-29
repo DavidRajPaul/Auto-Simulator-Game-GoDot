@@ -223,7 +223,7 @@ AT_C = ["yield_3", "scene_c"]
 cast = {
     "pandian": {"model": PEOPLE + "police_m_ips.glb", "scale": 1.0, "world": PANDIAN, "face": START, "anim": "idle",
                 "wear": PSA(["whistle"]), "stages": PSA(AT_START)},
-    "kanagu": {"model": PEOPLE + "woman_saree_maroon.glb", "scale": 1.0, "world": KANAGU, "face": STOP_A, "anim": "idle",
+    "kanagu": {"model": PEOPLE + "woman_saree_red_check.glb", "scale": 1.0, "world": KANAGU, "face": STOP_A, "anim": "idle",
                "wear": PSA(["basket", "jasmine"]), "stages": PSA(AT_A)},
     "sundar": {"model": PEOPLE + "old_man_veshti.glb", "scale": 1.0, "world": SUNDAR, "face": STOP_B, "anim": "idle",
                "wear": PSA(["towel", "specs"]), "stages": PSA(AT_B)},
