@@ -171,6 +171,7 @@ func _test_menu_screens(menu: MainMenu) -> void:
 	menu.close_panel()
 	await _frames(1)
 	menu.open_achievements()
+	await _frames(1) # the last panel's controls are freed at the end of the frame
 	_check("Achievements panel lists every achievement", menu._panel_body.find_children("*", "GridContainer", true, false).size() == RewardsEngine.ACHIEVEMENT_CATEGORIES.size())
 	menu.close_panel()
 	var missing: Array[String] = []
