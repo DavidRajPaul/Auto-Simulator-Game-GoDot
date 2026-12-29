@@ -23,7 +23,7 @@ func _run() -> void:
 	add_child(_cam)
 	savari.state = SavariManager.State.COOLDOWN
 	savari._state_timer = 999.0
-	for id: String in ["young_man", "man_casual", "old_man_veshti", "mixamo_ch22", "woman_coat", "girl_churidar", "girl_pavadai", "woman_saree_green", "woman_saree_maroon", "woman_saree_kanchi"]:
+	for id: String in ["young_man", "man_casual", "old_man_veshti", "man_lungi", "woman_coat", "girl_churidar", "man_casual_2", "woman_saree_teal", "woman_saree_red_check", "woman_saree_rose"]:
 		var ch: Node3D = savari._take_character(id)
 		savari.add_child(ch)
 		savari.passenger.board(ch)

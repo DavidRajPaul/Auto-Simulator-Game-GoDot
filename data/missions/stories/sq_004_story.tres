@@ -13,7 +13,7 @@ speakers = {
 }
 cast = {
 "valli": {
-"model": "res://assets/models/people/woman_saree_maroon.glb",
+"model": "res://assets/models/people/woman_saree_red_check.glb",
 "scale": 1.0,
 "paint": Color(0.0, 0.0, 0.0, 0.0),
 "world": Vector3(677.0, 0, 1789.4),
@@ -64,7 +64,7 @@ cast = {
 },
 "pavadai_girl": {
 "model": "res://assets/models/people/girl_pavadai.glb",
-"scale": 0.9,
+"scale": 1.04,
 "paint": Color(0.0, 0.0, 0.0, 0.0),
 "world": Vector3(1130.4, 0, 1693.0),
 "face": Vector3(1131.2, 0, 1705.3),
@@ -83,7 +83,7 @@ cast = {
 "decoy_for": "spot_meena"
 },
 "violet_saree": {
-"model": "res://assets/models/people/woman_saree_violet.glb",
+"model": "res://assets/models/people/woman_saree_violet_check.glb",
 "scale": 1.0,
 "paint": Color(0.0, 0.0, 0.0, 0.0),
 "world": Vector3(1134.6, 0, 1672.0),

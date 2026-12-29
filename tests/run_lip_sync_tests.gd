@@ -23,6 +23,28 @@ const MODELS: PackedStringArray = [
 	"res://assets/models/people/woman_saree_violet_check.glb",
 	"res://assets/models/people/woman_saree_blue_check.glb",
 	"res://assets/models/people/woman_saree_red_check.glb",
+	"res://assets/models/people/old_man_veshti.glb",
+	"res://assets/models/people/old_man_veshti_2.glb",
+	"res://assets/models/people/old_man_veshti_3.glb",
+	"res://assets/models/people/young_man.glb",
+	"res://assets/models/people/young_man_2.glb",
+	"res://assets/models/people/young_man_3.glb",
+	"res://assets/models/people/man_casual.glb",
+	"res://assets/models/people/man_casual_2.glb",
+	"res://assets/models/people/man_casual_3.glb",
+	"res://assets/models/people/man_lungi.glb",
+	"res://assets/models/people/man_lungi_2.glb",
+	"res://assets/models/people/man_lungi_3.glb",
+	"res://assets/models/people/girl_churidar.glb",
+	"res://assets/models/people/girl_churidar_2.glb",
+	"res://assets/models/people/girl_churidar_3.glb",
+	"res://assets/models/people/woman_coat.glb",
+	"res://assets/models/people/woman_coat_2.glb",
+	"res://assets/models/people/woman_coat_3.glb",
+	"res://assets/models/people/girl_pavadai.glb",
+	"res://assets/models/people/girl_pavadai_2.glb",
+	"res://assets/models/people/girl_pavadai_3.glb",
+	"res://assets/models/people/quest/meena.glb",
 	"res://assets/models/police/traffic_constable.glb",
 	"res://assets/models/police/traffic_woman.glb",
 	"res://assets/models/police/khaki_woman.glb",
@@ -86,7 +108,7 @@ func _run() -> void:
 		_check(length == 2.2, tag + " recites a line with no recording")
 		_check(await _widest(lips, 110) > 0.35, tag + " opens while reciting")
 		model.queue_free()
-	var plain: Node3D = (load("res://assets/models/people/young_man.glb") as PackedScene).instantiate() as Node3D
+	var plain: Node3D = (load("res://assets/models/people/police_m_ips.glb") as PackedScene).instantiate() as Node3D
 	add_child(plain)
 	_check(LipSync.attach(plain) == null, "a model without a mouth is left alone")
 	_check(LipSync.recite(plain, null, 1.0) == 0.0, "and reciting on it says so")

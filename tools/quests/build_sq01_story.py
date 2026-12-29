@@ -271,9 +271,9 @@ cast = {
     "sundaram": {"model": PEOPLE + "old_man_veshti.glb", "scale": 1.0, "paint": NONE, "world": ORGANISER, "face": HALL_ROAD,
                  "anim": "idle", "stages": PSA(["ask_hall", "hall"] + AFTER_HALL)},
     # Kavya and Revathi come out of the hall in the first scene, then wait at the gate.
-    "kavya": {"model": PEOPLE + "woman_saree_kanchi.glb", "scale": 1.0, "paint": NONE, "world": KAVYA_WAIT, "face": HALL_ROAD,
+    "kavya": {"model": PEOPLE + "woman_saree_rose.glb", "scale": 1.0, "paint": NONE, "world": KAVYA_WAIT, "face": HALL_ROAD,
               "anim": "idle", "stages": PSA(AFTER_HALL)},
-    "revathi": {"model": PEOPLE + "woman_saree_violet.glb", "scale": 1.0, "paint": NONE, "world": REVATHI_WAIT, "face": HALL_ROAD,
+    "revathi": {"model": PEOPLE + "woman_saree_violet_check.glb", "scale": 1.0, "paint": NONE, "world": REVATHI_WAIT, "face": HALL_ROAD,
                 "anim": "idle", "stages": PSA(AFTER_HALL)},
     "muthu": {"model": PEOPLE + "man_casual.glb", "scale": 1.0, "paint": NONE, "world": MUTHU, "face": FLOWER_ROAD,
               "anim": "idle", "stages": PSA(["ask_flower", "flower"])},

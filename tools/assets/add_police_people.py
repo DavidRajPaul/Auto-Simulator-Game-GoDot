@@ -27,13 +27,16 @@ import people_detail as detail  # noqa: E402
 from add_mixamo_clips import add_clips, bake, write_glb, CLIPS, META  # noqa: E402
 from gltf_rig import Gltf, arc, mat_to_quat, orthonormal  # noqa: E402
 import add_mouth  # noqa: E402
-from process_people import FALLBACK_CLIP_GLB, KEEP, OUT, Rig, bake_clip, extract_mesh, write_character  # noqa: E402
+from process_people import KEEP, OUT, Rig, bake_clip, extract_mesh, write_character  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "assets_src" / "incoming" / "models" / "police" / "police_src.glb"
 WORK = SRC.parent / "_work"
 POLICE_OUT = ROOT / "assets" / "models" / "police"
-CLIP_DONOR = OUT / "mixamo_ch22.glb"
+# Kept outside the shipped assets (Dec 29: neither model walks the streets any more).
+CLIP_DONOR = Path(__file__).resolve().parent / "clip_donor" / "mixamo_ch22.glb"
+FALLBACK_CLIP_GLB = CLIP_DONOR.with_name("young_man.glb")
+DONOR_INFO = json.loads(CLIP_DONOR.with_name("donor.json").read_text())
 POLICE_CLIPS = ("wave", "talk", "talk_2")
 SIZE = 1024
 HEIGHT = 1.74  # with the cap
@@ -651,7 +654,7 @@ def main() -> int:
     pose_rest = rig.pose(rig.rest)
     donor, fallback = Gltf(CLIP_DONOR), Gltf(FALLBACK_CLIP_GLB)
     meta = json.loads(META.read_text())
-    donor_info = meta["people"]["mixamo_ch22"]
+    donor_info = DONOR_INFO
 
     pos, bone = texel_map(part)
     police_tex = tex.copy()
@@ -678,7 +681,7 @@ def main() -> int:
             head = bare["pos"][bare["J"][np.arange(len(bare["pos"])), bare["W"].argmax(1)] == KEEP.index("Head")]
             sized, painted = add_cap(sized, painted, CAPS[pid], cap_mesh(CAPS[pid], head), k)
         pack(OUT / f"{pid}.glb", sized, rest, painted, base, extra)
-        info = {"walk_speed": round(float(meta["people"]["young_man"]["walk_speed"]) * height / 1.72, 3),
+        info = {"walk_speed": round(DONOR_INFO["walk_speed_172"] * height / 1.72, 3),
                 "height": height,
                 "credit": "Owner's Tripo character (traffic constable body), clothes and hair repainted"}
         for key in ("run_speed", "flee_speed", "flee_look_speed"):

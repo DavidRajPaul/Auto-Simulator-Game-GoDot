@@ -61,6 +61,19 @@ for _id, _h, _w in (("mustard", 1.45, 1.0), ("teal", 1.50, 1.0), ("red", 1.41, 1
     MOUTHS[P + f"casual_boy_{_id}.glb"] = (-0.002 * _h / 1.45, 1.243 * _h / 1.45, 0.028 * _w, 0.004)
 for _id, _h, _w in (("yellow", 1.45, 1.0), ("pink", 1.49, 1.0), ("green", 1.40, 1.06), ("sky", 1.47, 0.93)):
     MOUTHS[P + f"casual_girl_{_id}.glb"] = (-0.002 * _h / 1.45, 1.257 * _h / 1.45, 0.027 * _w, 0.004)
+# Street people (add_street_people.py): one mouth per source, scaled to each variation.
+for _ids, _x, _y, _src, _half, _hs, _ws in (
+        ("old_man_veshti", -0.004, 1.465, 1.65, 0.028, (1.65, 1.60, 1.69), (1.0, 1.06, 0.94)),
+        ("young_man", -0.008, 1.507, 1.72, 0.028, (1.72, 1.67, 1.78), (1.0, 1.06, 0.94)),
+        ("man_casual", -0.012, 1.483, 1.70, 0.030, (1.70, 1.65, 1.75), (1.0, 1.06, 0.94)),
+        ("man_lungi", -0.004, 1.482, 1.70, 0.030, (1.70, 1.66, 1.74), (1.0, 1.06, 0.94)),
+        ("girl_churidar", -0.008, 1.383, 1.60, 0.026, (1.60, 1.55, 1.64), (1.0, 1.06, 0.94)),
+        ("woman_coat", -0.004, 1.400, 1.60, 0.022, (1.60, 1.55, 1.64), (1.0, 1.06, 0.94)),
+        ("girl_pavadai", -0.004, 1.078, 1.32, 0.025, (1.32, 1.28, 1.37), (1.0, 1.06, 0.94))):
+    for _n, (_h, _w) in enumerate(zip(_hs, _ws)):
+        _id = _ids if _n == 0 else f"{_ids}_{_n + 1}"
+        MOUTHS[P + _id + ".glb"] = (_x * _h / _src, _y * _h / _src, _half * _w, 0.001)
+MOUTHS[P + "quest/meena.glb"] = (-0.008, 1.383, 0.026, 0.001)
 TARGETS = ["open", "round"]
 DTYPES = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 WIDTHS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
@@ -282,8 +295,10 @@ def build(path: Path, spec) -> bool:
             y = line_y(x)
             z = surface(x, y) - hw * back
             fall = max(0.0, 1.0 - ((x - cx) / (hw * x_half)) ** 2) ** 0.5
+            low = y - hw * bottom * fall
+            # A receding chin (small faces) must not let the dark inside poke out below the lips.
             rows.append((mesh.add(near, (x, y + hw * top * fall, z), uv),
-                         mesh.add(near, (x, y - hw * bottom * fall, z), uv)))
+                         mesh.add(near, (x, low, min(z, surface(x, low) - hw * 0.12)), uv)))
         for (a, b), (c, d) in zip(rows, rows[1:]):
             tris.extend([(a, b, d), (a, d, c)])
         return [i for pair in rows for i in pair]

@@ -2,18 +2,6 @@
 
 | File | Source | Licence |
 |---|---|---|
-| `assets/models/people/old_man_veshti.glb` | indian_old_man_walking | "Indian Old man walking" by anandmohan662 (Sketchfab), CC BY 4.0 |
-| `assets/models/people/young_man.glb` | alex_texel_a-pose | "Alex Texel A-pose" by alex.texelsales (Sketchfab), CC BY 4.0 |
-| `assets/models/people/woman_saree_violet.glb` | female_test | "Female test" by CloudHubOmniTeam (Sketchfab), CC BY 4.0 |
-| `assets/models/people/woman_saree_green.glb` | female_test | "Female test" by CloudHubOmniTeam (Sketchfab), CC BY 4.0, saree recoloured |
-| `assets/models/people/woman_saree_maroon.glb` | female_test | "Female test" by CloudHubOmniTeam (Sketchfab), CC BY 4.0, saree recoloured |
-| `assets/models/people/man_casual.glb` | chennai_man_rpm | "Dhanush 3d model" by Peter Charles (Sketchfab), CC BY 4.0 — face repainted as a generic character |
-| `assets/models/people/woman_saree_kanchi.glb` | wife_final | "Wife Final" by svgmishra95 (Sketchfab), CC BY 4.0 |
-| `assets/models/people/woman_coat.glb` | lady_in_coat | "Lady in Coat" by aribb (Sketchfab), CC BY 4.0 |
-| `assets/models/people/girl_churidar.glb` | south_indian_women | "South Indian Women" by alnmathew (Sketchfab), CC BY 4.0 |
-| `assets/models/people/quest/meena.glb` | south_indian_women | Same character, churidar recoloured pink (`tools/assets/make_meena.py`); "South Indian Women" by alnmathew (Sketchfab), CC BY 4.0 |
-| `assets/models/people/girl_pavadai.glb` | south_indian_women | "South Indian Women" by alnmathew (Sketchfab), CC BY 4.0 |
-| `assets/models/people/mixamo_ch22.glb` | Mixamo "Ch22" (skinned Walk.fbx, owner-supplied) | Adobe Mixamo character, used under the Mixamo terms (royalty-free in games; raw FBX not redistributed) |
 | `assets/models/people/quest/paati.glb` | old_chennai_woman_3d_model (owner-supplied, Nov 9) | Owner-generated with Tripo AI (rig with `sit` / `walk` clips); quest rider "Paati" in sq_004 |
 | `assets/models/people/quest/musician.glb` | Chennai musician (owner-supplied, Nov 9) | Owner-generated with Tripo AI (rig with `sit` / `walk` clips); quest rider in sq_003 |
 | `assets/models/people/quest/student.glb` | College student (owner-supplied, Nov 9) | Owner-generated with Tripo AI (rig with `sit` / `walk` clips); quest rider in sq_014 |
@@ -49,3 +37,5 @@ Nov 20: the saree, churidar and pavadai women were rebuilt with faces and hands 
 | `assets/models/people/school_girl_blue.glb` | school children (owner-supplied, Dec 29) | Owner-generated with Tripo AI; uniform, small marks and proportions varied (`tools/assets/add_school_children.py`) |
 | `assets/models/people/school_girl_mustard.glb` | school children (owner-supplied, Dec 29) | Owner-generated with Tripo AI; uniform, small marks and proportions varied (`tools/assets/add_school_children.py`) |
 | `assets/models/police/traffic_constable.glb` | police_src.glb (owner-supplied, Dec 28) | Owner-generated with Tripo AI |
+
+`old_man_veshti*`, `young_man*`, `man_casual*`, `man_lungi*`, `girl_churidar*`, `woman_coat*`, `girl_pavadai*` and `quest/meena.glb`: the owner's own Tripo characters (`tools/assets/add_street_people.py`).

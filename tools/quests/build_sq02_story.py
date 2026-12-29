@@ -327,11 +327,11 @@ AT_TEA = ["third", "tea", "secret", "thanks"]
 cast = {
     "kannan": {"model": PEOPLE + "old_man_veshti.glb", "scale": 1.0, "world": KANNAN, "face": START, "anim": "idle",
                "wear": PSA(["davara"]), "stages": PSA(AT_COFFEE)},
-    "coffee_customer": {"model": PEOPLE + "woman_saree_green.glb", "scale": 1.0, "world": COFFEE_CUSTOMER, "face": COFFEE_PLACE,
+    "coffee_customer": {"model": PEOPLE + "woman_saree_teal.glb", "scale": 1.0, "world": COFFEE_CUSTOMER, "face": COFFEE_PLACE,
                         "anim": "drink", "stages": PSA(AT_COFFEE)},
     "selvam": {"model": PEOPLE + "young_man.glb", "scale": 1.0, "world": SELVAM, "face": TAILOR_ROAD, "anim": "idle",
                "wear": PSA(["tape", "pencil"]), "stages": PSA(AT_SHOPS)},
-    "mohana": {"model": PEOPLE + "woman_saree_violet.glb", "scale": 1.0, "world": MOHANA, "face": BOOKS_ROAD, "anim": "idle",
+    "mohana": {"model": PEOPLE + "woman_saree_violet_check.glb", "scale": 1.0, "world": MOHANA, "face": BOOKS_ROAD, "anim": "idle",
                "wear": PSA(["specs", "jasmine", "book"]), "stages": PSA(AT_SHOPS)},
     "murugan": {"model": PEOPLE + "man_casual.glb", "scale": 1.0, "world": MURUGAN, "face": TEA_ROAD, "anim": "idle",
                 "wear": PSA(["towel", "glass"]), "stages": PSA(AT_TEA)},

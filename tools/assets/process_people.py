@@ -69,7 +69,7 @@ CLIPS = {
 # Fallback clip source when the raw animation downloads above are not on this machine: a shipped
 # character that already carries the retargeted in-place "walk" and "idle" on the same 22 bones.
 # Its walk has no root motion left, so the pace comes from people.json, scaled by hips height.
-FALLBACK_CLIP_GLB = OUT / "young_man.glb"
+FALLBACK_CLIP_GLB = ROOT / "tools" / "assets" / "clip_donor" / "young_man.glb"
 FALLBACK_CLIP_ID = "young_man"
 
 # id, raw folder, height m, triangle budget, skin index (for files with several people), credit
@@ -648,6 +648,10 @@ def triangles(path: Path) -> int:
     return sum(j["accessors"][p["indices"]]["count"] // 3 for m in j["meshes"] for p in m["primitives"])
 
 
+RETIRED = ("old_man_veshti", "young_man", "man_casual", "woman_coat", "girl_churidar", "girl_pavadai",
+           "woman_saree_green", "woman_saree_maroon", "woman_saree_violet", "woman_saree_kanchi")
+
+
 def main() -> int:
     only = set(sys.argv[1:])
     OUT.mkdir(parents=True, exist_ok=True)
@@ -676,6 +680,8 @@ def main() -> int:
     credits = []
     for spec in PEOPLE:
         pid, folder, height, budget, skin_i, credit = spec[:6]
+        if pid in RETIRED:  # their ids now belong to the owner's Tripo people, or are gone
+            continue
         recolour: dict = spec[6] if len(spec) > 6 else {}
         opts: dict = spec[7] if len(spec) > 7 else {}
         credits.append(f"| `assets/models/people/{pid}.glb` | {folder} | {credit} |")

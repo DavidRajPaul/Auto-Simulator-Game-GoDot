@@ -117,7 +117,7 @@ func _test_paint() -> void:
 ## tint mode, and the old man's veshti waist band takes his shirt colour above the hem.
 ## Dec 29: the pool filled in name order, so the last names never walked the streets.
 static func _is_child(id: String) -> bool:
-	return PedestrianManager.CHILD_KINDS.any(func(kind: String) -> bool: return id.begins_with(kind))
+	return PedestrianManager.CHILD_KINDS.any(func(kind: String) -> bool: return PedestrianManager.in_kind(id, kind))
 
 func _test_street_pool() -> void:
 	var pm: PedestrianManager = PedestrianManager.new()
@@ -127,37 +127,30 @@ func _test_street_pool() -> void:
 		on_street[w.id] = true
 	var missing: PackedStringArray = []
 	for id: String in pm._ids:
-		if int(PedestrianManager.SHARE.get(id, 1)) > 0 and not on_street.has(id) and not _is_child(id):
+		if int(PedestrianManager.SHARE.get(id, 1)) > 0 and not on_street.has(id):
 			missing.append(id)
 	_check("Every grown-up street model has someone walking in it", missing.is_empty(), ", ".join(missing))
 	var thin: PackedStringArray = []
-	for kind: String in PedestrianManager.CHILD_KINDS:
-		var seen: int = on_street.keys().filter(func(id: String) -> bool: return id.begins_with(kind)).size()
-		if seen != PedestrianManager.CHILDREN_PER_KIND:
-			thin.append("%s%d" % [kind, seen])
-	_check("Two of each kind of child walk the streets", thin.is_empty(), ", ".join(thin))
+	for kind: String in PedestrianManager.CHILD_KINDS + PedestrianManager.ADULT_KINDS:
+		var seen: int = on_street.keys().filter(func(id: String) -> bool: return PedestrianManager.in_kind(id, kind)).size()
+		if seen != PedestrianManager.kind_count(kind):
+			thin.append("%s %d" % [kind, seen])
+	_check("The right number of each look-alike family walks the streets", thin.is_empty(), ", ".join(thin))
 	pm.queue_free()
 
 func _test_people_paint() -> void:
 	var people: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/people/people.json")) as Dictionary)["people"]
 	var fixed: Array[String] = []
 	for id: String in people:
-		# The Tripo saree ladies are baked in their own colours (add_sari_ladies.py): patterns stay.
-		var baked: bool = id.begins_with("woman_saree_") and not id in ["woman_saree_green", "woman_saree_maroon", "woman_saree_violet", "woman_saree_kanchi"]
-		if not PaintSwap.CONFIG.has(id) and id != "young_man" and not baked and not _is_child(id):
+		# The Tripo people are baked in their own colours (add_*_people.py): patterns stay.
+		var repainted: bool = id.begins_with("man_check") or id.begins_with("man_elder") or id.begins_with("man_clean")
+		if repainted and not PaintSwap.CONFIG.has(id):
 			fixed.append(id)
-	_check("Every pedestrian model can change clothing colour (young_man: shirt shares the face block)", fixed.is_empty(), ", ".join(fixed))
-	_check("The old man wears men's shirt colours, the Mixamo man trouser colours",
-		PaintSwap.palette_for_person("old_man_veshti") == PaintSwap.SHIRT_PAINTS and PaintSwap.palette_for_person("mixamo_ch22") == PaintSwap.TROUSER_PAINTS)
-	var scene: PackedScene = load("res://assets/models/people/old_man_veshti.glb") as PackedScene
+	_check("The constable's variants can change shirt colour", fixed.is_empty(), ", ".join(fixed))
+	_check("They wear men's shirt colours", PaintSwap.palette_for_person("man_clean_maroon") == PaintSwap.SHIRT_PAINTS)
+	var scene: PackedScene = load("res://assets/models/people/man_clean_maroon.glb") as PackedScene
 	var man: Node3D = scene.instantiate() as Node3D
-	var n: int = PaintSwap.prepare(man, "old_man_veshti")
-	var mat: ShaderMaterial = null
-	for mi: Node in man.find_children("*", "MeshInstance3D", true, false):
-		mat = (mi as MeshInstance3D).get_surface_override_material(0) as ShaderMaterial
-	_check("White shirt uses tint mode, veshti waist band painted above 0.88 m",
-		n > 0 and mat != null and bool(mat.get_shader_parameter("tint_mode")) and (mat.get_shader_parameter("rect2") as Vector4).w > 0.0
-		and is_equal_approx(float(mat.get_shader_parameter("rect2_min_y")), 0.88))
+	_check("The shirt takes the paint material", PaintSwap.prepare(man, "man_clean_maroon") > 0)
 	man.free()
 
 func _test_parking_mix() -> void:

@@ -25,7 +25,7 @@ func _ready() -> void:
 	get_viewport().size = Vector2i(PANEL, PANEL)
 	var spec: String = OS.get_environment("SHOT_WEAR")
 	if spec == "":
-		spec = "old_man_veshti:umbrella,towel;girl_churidar:pencil,lanyard;woman_saree_green:glass,jasmine"
+		spec = "old_man_veshti:umbrella,towel;girl_churidar:pencil,lanyard;woman_saree_teal:glass,jasmine"
 	for entry: String in spec.split(";", false):
 		var parts: PackedStringArray = entry.split(":")
 		await _shoot(parts[0], parts[1].split(",", false) if parts.size() > 1 else PackedStringArray())

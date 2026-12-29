@@ -194,14 +194,14 @@ def decoy(model, at, scale=1.0, paint=NONE):
 
 
 cast = {
-    "valli": {"model": PEOPLE + "woman_saree_maroon.glb", "scale": 1.0, "paint": NONE, "world": VALLI, "face": FLOWER_ROAD,
+    "valli": {"model": PEOPLE + "woman_saree_red_check.glb", "scale": 1.0, "paint": NONE, "world": VALLI, "face": FLOWER_ROAD,
               "anim": "idle", "stages": PSA(["ask_flower", "flowers", "guess", "market_line", "tank_line"])},
     "watchman": {"model": PEOPLE + "old_man_veshti.glb", "scale": 1.0, "paint": NONE, "world": WATCHMAN, "face": V3((735.0, 0, 1797.4)),
                  "anim": "idle", "stages": PSA(["ask_flower"]), "line": "sq04_w01", "reply": "sq04_p08", "near_m": 10.0},
     "sundal": {"model": PEOPLE + "old_man_veshti.glb", "scale": 1.0, "paint": NONE, "world": SUNDAL, "face": SUNDAL_ROAD,
                "anim": "idle", "stages": PSA(["ask_sundal", "sundal", "spot_meena"])},
     # Meena: the only rose-pink churidar in the city. Her own baked copy of the street model
-    # (tools/assets/make_meena.py), not a PaintSwap: in the city the GL Compatibility renderer can
+    # (tools/assets/add_street_people.py), not a PaintSwap: in the city the GL Compatibility renderer can
     # run out of instance-uniform slots and a repaint then silently shows the stock dress (Nov 20:
     # a "yellow" Meena rendered green, and green churidars walk every street).
     "meena": {"model": PEOPLE + "quest/meena.glb", "scale": 1.04, "paint": NONE, "world": MEENA, "face": TEMPLE_ROAD,
@@ -209,11 +209,11 @@ cast = {
     # Look-alikes in their own colours: the street's green churidar, a girl in a pink pavadai, an
     # office coat and a violet saree.
     "green_churidar": decoy("girl_churidar.glb", V3((1135.8, 0, 1665.5))),
-    "pavadai_girl": decoy("girl_pavadai.glb", V3((1130.4, 0, 1693.0)), 0.9),
+    "pavadai_girl": decoy("girl_pavadai.glb", V3((1130.4, 0, 1693.0)), 1.04),
     # Nov 28: both stood inside the Kapaleeshwarar temple compound (one inside the west gopuram);
     # they wait on the tank-side footpath now, like the others (tools/quests/audit_quest_map.py).
     "office_coat": decoy("woman_coat.glb", V3((1127.4, 0, 1709.0))),
-    "violet_saree": decoy("woman_saree_violet.glb", V3((1134.6, 0, 1672.0))),
+    "violet_saree": decoy("woman_saree_violet_check.glb", V3((1134.6, 0, 1672.0))),
 }
 
 barks = {

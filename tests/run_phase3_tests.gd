@@ -252,7 +252,7 @@ func _test_boarding_smooth(savari: SavariManager, auto: AutoRickshawController) 
 		_stop(auto)
 		var ang: float = TAU * float(k) / 8.0
 		var from: Vector3 = auto.global_position + Vector3(sin(ang), 0.0, cos(ang)) * 5.5
-		var ch: Node3D = savari._take_character(["young_man", "woman_saree_green"][k % 2])
+		var ch: Node3D = savari._take_character(["young_man", "woman_saree_teal"][k % 2])
 		savari.add_child(ch)
 		ch.global_position = Vector3(from.x, SignalBus.surface_height(from.x, from.z, 0.0), from.z)
 		p.board(ch)
