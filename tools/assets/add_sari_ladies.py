@@ -24,6 +24,7 @@ from gltf_rig import Gltf  # noqa: E402
 
 SRC = police.ROOT / "assets_src" / "incoming" / "models" / "sari_ladies"
 HEIGHT = {"middle": 1.58, "elder": 1.52}
+TRIS = {"middle": police.TRIS, "elder": 9400}
 # id: source, skin gain (r, g, b), mole (x, y) in metres or None, cloth hues {part: (hue deg, sat gain, value gain)}
 VARIANTS = {
     "woman_saree_mustard": ("middle", None, None, {}),  # as made
@@ -101,7 +102,10 @@ def main() -> int:
             _, rig, part, tex = police.load()
             pose_rest = rig.pose(rig.rest)
             pos, bone = police.texel_map(part)
+            # The elder's saree keeps more triangles: fewer stretch its texture into yellow flecks near the hem.
+            keep_tris, police.TRIS = police.TRIS, TRIS[source]
             small = police.simplify(part)
+            police.TRIS = keep_tris
             base, extra = police.clips_for(pose_rest, tuple(police.CLIPS), donor, fallback)
             cache[source] = (pose_rest, small, np.asarray(tex, float), pos, bone, base, extra, part["pos"][:, 1].max())
         pose_rest, part, tex, pos, bone, base, extra, top = cache[source]
