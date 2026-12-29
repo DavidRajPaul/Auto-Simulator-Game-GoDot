@@ -458,3 +458,13 @@ static func inr(v: int) -> String:
 			out = "," + s.substr(s.length() - 2) + out
 			s = s.substr(0, s.length() - 2)
 	return ("-" if v < 0 else "") + s + out
+
+## Throws away a control that a tap may have just rebuilt. It stays in the tree until the frame
+## ends: a tap reaches the screen as an emulated click and then as the touch itself, and Godot
+## logs "!is_inside_tree()" if the click already took the button out (GlitchTip 8761045).
+## Renamed, so a new child can take its name at once.
+static func discard(c: Node) -> void:
+	if c is CanvasItem:
+		(c as CanvasItem).hide()
+	c.name = "Discarded%d" % c.get_instance_id()
+	c.queue_free()
