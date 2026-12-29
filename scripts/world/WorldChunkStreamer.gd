@@ -352,6 +352,7 @@ func _ready() -> void:
 		shop_people = ShopPeople.new() # one draw call: shopkeepers and customers near the camera
 		shop_people.world = self
 		add_child(shop_people)
+	add_child(Viaduct.new()) # the elevated MRTS line and its trains (data/world/viaduct.json)
 	_load_transformer_tank()
 	_stall_kit = StreetStallKit.arrays()
 	_stall_boxes = stall_boxes(_stall_kit)
