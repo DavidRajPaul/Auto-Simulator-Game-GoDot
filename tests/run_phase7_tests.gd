@@ -141,6 +141,15 @@ func _test_menu_screens(menu: MainMenu) -> void:
 	GameState.reset_profile()
 	GameState.wallet_inr = 2400
 	menu._refresh_status()
+	# GlitchTip 8761045: a button that rebuilds its own card must outlive the tap that pressed it.
+	var arrow: Button = null
+	for b: Node in menu._stats_card.find_children("*", "Button", true, false):
+		if (b as Button).text == "◀":
+			arrow = b as Button
+	arrow.pressed.emit()
+	_check("A tapped button stays in the tree until the tap is over", arrow.is_inside_tree() and not arrow.is_visible_in_tree())
+	menu._shown_vehicle = GameState.active_vehicle
+	menu._refresh_status()
 	menu.browse_vehicle(1)
 	_check("Browsing shows the next auto without changing what you drive", menu._shown_vehicle == "madras_king_deluxe" and GameState.active_vehicle == "singara_classic")
 	_check("A showroom auto wears none of your crash damage", menu._body.get("show_damage") == false)
@@ -162,6 +171,7 @@ func _test_menu_screens(menu: MainMenu) -> void:
 	menu.close_panel()
 	await _frames(1)
 	menu.open_achievements()
+	await _frames(1) # the last panel's controls are freed at the end of the frame
 	_check("Achievements panel lists every achievement", menu._panel_body.find_children("*", "GridContainer", true, false).size() == RewardsEngine.ACHIEVEMENT_CATEGORIES.size())
 	menu.close_panel()
 	var missing: Array[String] = []
