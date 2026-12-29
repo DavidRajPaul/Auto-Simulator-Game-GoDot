@@ -154,7 +154,8 @@ const SHARE: Dictionary = {
     "woman_saree_rose": 1, "woman_saree_violet_check": 1, "woman_saree_blue_check": 1,
     "woman_saree_red_check": 1, "girl_pavadai": 2,
     "man_dhoti_new": 3, "man_pattern_shirt": 3, "woman_saree_new": 3,
-    "man_check_blue": 2, "man_elder_green": 2, "man_clean_maroon": 2
+    "man_check_blue": 2, "man_elder_green": 2, "man_clean_maroon": 2,
+    "woman_saree_green": 0, "woman_saree_maroon": 0, "woman_saree_violet": 0
 }
 
 var graph: RoadGraph
@@ -276,10 +277,7 @@ func _ready() -> void:
 			_scene_keep.clear())
 	_setup_screams()
 	_load_people()
-	var slots: Array[int] = []
-	for k: int in _scenes.size():
-		for n: int in int(SHARE.get(_ids[k], 1)):
-			slots.append(k)
+	var slots: Array[int] = _pool_slots()
 	for i: int in POOL:
 		if _scenes.is_empty() or slots.is_empty():
 			break
@@ -319,6 +317,22 @@ func _ready() -> void:
 		graph = SignalBus.current_road_graph
 	SignalBus.player_pose_updated.connect(_on_player)
 	_traffic = get_parent().get_node_or_null("ChennaiTrafficManager") as ChennaiTrafficManager
+
+## Which model each pool slot wears: everybody in SHARE once before anybody appears twice, so a
+## long list never leaves the names at the end off the streets. A share of 0 keeps a model for the
+## story quests only.
+func _pool_slots() -> Array[int]:
+	var slots: Array[int] = []
+	var turn: int = 0
+	var added: bool = true
+	while added and slots.size() < POOL:
+		added = false
+		for k: int in _scenes.size():
+			if int(SHARE.get(_ids[k], 1)) > turn and slots.size() < POOL:
+				slots.append(k)
+				added = true
+		turn += 1
+	return slots
 
 func _load_people() -> void:
 	var f: FileAccess = FileAccess.open(META_FILE, FileAccess.READ)

@@ -43,6 +43,7 @@ func _run() -> void:
 	_test_models()
 	_test_stall_variants()
 	_test_paint()
+	_test_street_pool()
 	_test_people_paint()
 	_test_parking_mix()
 	_test_traffic_variants()
@@ -114,6 +115,20 @@ func _test_paint() -> void:
 
 ## Nov 25 (owner: "I see the same models often"): the men's clothes vary too, white cloth through
 ## tint mode, and the old man's veshti waist band takes his shirt colour above the hem.
+## Dec 29: the pool filled in name order, so the last names never walked the streets.
+func _test_street_pool() -> void:
+	var pm: PedestrianManager = PedestrianManager.new()
+	add_child(pm)
+	var on_street: Dictionary = {}
+	for w: PedestrianManager.Walker in pm.people:
+		on_street[w.id] = true
+	var missing: PackedStringArray = []
+	for id: String in pm._ids:
+		if int(PedestrianManager.SHARE.get(id, 1)) > 0 and not on_street.has(id):
+			missing.append(id)
+	_check("Every street model has someone walking in it", missing.is_empty(), ", ".join(missing))
+	pm.queue_free()
+
 func _test_people_paint() -> void:
 	var people: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/people/people.json")) as Dictionary)["people"]
 	var fixed: Array[String] = []

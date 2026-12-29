@@ -637,13 +637,13 @@ func _test_colour_variety(city: Node) -> void:
 	auto_v.deactivate()
 	bike.deactivate()
 	var pm: PedestrianManager = city.get_node("PedestrianManager") as PedestrianManager
-	var sarees: int = 0
+	var sarees: Dictionary = {} # the Tripo ladies come in baked colours: count the looks
 	var painted: int = 0
 	for w: PedestrianManager.Walker in pm.people:
-		if w.paintable:
-			painted += 1
-			sarees += 1 if w.id.begins_with("woman_saree") else 0
-	_check("Pedestrians' dresses and sarees can change colour", painted >= 10 and sarees >= 4, "%d paintable, %d sarees" % [painted, sarees])
+		painted += 1 if w.paintable else 0
+		if w.id.begins_with("woman_saree"):
+			sarees[w.id] = true
+	_check("Pedestrians' clothes come in many colours, sarees included", painted >= 10 and sarees.size() >= 4, "%d paintable, %d saree looks" % [painted, sarees.size()])
 	# People wait at the nearest stops: some on the bench, some standing.
 	var stops: BusStops = city.get_node("BusStops") as BusStops
 	GameState.shift_minute = 510.0 # 8:30, morning rush
