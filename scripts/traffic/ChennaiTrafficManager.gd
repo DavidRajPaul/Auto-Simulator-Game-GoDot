@@ -20,20 +20,15 @@ const SPAWN_MIN_AHEAD_M: float = 45.0
 const SPAWN_MAX_AHEAD_M: float = 110.0
 const GREYBOX_LENGTH_M: float = 3000.0
 const GREYBOX_WIDTH_M: float = 13.2
-## Mix for TWO_WHEELER, HATCHBACK, SHARE_AUTO, MTC_BUS, STRAY_COW (Chennai: lots of two-wheelers).
-const ARCHETYPE_MIX: Array[int] = [0, 0, 0, 0, 0, 6, 1, 1, 1, 1, 2, 2, 2, 3, 3, 4, 5, 0]
-const ARCHETYPE_COLOURS: Array[Color] = [Color(0.15, 0.25, 0.75), Color(0.85, 0.85, 0.85), Color(0.2, 0.6, 0.25), Color(0.25, 0.45, 0.85), Color(0.93, 0.9, 0.84), Color(0.9, 0.9, 0.92), Color(0.95, 0.95, 0.95)]
-## Zones (manifest ids) where stray cattle wander onto the road.
-const MARKET_ZONES: PackedStringArray = ["mylapore", "t_nagar"]
+## Mix of TrafficVehicleAI.Archetype values (Chennai: lots of two-wheelers).
+const ARCHETYPE_MIX: Array[int] = [0, 0, 0, 0, 0, 5, 1, 1, 1, 1, 2, 2, 2, 3, 3, 4, 4, 0]
+const ARCHETYPE_COLOURS: Array[Color] = [Color(0.15, 0.25, 0.75), Color(0.85, 0.85, 0.85), Color(0.2, 0.6, 0.25), Color(0.25, 0.45, 0.85), Color(0.9, 0.9, 0.92), Color(0.95, 0.95, 0.95)]
 
 @export var vehicle_scene: PackedScene
 @export var player_path: NodePath
 ## res:// path of road_graph.json. Empty = greybox straight road.
 @export var graph_path: String = ""
 @export var active_count: int = 12
-## Stray cattle are parked for now (design call, Oct 2026). Their slots become two-wheelers
-## and hatchbacks; flip this back on to bring the Mylapore/T. Nagar cows back.
-@export var stray_cattle_enabled: bool = false
 
 var graph: RoadGraph
 var pool: Array[TrafficVehicleAI] = []
@@ -44,8 +39,6 @@ var _respawn_queue: Array[TrafficVehicleAI] = []
 ## Rigid bodies that take over a moving vehicle the player hits hard (KnockedVehicles.gd).
 var knocked: KnockedVehicles
 var _quest_ambulance: TrafficVehicleAI
-var _market_zones: Array[Vector3] = [] # x, z, radius
-var _cow_retry_timer: float = 0.0
 var emergency_cooldown: float = 0.0
 var _near_miss_cooldown: Dictionary = {} # vehicle -> seconds left
 ## Time-of-day traffic (TrafficDensity). Off = fixed `active_count` (greybox + old tests).
@@ -172,7 +165,7 @@ func _ready() -> void:
 	graph = RoadGraph.from_json_file(graph_path) if graph_path != "" else _build_greybox_graph()
 	if graph_path != "":
 		RoadWorks.apply_closures(graph) # before anything spawns, routes or picks a kerb
-	_load_market_zones()
+	_load_zones()
 	if ResourceLoader.exists(HONK_FILE):
 		_honk = AudioStreamPlayer3D.new()
 		_honk.name = "HonkBack"
@@ -194,8 +187,6 @@ func _ready() -> void:
 		v.position = Vector3(0.0, -200.0, float(i) * 15.0) # parked far below the map
 		add_child(v)
 		var mix: int = ARCHETYPE_MIX[i % ARCHETYPE_MIX.size()]
-		if mix == TrafficVehicleAI.Archetype.STRAY_COW and not stray_cattle_enabled:
-			mix = TrafficVehicleAI.Archetype.LORRY if i % 3 == 0 else (TrafficVehicleAI.Archetype.TWO_WHEELER if i % 2 == 0 else TrafficVehicleAI.Archetype.HATCHBACK)
 		var kind: TrafficVehicleAI.Archetype = mix as TrafficVehicleAI.Archetype
 		v.setup(self, kind, materials[kind])
 		pool.append(v)
@@ -267,7 +258,7 @@ func place_quest_ambulance() -> bool:
 		return true
 	return false
 
-func _load_market_zones() -> void:
+func _load_zones() -> void:
 	if graph_path == "":
 		return
 	var f: FileAccess = FileAccess.open(graph_path.get_base_dir().path_join("manifest.json"), FileAccess.READ)
@@ -276,14 +267,6 @@ func _load_market_zones() -> void:
 	var m: Dictionary = JSON.parse_string(f.get_as_text()) as Dictionary
 	for z: Dictionary in m.get("zones", []):
 		_zones.append({"id": str(z["id"]), "x": float(z["x"]), "z": float(z["z"]), "r": float(z["r"])})
-		if MARKET_ZONES.has(str(z["id"])):
-			_market_zones.append(Vector3(float(z["x"]), float(z["z"]), float(z["r"])))
-
-func in_market_zone(p: Vector3) -> bool:
-	for z: Vector3 in _market_zones:
-		if Vector2(p.x - z.x, p.z - z.y).length() <= z.z:
-			return true
-	return false
 
 func _build_greybox_graph() -> RoadGraph:
 	var g: RoadGraph = RoadGraph.new()
@@ -300,7 +283,7 @@ func _initial_spawn() -> void:
 	if dynamic_density and graph_path != "":
 		_update_density()
 	for i: int in pool.size():
-		if i < target_active or pool[i].archetype == TrafficVehicleAI.Archetype.STRAY_COW:
+		if i < target_active:
 			_respawn(pool[i])
 	_initial = false
 
@@ -330,7 +313,7 @@ func _update_density() -> void:
 func active_vehicle_count() -> int:
 	var n: int = 0
 	for v: TrafficVehicleAI in pool:
-		if v.active and v.archetype != TrafficVehicleAI.Archetype.STRAY_COW:
+		if v.active:
 			n += 1
 	return n
 
@@ -361,16 +344,9 @@ func _physics_process(delta: float) -> void:
 			for v: TrafficVehicleAI in pool:
 				if active_vehicle_count() + _respawn_queue.size() >= target_active or woken >= 2:
 					break
-				if not v.active and not v.knocked and v.archetype != TrafficVehicleAI.Archetype.STRAY_COW and not _respawn_queue.has(v):
+				if not v.active and not v.knocked and not _respawn_queue.has(v):
 					_respawn_queue.append(v)
 					woken += 1
-	# Parked cattle retry every few seconds (they only appear in market zones).
-	_cow_retry_timer += delta
-	if _cow_retry_timer > 3.0 and not _market_zones.is_empty():
-		_cow_retry_timer = 0.0
-		for v: TrafficVehicleAI in pool:
-			if not v.active and v.archetype == TrafficVehicleAI.Archetype.STRAY_COW and not _respawn_queue.has(v):
-				_respawn_queue.append(v)
 	# Respawn at most 2 per tick to keep frame time flat.
 	var n: int = 0
 	while not _respawn_queue.is_empty() and n < 2:
@@ -378,7 +354,7 @@ func _physics_process(delta: float) -> void:
 		if rv.knocked:
 			continue # its model is still lying where the player knocked it
 		# Traffic thinning out after the rush: recycled vehicles park instead of respawning.
-		if dynamic_density and graph_path != "" and rv.archetype != TrafficVehicleAI.Archetype.STRAY_COW \
+		if dynamic_density and graph_path != "" \
 				and active_vehicle_count() > target_active:
 			rv.deactivate()
 		else:
@@ -830,7 +806,7 @@ func _detect_near_misses(delta: float) -> void:
 
 ## A squeezed driver honks back (one pooled 3D player; buses/lorries get the air-horn).
 func honk_at(v: TrafficVehicleAI) -> void:
-	if _honk == null or v.archetype == TrafficVehicleAI.Archetype.STRAY_COW:
+	if _honk == null:
 		return
 	if in_scene(v.global_position, 30.0):
 		return # nobody leans on the horn over a quest scene's dialogue
@@ -985,7 +961,7 @@ func player_speed_along(fwd: Vector3) -> float:
 ## Where `me` should drive to get past the stopped player auto ahead (lateral offset, + = left of
 ## its travel), or NAN: no stopped auto in its path, or no safe room yet (it waits behind).
 func pass_lateral(me: TrafficVehicleAI) -> float:
-	if _player == null or me.archetype == TrafficVehicleAI.Archetype.STRAY_COW or me.turning:
+	if _player == null or me.turning:
 		return NAN
 	var body: RigidBody3D = _player as RigidBody3D
 	if body != null and body.linear_velocity.length() > PLAYER_STOPPED_MPS:
@@ -1076,7 +1052,7 @@ func _on_bumped(v: Node3D, impact_mps: float) -> void:
 		_respawn_queue.erase(tv)
 	else:
 		tv.bumped(impact_mps, push, player_mass)
-	if _honk != null and tv.archetype != TrafficVehicleAI.Archetype.STRAY_COW:
+	if _honk != null:
 		_honk.global_position = tv.global_position
 		_honk.pitch_scale = 0.8 if tv.archetype in [TrafficVehicleAI.Archetype.MTC_BUS, TrafficVehicleAI.Archetype.LORRY] else rng.randf_range(1.15, 1.45)
 		_honk.play()
@@ -1165,20 +1141,12 @@ func _respawn(v: TrafficVehicleAI) -> void:
 		v.deactivate()
 		return
 	var candidates: Array[Dictionary] = _visible_safe_candidates()
-	var is_cow: bool = v.archetype == TrafficVehicleAI.Archetype.STRAY_COW
-	if is_cow:
-		# Cattle only wander in market zones, ambling along the kerb.
-		var in_zone: Array[Dictionary] = []
-		for c: Dictionary in candidates:
-			if in_market_zone(graph.sample(int(c["edge"]), float(c["s"]), 1)[0]):
-				in_zone.append(c)
-		candidates = in_zone
 	for attempt: int in 8:
 		if candidates.is_empty():
 			break
 		var c: Dictionary = candidates[rng.randi() % candidates.size()]
 		var lanes: int = graph.sub_lane_count(int(c["edge"]), int(c["dir"]))
-		var lane: int = 0 if is_cow else rng.randi() % maxi(lanes, 1)
+		var lane: int = rng.randi() % maxi(lanes, 1)
 		place_vehicle(v, int(c["edge"]), float(c["s"]), int(c["dir"]), lane)
 		if _spawn_spot_free(v):
 			return
@@ -1195,14 +1163,14 @@ func _spawn_spot_free(v: TrafficVehicleAI) -> bool:
 	return true
 
 ## Vehicles just behind the player, on the side being signalled, give way (Chennai traffic
-## won't always — but an indicator should help). Buses and cows don't bother.
+## won't always — but an indicator should help). Buses don't bother.
 func _on_player_indicator(direction: int) -> void:
 	if direction == 0 or _player == null:
 		return
 	var fwd: Vector3 = -_player.global_transform.basis.z
 	var left: Vector3 = Vector3(fwd.z, 0.0, -fwd.x)
 	for v: TrafficVehicleAI in pool:
-		if not v.active or v.archetype in [TrafficVehicleAI.Archetype.MTC_BUS, TrafficVehicleAI.Archetype.STRAY_COW]:
+		if not v.active or v.archetype in [TrafficVehicleAI.Archetype.MTC_BUS]:
 			continue
 		var to_v: Vector3 = v.global_position - _player.global_position
 		var behind: float = -to_v.dot(fwd)

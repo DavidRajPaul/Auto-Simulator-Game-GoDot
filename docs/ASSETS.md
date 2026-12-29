@@ -107,8 +107,6 @@ the way to get the "Madras Soul" sounds.
 | Mahindra Bolero + police jeep | `cars/bolero_*.glb` | "Bolero" by Waseem Kadri (Sketchfab), baked by `bake_bolero.py` | CC BY 4.0 |
 | Cars | `cars/*.glb` | Quaternius Cars Bundle, recoloured one-mesh bake (`bake_car_colours.py`) | CC0 |
 | Share auto | `share_auto.glb` | Auto Rickshaw, rSquare (Sketchfab), the yellow Chennai auto | CC BY 4.0 |
-| Stray cow | `stray_cow.glb` | Cow, Quaternius (poly.pizza), converted from FBX | CC0 |
-| Stray cow (variant) | `stray_cow_fadly.glb` | Cow - LowPoly, Fadly.W (Sketchfab). The file holds two cows; the pipeline keeps "cow 2" only. Stray cows pick either cow at random | CC BY 4.0 |
 | Player auto | `vehicles/player_auto.glb` | Same rSquare auto at higher detail (6.3k tris, 1024 px). Used while the paint is stock yellow; other paints keep the procedural body | CC BY 4.0 |
 | MTC bus | `bus_tnstc.glb`, `bus_setc.glb` | Tamil Nadu buses by Nobel Tech (Sketchfab), see 4b | CC BY 4.0 |
 
@@ -120,7 +118,6 @@ Run `python3 tools/assets/process_models.py` to rebuild these from `assets_src/i
 | 16 | Same kit as ready GLBs | [Eclair Assets — Car Kit GLB Pack](https://eclair-assets.itch.io/car-kit-glb-pack-50-free-cc0-3d-models) | CC0 | 50 GLB, 1.3 MB |
 | 17 | Bus (MTC stand-in) | [Eclair Assets — Public Transport GLB Pack](https://eclair-assets.itch.io/public-transport-glb-pack-12-free-cc0-3d-models) (GLB repack of Quaternius' Public Transport Pack) | CC0 | 12 GLB |
 | 18 | Taxi / car variety | [Quaternius — Cars Bundle](https://poly.pizza/bundle/Cars-Bundle-FE5IWe6OMk) | CC0 | 7 cars, GLB |
-| 19 | Stray cow | [Quaternius — Cow (animated)](https://poly.pizza/m/26zM1outCr) · [Farm Animal Pack](https://poly.pizza/bundle/Farm-Animal-Pack-1kUvRTPLzT) | CC0 | GLB |
 | 20 | Indian scooter (two-wheelers) | [Indian Scooter 3d model low poly — Shiveloper](https://sketchfab.com/3d-models/indian-scooter-3d-model-low-poly-0162842f5bda4ef3b30972fd634c10bb) | CC BY 4.0 | 11.8k tris (I'll decimate) |
 | 21 | Share autos / parked autos | [Low Poly Autorickshaw — Nirmal.Justin](https://sketchfab.com/3d-models/low-poly-autorickshaw-aka-tuktuk-c7c87455ad014b3f9fc8c9fb2d164a61) | CC BY 4.0 | 4.8k tris |
 | 22 | Auto reference / alternative | [Autorikshaw - Indian Tuk Tuk — bhagathartworks](https://sketchfab.com/3d-models/autorikshaw-indian-tuk-tuk-5775d012693741008acff9dad410e92d) | CC BY 4.0 | 8.1k tris |

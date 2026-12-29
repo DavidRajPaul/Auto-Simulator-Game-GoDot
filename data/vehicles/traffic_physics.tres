@@ -2,7 +2,7 @@
 [ext_resource type="Script" path="res://data/vehicles/TrafficPhysics.gd" id="1"]
 [resource]
 script = ExtResource("1")
-masses_kg = PackedFloat32Array(180, 1200, 650, 10000, 450, 3500, 2800)
+masses_kg = PackedFloat32Array(180, 1200, 650, 10000, 3500, 2800)
 restitution = 0.12
 max_recoil_mps = 3.0
 recoil_deceleration = 4.0

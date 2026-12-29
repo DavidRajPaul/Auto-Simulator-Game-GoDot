@@ -45,6 +45,7 @@ func _run() -> void:
 	_test_paint()
 	_test_street_pool()
 	_test_people_paint()
+	_test_children_and_stalls()
 	_test_parking_mix()
 	_test_traffic_variants()
 	_test_street_life_data()
@@ -137,6 +138,22 @@ func _test_street_pool() -> void:
 			thin.append("%s %d" % [kind, seen])
 	_check("The right number of each look-alike family walks the streets", thin.is_empty(), ", ".join(thin))
 	pm.queue_free()
+
+func _test_children_and_stalls() -> void:
+	var rang: PackedStringArray = []
+	for id: String in ["school_boy_sky", "school_girl_red", "casual_boy_teal", "casual_girl_sky", "girl_pavadai_2"]:
+		if "talk" in PedestrianManager.gestures_for(id) or PedestrianManager.gestures_for(id).is_empty():
+			rang.append(id)
+	_check("Children never make phone calls; they still sip and wave", rang.is_empty(), ", ".join(rang))
+	_check("Grown-ups still make phone calls", "talk" in PedestrianManager.gestures_for("young_man_2"))
+	var missing: PackedStringArray = []
+	for who: Array in WorldChunkStreamer.TEA_CUSTOMERS + WorldChunkStreamer.BIRYANI_CUSTOMERS:
+		for id: String in who:
+			var mi: MeshInstance3D = PersonMesh.stall_customer(id, PersonMesh.Style.VESHTI, 0)
+			if not mi.has_meta("person_id") or mi.mesh == null:
+				missing.append(id)
+			mi.free()
+	_check("Every stall customer is a real character", missing.is_empty(), ", ".join(missing))
 
 func _test_people_paint() -> void:
 	var people: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/people/people.json")) as Dictionary)["people"]

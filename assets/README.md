@@ -111,7 +111,6 @@ Missing files are fine: `VehicleAudio.stream_or()` falls back to the synthesised
 | `share_auto.glb` | Share auto / other autos | Auto Rickshaw, rSquare (Sketchfab) | CC BY 4.0 |
 | `bus_tnstc.glb`, `bus_setc.glb` | Town bus, SETC coach | Nobel Tech (Sketchfab) | CC BY 4.0 |
 | `lorry.glb` | Goods lorry | Oren garage (Sketchfab) | CC BY 4.0 |
-| `stray_cow.glb`, `stray_cow_fadly.glb` | Stray cattle (off by default: `stray_cattle_enabled = false`) | Quaternius (CC0); Fadly.W (Sketchfab, CC BY 4.0) | |
 | `svc_ambulance, svc_fire_truck, svc_garbage_truck, svc_school_bus, svc_tow_truck.glb` | Civil service vehicles | "Generic civil service vehicles pack", Comrade1280 (Sketchfab) | CC BY 4.0 |
 
 **People** (`people/`, `PedestrianManager.gd`, `TrafficPolice.gd`; pace and credits in `people.json`):

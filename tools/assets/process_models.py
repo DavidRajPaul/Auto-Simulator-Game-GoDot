@@ -31,13 +31,6 @@ SPECS = [
      "Auto Rickshaw by rSquare (Sketchfab), CC BY 4.0"),
     ("traffic/two_wheeler.glb", "traffic/shiveloper_scooter.glb", 0.15, 256, False,
      "Indian Scooter by Shiveloper (Sketchfab), CC BY 4.0"),
-    ("traffic/stray_cow.glb", "traffic/quaternius_Cow_converted.glb", 0.4, 256, True,
-     "Cow by Quaternius (poly.pizza), CC0"),
-    ("traffic/stray_cow_fadly.glb", "traffic/fadly_cow/scene.gltf", 0.03, 256, False,
-     "Cow - LowPoly by Fadly.W (Sketchfab), CC BY 4.0", "cow 2"),
-    # Tamil Nadu buses (fitted to the 11 m MTC_BUS box) and the mini goods carrier.
-    ("traffic/bus_tnstc.glb", "traffic/tamilnadu_tnstc_bus_2009-2014/scene.gltf", None, 512, False,
-     "Tamilnadu TNSTC Bus 2009-2014 by Nobel Tech (Sketchfab), CC BY 4.0"),
     ("traffic/bus_setc.glb", "traffic/tamilnadu_setc_bus_2017-2026/scene.gltf", None, 512, False,
      "Tamilnadu SETC Bus 2017-2026 by Nobel Tech (Sketchfab), CC BY 4.0"),
     ("traffic/lorry.glb", "traffic/tamilnadu_lorry/scene.gltf", None, 512, False,

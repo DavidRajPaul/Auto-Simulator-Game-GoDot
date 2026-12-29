@@ -136,6 +136,26 @@ static func seated_auto_driver(variant: int) -> ArrayMesh:
 	_cache[key] = mesh
 	return mesh
 
+## The baked standing people (tools/assets/bake_shop_people.py): one mesh each, one shared material.
+const STILL_PEOPLE: String = "res://assets/models/people/shop_people.glb"
+static var _still: Dictionary = {}
+
+## A customer at a tea or biryani stall: a real character standing still (Dec 29: they were the
+## blocky figures). Faces +Z (the blocky stand-in, used only if the file is missing, faces -Z).
+static func stall_customer(id: String, style: Style, variant: int) -> MeshInstance3D:
+	if _still.is_empty() and ResourceLoader.exists(STILL_PEOPLE):
+		var scene: Node = (load(STILL_PEOPLE) as PackedScene).instantiate()
+		for n: Node in scene.find_children("*", "MeshInstance3D", true, false):
+			_still[str(n.name)] = (n as MeshInstance3D).mesh
+		scene.free()
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	if _still.has(id):
+		mi.mesh = _still[id] as Mesh
+		mi.set_meta("person_id", id)
+	else:
+		mi.mesh = standing(style, variant, false)
+	return mi
+
 ## Standing pedestrian. With `waving` the right arm is left out: wave_arm() builds it
 ## separately (pivot at the shoulder) so it can be animated cheaply.
 static func standing(style: Style, variant: int, waving: bool) -> ArrayMesh:

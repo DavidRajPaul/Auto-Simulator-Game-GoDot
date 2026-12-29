@@ -163,6 +163,16 @@ const KIND_LIMIT: Dictionary = {"girl_pavadai": 1}
 static func in_kind(id: String, kind: String) -> bool:
 	return id.begins_with(kind) if kind.ends_with("_") else id == kind or id.begins_with(kind + "_")
 
+## Children never make phone calls (owner, Dec 29).
+static func is_child(id: String) -> bool:
+	return CHILD_KINDS.any(func(kind: String) -> bool: return in_kind(id, kind))
+
+## The standing gestures open to `id`.
+static func gestures_for(id: String) -> Array[String]:
+	var out: Array[String] = []
+	out.assign(GESTURE_CLIPS.filter(func(c: String) -> bool: return not (c == PhoneProp.CLIP and is_child(id))))
+	return out
+
 static func kind_count(kind: String) -> int:
 	return int(KIND_LIMIT.get(kind, CHILDREN_PER_KIND if kind in CHILD_KINDS else ADULTS_PER_KIND))
 
@@ -298,7 +308,8 @@ func _ready() -> void:
 		w.node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		add_child(w.node)
 		w.anim = w.node.find_child("AnimationPlayer", true, false) as AnimationPlayer
-		PhoneProp.attach(w.node)
+		if not is_child(w.id):
+			PhoneProp.attach(w.node)
 		LipSync.attach(w.node)
 		w.mesh = w.node.find_child("Body", true, false) as MeshInstance3D
 		# Dress and saree colours vary per spawn (PaintSwap: the garment's block in the texture).
@@ -1250,7 +1261,8 @@ func _scream(p: Vector3, id: String) -> void:
 
 ## Stand-still gesture for a person waiting at the kerb; _step_react resumes them when it ends.
 func _start_gesture(w: Walker) -> bool:
-	var clip: String = GESTURE_CLIPS[rng.randi() % GESTURE_CLIPS.size()]
+	var options: Array[String] = gestures_for(w.id)
+	var clip: String = options[rng.randi() % options.size()]
 	if w.anim == null or not w.anim.has_animation(clip):
 		return false
 	_play_once(w, clip)

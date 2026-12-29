@@ -12,11 +12,11 @@ extends Node3D
 ## after HOLD_S, or at once when another hit needs the slot).
 ##
 ## Nothing is instanced while driving: the bodies are built in _ready, and a hand-over only
-## re-parents the vehicle's own model nodes. Buses, lorries, service vehicles and cattle keep
+## re-parents the vehicle's own model nodes. Buses, lorries, and service vehicles keep
 ## the old stop-honk-recoil (an auto can't throw a bus).
 const SLOTS: int = 3
 ## Closing speed (m/s) from which a hit knocks the vehicle loose, per archetype (-1 = never).
-const KNOCK_MPS: Array[float] = [2.2, 4.5, 3.8, -1.0, -1.0, -1.0, -1.0]
+const KNOCK_MPS: Array[float] = [2.2, 4.5, 3.8, -1.0, -1.0, -1.0]
 const HOLD_S: float = 9.0
 const RETURN_FAR_M: float = 75.0
 const RESTITUTION: float = 0.2
@@ -24,7 +24,7 @@ const RESTITUTION: float = 0.2
 const SPIN_PER_MPS: float = 0.35
 const TOPPLE_RAD_S: float = 2.6
 const TOPPLE_LEAN_RAD: float = 0.45
-const COM_HEIGHT: Array[float] = [0.55, 0.4, 0.45, 0.4, 0.4, 0.4, 0.4]
+const COM_HEIGHT: Array[float] = [0.55, 0.4, 0.45, 0.4, 0.4, 0.4]
 ## At speed the auto is already inside the vehicle's box when the hit is reported. The new body
 ## starts in that same box, so for this long it ignores the auto (the hit is already in its
 ## velocity); otherwise Jolt pushes the overlap apart at a violent speed.
