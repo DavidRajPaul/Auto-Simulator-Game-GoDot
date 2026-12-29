@@ -32,6 +32,14 @@ Nov 20: the saree, churidar and pavadai women were rebuilt with faces and hands 
 | `assets/models/people/woman_saree_violet_check.glb` | sari_ladies (owner-supplied, Dec 29) | Owner-generated with Tripo AI; saree colours and small marks varied (`tools/assets/add_sari_ladies.py`) |
 | `assets/models/people/woman_saree_blue_check.glb` | sari_ladies (owner-supplied, Dec 29) | Owner-generated with Tripo AI; saree colours and small marks varied (`tools/assets/add_sari_ladies.py`) |
 | `assets/models/people/woman_saree_red_check.glb` | sari_ladies (owner-supplied, Dec 29) | Owner-generated with Tripo AI; saree colours and small marks varied (`tools/assets/add_sari_ladies.py`) |
+| `assets/models/people/casual_boy_mustard.glb` | casual children (owner-supplied, Dec 29) | Owner-generated with Tripo AI; clothes, small marks and proportions varied (`tools/assets/add_school_children.py`) |
+| `assets/models/people/casual_boy_teal.glb` | casual children (owner-supplied, Dec 29) | Owner-generated with Tripo AI; clothes, small marks and proportions varied (`tools/assets/add_school_children.py`) |
+| `assets/models/people/casual_boy_red.glb` | casual children (owner-supplied, Dec 29) | Owner-generated with Tripo AI; clothes, small marks and proportions varied (`tools/assets/add_school_children.py`) |
+| `assets/models/people/casual_boy_blue.glb` | casual children (owner-supplied, Dec 29) | Owner-generated with Tripo AI; clothes, small marks and proportions varied (`tools/assets/add_school_children.py`) |
+| `assets/models/people/casual_girl_yellow.glb` | casual children (owner-supplied, Dec 29) | Owner-generated with Tripo AI; clothes, small marks and proportions varied (`tools/assets/add_school_children.py`) |
+| `assets/models/people/casual_girl_pink.glb` | casual children (owner-supplied, Dec 29) | Owner-generated with Tripo AI; clothes, small marks and proportions varied (`tools/assets/add_school_children.py`) |
+| `assets/models/people/casual_girl_green.glb` | casual children (owner-supplied, Dec 29) | Owner-generated with Tripo AI; clothes, small marks and proportions varied (`tools/assets/add_school_children.py`) |
+| `assets/models/people/casual_girl_sky.glb` | casual children (owner-supplied, Dec 29) | Owner-generated with Tripo AI; clothes, small marks and proportions varied (`tools/assets/add_school_children.py`) |
 | `assets/models/people/school_boy_sky.glb` | school children (owner-supplied, Dec 29) | Owner-generated with Tripo AI; uniform, small marks and proportions varied (`tools/assets/add_school_children.py`) |
 | `assets/models/people/school_boy_white.glb` | school children (owner-supplied, Dec 29) | Owner-generated with Tripo AI; uniform, small marks and proportions varied (`tools/assets/add_school_children.py`) |
 | `assets/models/people/school_boy_cream.glb` | school children (owner-supplied, Dec 29) | Owner-generated with Tripo AI; uniform, small marks and proportions varied (`tools/assets/add_school_children.py`) |

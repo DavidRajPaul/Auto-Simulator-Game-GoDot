@@ -157,8 +157,14 @@ const SHARE: Dictionary = {
     "man_check_blue": 2, "man_elder_green": 2, "man_clean_maroon": 2,
     "woman_saree_green": 0, "woman_saree_maroon": 0, "woman_saree_violet": 0,
     "school_boy_sky": 1, "school_boy_white": 1, "school_boy_cream": 1, "school_boy_yellow": 1,
-    "school_girl_red": 1, "school_girl_green": 1, "school_girl_blue": 1, "school_girl_mustard": 1
+    "school_girl_red": 1, "school_girl_green": 1, "school_girl_blue": 1, "school_girl_mustard": 1,
+    "casual_boy_mustard": 1, "casual_boy_teal": 1, "casual_boy_red": 1, "casual_boy_blue": 1,
+    "casual_girl_yellow": 1, "casual_girl_pink": 1, "casual_girl_green": 1, "casual_girl_sky": 1
 }
+## Child models come in families of look-alikes. Only this many of each family walk in one session
+## (picked afresh each launch), so the crowd stays mostly grown-ups.
+const CHILD_KINDS: Array[String] = ["school_boy_", "school_girl_", "casual_boy_", "casual_girl_"]
+const CHILDREN_PER_KIND: int = 2
 
 var graph: RoadGraph
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -327,14 +333,27 @@ func _pool_slots() -> Array[int]:
 	var slots: Array[int] = []
 	var turn: int = 0
 	var added: bool = true
+	var resting: Dictionary = _resting_children()
 	while added and slots.size() < POOL:
 		added = false
 		for k: int in _scenes.size():
-			if int(SHARE.get(_ids[k], 1)) > turn and slots.size() < POOL:
+			if not resting.has(k) and int(SHARE.get(_ids[k], 1)) > turn and slots.size() < POOL:
 				slots.append(k)
 				added = true
 		turn += 1
 	return slots
+
+## Indices of the child models that sit this session out.
+func _resting_children() -> Dictionary:
+	var resting: Dictionary = {}
+	for kind: String in CHILD_KINDS:
+		var family: Array[int] = []
+		for k: int in _ids.size():
+			if _ids[k].begins_with(kind):
+				family.append(k)
+		while family.size() > CHILDREN_PER_KIND:
+			resting[family.pop_at(randi() % family.size())] = true
+	return resting
 
 func _load_people() -> void:
 	var f: FileAccess = FileAccess.open(META_FILE, FileAccess.READ)

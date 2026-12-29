@@ -1,6 +1,406 @@
 {
  "_note": "made by tools/assets/process_people.py \u2014 walk_speed is the in-place walk's true pace in m/s at speed_scale 1",
  "people": {
+  "casual_boy_blue": {
+   "credit": "Owner's Tripo character (child); colours, small marks and proportions varied",
+   "flee_look_speed": 1.562,
+   "flee_speed": 1.414,
+   "height": 1.47,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.775,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.14,
+   "walk_speed": 1.191
+  },
+  "casual_boy_mustard": {
+   "credit": "Owner's Tripo character (child); colours, small marks and proportions varied",
+   "flee_look_speed": 1.541,
+   "flee_speed": 1.394,
+   "height": 1.45,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.751,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.111,
+   "walk_speed": 1.174
+  },
+  "casual_boy_red": {
+   "credit": "Owner's Tripo character (child); colours, small marks and proportions varied",
+   "flee_look_speed": 1.499,
+   "flee_speed": 1.356,
+   "height": 1.41,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.702,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.053,
+   "walk_speed": 1.142
+  },
+  "casual_boy_teal": {
+   "credit": "Owner's Tripo character (child); colours, small marks and proportions varied",
+   "flee_look_speed": 1.594,
+   "flee_speed": 1.442,
+   "height": 1.5,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.811,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.184,
+   "walk_speed": 1.215
+  },
+  "casual_girl_green": {
+   "credit": "Owner's Tripo character (child); colours, small marks and proportions varied",
+   "flee_look_speed": 1.488,
+   "flee_speed": 1.346,
+   "height": 1.4,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.754,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.038,
+   "walk_speed": 1.134
+  },
+  "casual_girl_pink": {
+   "credit": "Owner's Tripo character (child); colours, small marks and proportions varied",
+   "flee_look_speed": 1.584,
+   "flee_speed": 1.433,
+   "height": 1.49,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.866,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.169,
+   "walk_speed": 1.207
+  },
+  "casual_girl_sky": {
+   "credit": "Owner's Tripo character (child); colours, small marks and proportions varied",
+   "flee_look_speed": 1.562,
+   "flee_speed": 1.414,
+   "height": 1.47,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.841,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.14,
+   "walk_speed": 1.191
+  },
+  "casual_girl_yellow": {
+   "credit": "Owner's Tripo character (child); colours, small marks and proportions varied",
+   "flee_look_speed": 1.541,
+   "flee_speed": 1.394,
+   "height": 1.45,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.816,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.111,
+   "walk_speed": 1.174
+  },
   "girl_churidar": {
    "credit": "\"South Indian Women\" by alnmathew (Sketchfab), CC BY 4.0",
    "flee_look_speed": 1.571,

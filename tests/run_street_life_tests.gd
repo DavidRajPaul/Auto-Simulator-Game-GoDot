@@ -116,6 +116,9 @@ func _test_paint() -> void:
 ## Nov 25 (owner: "I see the same models often"): the men's clothes vary too, white cloth through
 ## tint mode, and the old man's veshti waist band takes his shirt colour above the hem.
 ## Dec 29: the pool filled in name order, so the last names never walked the streets.
+static func _is_child(id: String) -> bool:
+	return PedestrianManager.CHILD_KINDS.any(func(kind: String) -> bool: return id.begins_with(kind))
+
 func _test_street_pool() -> void:
 	var pm: PedestrianManager = PedestrianManager.new()
 	add_child(pm)
@@ -124,9 +127,15 @@ func _test_street_pool() -> void:
 		on_street[w.id] = true
 	var missing: PackedStringArray = []
 	for id: String in pm._ids:
-		if int(PedestrianManager.SHARE.get(id, 1)) > 0 and not on_street.has(id):
+		if int(PedestrianManager.SHARE.get(id, 1)) > 0 and not on_street.has(id) and not _is_child(id):
 			missing.append(id)
-	_check("Every street model has someone walking in it", missing.is_empty(), ", ".join(missing))
+	_check("Every grown-up street model has someone walking in it", missing.is_empty(), ", ".join(missing))
+	var thin: PackedStringArray = []
+	for kind: String in PedestrianManager.CHILD_KINDS:
+		var seen: int = on_street.keys().filter(func(id: String) -> bool: return id.begins_with(kind)).size()
+		if seen != PedestrianManager.CHILDREN_PER_KIND:
+			thin.append("%s%d" % [kind, seen])
+	_check("Two of each kind of child walk the streets", thin.is_empty(), ", ".join(thin))
 	pm.queue_free()
 
 func _test_people_paint() -> void:
@@ -135,7 +144,7 @@ func _test_people_paint() -> void:
 	for id: String in people:
 		# The Tripo saree ladies are baked in their own colours (add_sari_ladies.py): patterns stay.
 		var baked: bool = id.begins_with("woman_saree_") and not id in ["woman_saree_green", "woman_saree_maroon", "woman_saree_violet", "woman_saree_kanchi"]
-		if not PaintSwap.CONFIG.has(id) and id != "young_man" and not baked and not id.begins_with("school_"):
+		if not PaintSwap.CONFIG.has(id) and id != "young_man" and not baked and not _is_child(id):
 			fixed.append(id)
 	_check("Every pedestrian model can change clothing colour (young_man: shirt shares the face block)", fixed.is_empty(), ", ".join(fixed))
 	_check("The old man wears men's shirt colours, the Mixamo man trouser colours",
