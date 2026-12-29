@@ -1,6 +1,14 @@
 extends Node
 ## Lip sync: every Tripo character has a mouth that moves while it talks and rests closed after.
 const MODELS: PackedStringArray = [
+	"res://assets/models/people/school_boy_sky.glb",
+	"res://assets/models/people/school_boy_white.glb",
+	"res://assets/models/people/school_boy_cream.glb",
+	"res://assets/models/people/school_boy_yellow.glb",
+	"res://assets/models/people/school_girl_red.glb",
+	"res://assets/models/people/school_girl_green.glb",
+	"res://assets/models/people/school_girl_blue.glb",
+	"res://assets/models/people/school_girl_mustard.glb",
 	"res://assets/models/people/woman_saree_mustard.glb",
 	"res://assets/models/people/woman_saree_teal.glb",
 	"res://assets/models/people/woman_saree_rose.glb",

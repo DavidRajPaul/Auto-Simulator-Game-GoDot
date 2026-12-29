@@ -135,7 +135,7 @@ func _test_people_paint() -> void:
 	for id: String in people:
 		# The Tripo saree ladies are baked in their own colours (add_sari_ladies.py): patterns stay.
 		var baked: bool = id.begins_with("woman_saree_") and not id in ["woman_saree_green", "woman_saree_maroon", "woman_saree_violet", "woman_saree_kanchi"]
-		if not PaintSwap.CONFIG.has(id) and id != "young_man" and not baked:
+		if not PaintSwap.CONFIG.has(id) and id != "young_man" and not baked and not id.begins_with("school_"):
 			fixed.append(id)
 	_check("Every pedestrian model can change clothing colour (young_man: shirt shares the face block)", fixed.is_empty(), ", ".join(fixed))
 	_check("The old man wears men's shirt colours, the Mixamo man trouser colours",

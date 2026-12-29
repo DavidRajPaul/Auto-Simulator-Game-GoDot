@@ -32,4 +32,12 @@ Nov 20: the saree, churidar and pavadai women were rebuilt with faces and hands 
 | `assets/models/people/woman_saree_violet_check.glb` | sari_ladies (owner-supplied, Dec 29) | Owner-generated with Tripo AI; saree colours and small marks varied (`tools/assets/add_sari_ladies.py`) |
 | `assets/models/people/woman_saree_blue_check.glb` | sari_ladies (owner-supplied, Dec 29) | Owner-generated with Tripo AI; saree colours and small marks varied (`tools/assets/add_sari_ladies.py`) |
 | `assets/models/people/woman_saree_red_check.glb` | sari_ladies (owner-supplied, Dec 29) | Owner-generated with Tripo AI; saree colours and small marks varied (`tools/assets/add_sari_ladies.py`) |
+| `assets/models/people/school_boy_sky.glb` | school children (owner-supplied, Dec 29) | Owner-generated with Tripo AI; uniform, small marks and proportions varied (`tools/assets/add_school_children.py`) |
+| `assets/models/people/school_boy_white.glb` | school children (owner-supplied, Dec 29) | Owner-generated with Tripo AI; uniform, small marks and proportions varied (`tools/assets/add_school_children.py`) |
+| `assets/models/people/school_boy_cream.glb` | school children (owner-supplied, Dec 29) | Owner-generated with Tripo AI; uniform, small marks and proportions varied (`tools/assets/add_school_children.py`) |
+| `assets/models/people/school_boy_yellow.glb` | school children (owner-supplied, Dec 29) | Owner-generated with Tripo AI; uniform, small marks and proportions varied (`tools/assets/add_school_children.py`) |
+| `assets/models/people/school_girl_red.glb` | school children (owner-supplied, Dec 29) | Owner-generated with Tripo AI; uniform, small marks and proportions varied (`tools/assets/add_school_children.py`) |
+| `assets/models/people/school_girl_green.glb` | school children (owner-supplied, Dec 29) | Owner-generated with Tripo AI; uniform, small marks and proportions varied (`tools/assets/add_school_children.py`) |
+| `assets/models/people/school_girl_blue.glb` | school children (owner-supplied, Dec 29) | Owner-generated with Tripo AI; uniform, small marks and proportions varied (`tools/assets/add_school_children.py`) |
+| `assets/models/people/school_girl_mustard.glb` | school children (owner-supplied, Dec 29) | Owner-generated with Tripo AI; uniform, small marks and proportions varied (`tools/assets/add_school_children.py`) |
 | `assets/models/police/traffic_constable.glb` | police_src.glb (owner-supplied, Dec 28) | Owner-generated with Tripo AI |
