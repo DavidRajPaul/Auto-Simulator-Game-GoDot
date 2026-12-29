@@ -3276,6 +3276,11 @@ func _add_tea_stall_fallback(holder: StaticBody3D, p: Dictionary, index: int) ->
 	kiosk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	place.add_child(kiosk)
 
+## Who stands at a tea kadai and at a biryani stall: one list per place in the group.
+const TEA_CUSTOMERS: Array = [["old_man_veshti", "man_casual"],
+	["woman_saree_mustard", "woman_saree_teal", "woman_saree_rose", "girl_churidar"], ["young_man", "man_casual", "woman_saree_violet_check"]]
+const BIRYANI_CUSTOMERS: Array = [["young_man", "man_casual"], ["old_man_veshti", "woman_saree_teal"]]
+
 ## Tea kadais are social hubs: three regulars and parked scooters in the kerbside bay.
 ## They are static, bounded and never spawn on the lane centreline.
 func _add_tea_crowd(holder: StaticBody3D, p: Dictionary, index: int) -> void:
@@ -3287,12 +3292,12 @@ func _add_tea_crowd(holder: StaticBody3D, p: Dictionary, index: int) -> void:
 	hub.transform = Transform3D(basis, centre)
 	holder.add_child(hub)
 	for i: int in 3:
-		var guest: MeshInstance3D = MeshInstance3D.new()
-		guest.name = "TeaCustomer_%d" % i
 		var style: PersonMesh.Style = (PersonMesh.Style.VESHTI if i == 0 else (PersonMesh.Style.SAREE if i == 1 else PersonMesh.Style.SHIRT_TROUSERS))
-		guest.mesh = PersonMesh.standing(style, index + i, false)
+		var who: Array = TEA_CUSTOMERS[i]
+		var guest: MeshInstance3D = PersonMesh.stall_customer(str(who[(index + i) % who.size()]), style, index + i)
+		guest.name = "TeaCustomer_%d" % i
 		guest.position = Vector3(-2.6 + float(i) * 1.35, 0.08, -2.7)
-		guest.rotation.y = PI + 0.25 * float(i)
+		guest.rotation.y = 0.25 * float(i) + (0.0 if guest.has_meta("person_id") else PI)
 		guest.visibility_range_end = 88.0
 		guest.visibility_range_end_margin = ViewRange.margin(88.0)
 		guest.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -3325,12 +3330,11 @@ func _add_biryani_customers(holder: StaticBody3D, p: Dictionary, index: int) -> 
 		Vector3(float(p["x"]), 0.0, float(p["z"])))
 	holder.add_child(spot)
 	for i: int in 2:
-		var person: MeshInstance3D = MeshInstance3D.new()
-		person.mesh = PersonMesh.standing(
-			PersonMesh.Style.SHIRT_TROUSERS if i == 0 else PersonMesh.Style.VESHTI,
-			index + i, false)
+		var who: Array = BIRYANI_CUSTOMERS[i]
+		var person: MeshInstance3D = PersonMesh.stall_customer(str(who[(index + i) % who.size()]),
+			PersonMesh.Style.SHIRT_TROUSERS if i == 0 else PersonMesh.Style.VESHTI, index + i)
 		person.position = Vector3(-1.2 + float(i) * 2.4, 0.08, -2.75)
-		person.rotation.y = PI
+		person.rotation.y = 0.0 if person.has_meta("person_id") else PI
 		person.visibility_range_end = 85.0
 		person.visibility_range_end_margin = ViewRange.margin(85.0)
 		person.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

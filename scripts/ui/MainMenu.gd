@@ -22,7 +22,7 @@ UI sounds: Kenney Interface Sounds (CC0). Ambience and horns: BigSoundBank, Jose
 Auto engine and kick-start sounds: kalhan, Freesound (CC BY 4.0). Bulb horn: alex_jauk, Pixabay.
 Indicator tick: ProductionNow, Freesound (CC0). Air horn: goose278, Freesound (CC0).
 Thunder: InspectorJ (www.jshaw.co.uk) and kevp888, Freesound (CC BY 4.0); TSP-Talk, Freesound and Joseph Sardin, BigSoundBank (CC0).
-Traffic models: Cars Bundle and Cow by Quaternius (CC0). Auto rickshaw by rSquare, "Bolero" by Waseem Kadri, Indian Scooter by Shiveloper and Cow - LowPoly by Fadly.W (Sketchfab, CC BY 4.0).
+Traffic models: Cars Bundle by Quaternius (CC0). Auto rickshaw by rSquare, "Bolero" by Waseem Kadri, Indian Scooter by Shiveloper (Sketchfab, CC BY 4.0).
 Tamil Nadu buses and lorry: "Tamilnadu TNSTC Bus 2009-2014" and "Tamilnadu SETC Bus 2017-2026" by Nobel Tech, "Tamilnadu Lorry" by Oren garage (Sketchfab, CC BY 4.0).
 People: the game's own characters, made with Tripo.
 Trees: "Realistic Trees Collection" by Jungle Jim, "Mango Tree" by stealth86, "Tree Animate" by RandyGF (Sketchfab, CC BY 4.0).

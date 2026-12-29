@@ -4,13 +4,13 @@ extends AnimatableBody3D
 ## Keeps a gap to whatever is ahead, seeks open sub-lanes (two-wheelers aggressively),
 ## turns at junctions and dodges horns. Spawned once, recycled — never freed while driving.
 
-enum Archetype { TWO_WHEELER, HATCHBACK, SHARE_AUTO, MTC_BUS, STRAY_COW, LORRY, SERVICE }
+enum Archetype { TWO_WHEELER, HATCHBACK, SHARE_AUTO, MTC_BUS, LORRY, SERVICE }
 
-const SIZES: Array[Vector3] = [Vector3(0.8, 1.3, 2.0), Vector3(1.7, 1.5, 3.8), Vector3(1.4, 1.8, 3.0), Vector3(2.5, 3.2, 11.0), Vector3(0.7, 1.4, 2.0), Vector3(1.6, 2.0, 4.2), Vector3(2.2, 2.2, 5.9)]
-const SPEED_RANGES_KMH: Array[Vector2] = [Vector2(32.0, 46.0), Vector2(28.0, 42.0), Vector2(22.0, 32.0), Vector2(20.0, 30.0), Vector2(0.0, 3.0), Vector2(22.0, 34.0), Vector2(24.0, 38.0)]
+const SIZES: Array[Vector3] = [Vector3(0.8, 1.3, 2.0), Vector3(1.7, 1.5, 3.8), Vector3(1.4, 1.8, 3.0), Vector3(2.5, 3.2, 11.0), Vector3(1.6, 2.0, 4.2), Vector3(2.2, 2.2, 5.9)]
+const SPEED_RANGES_KMH: Array[Vector2] = [Vector2(32.0, 46.0), Vector2(28.0, 42.0), Vector2(22.0, 32.0), Vector2(20.0, 30.0), Vector2(22.0, 34.0), Vector2(24.0, 38.0)]
 ## Lowest horn tier this archetype reacts to (0 bulb, 1 twin electric, 2 musical air-horn).
-const MIN_HORN_TIER: Array[int] = [1, 1, 2, 2, 2, 1, 2]
-const GAP_SEEK_COOLDOWN_S: Array[float] = [0.6, 2.5, 3.5, 99.0, 99.0, 4.0, 3.5]
+const MIN_HORN_TIER: Array[int] = [1, 1, 2, 2, 1, 2]
+const GAP_SEEK_COOLDOWN_S: Array[float] = [0.6, 2.5, 3.5, 99.0, 4.0, 3.5]
 const LATERAL_SPEED_MPS: float = 2.6
 const HORN_REACTION_DELAY_S: float = 0.35
 const TURN_SLOWDOWN_M: float = 12.0
@@ -30,7 +30,6 @@ const MODEL_FILES: Array[String] = [
 	"res://assets/models/traffic/cars/sedan_white.glb", # HATCHBACK picks from CAR_VARIANTS
 	"res://assets/models/traffic/share_auto.glb",
 	"", # MTC_BUS picks from BUS_VARIANTS on every respawn
-	"res://assets/models/traffic/stray_cow.glb",
 	"res://assets/models/traffic/lorry.glb",
 	"", # SERVICE picks from SERVICE_VARIANTS
 ]
@@ -123,16 +122,9 @@ const PREMIUM_ROUTES: Array = [["P570S", "CMBT"], ["P91", "KCBT"]]
 ## Buses pull in at stops (BusStops) and dwell: look-ahead and dwell time.
 const BUS_STOP_LOOK_M: float = 70.0
 const BUS_DWELL_S: Vector2 = Vector2(6.0, 11.0)
-## Stray cows pick one of these at random when the pool is built.
-const COW_FILES: Array[String] = [
-	"res://assets/models/traffic/stray_cow.glb",
-	"res://assets/models/traffic/stray_cow_fadly.glb",
-]
 ## Traffic drives along -Z (Basis.looking_at). Most glTF files face +Z, so they need a half turn;
 ## the scooter already faces -Z. Checked with side renders: forgetting this drives them tail-first.
-const MODEL_FLIP: Array[bool] = [false, true, true, true, true, true, true]
-## Per-file flip for the cow variants (same order as COW_FILES).
-const COW_FLIP: Array[bool] = [true, true]
+const MODEL_FLIP: Array[bool] = [false, true, true, true, true, true]
 ## Two-wheelers: the scooter model is fitted to this height (the collision box stays 1.3 m tall
 ## so it covers the rider too) and a seated rider sits on the seat.
 const SCOOTER_MODEL_HEIGHT_M: float = 1.0
@@ -233,9 +225,8 @@ func setup(owner_manager: ChennaiTrafficManager, kind: Archetype, material: Mate
 	_mesh.scale = size
 	_mesh.position.y = size.y * 0.5
 	_mesh.material_override = material
-	var cow: int = randi() % COW_FILES.size()
-	var model_path: String = COW_FILES[cow] if kind == Archetype.STRAY_COW else MODEL_FILES[kind]
-	var flip: bool = COW_FLIP[cow] if kind == Archetype.STRAY_COW else MODEL_FLIP[kind]
+	var model_path: String = MODEL_FILES[kind]
+	var flip: bool = MODEL_FLIP[kind]
 	var fit_size: Vector3 = Vector3(size.x, SCOOTER_MODEL_HEIGHT_M, size.z) if kind == Archetype.TWO_WHEELER else size
 	if kind in [Archetype.TWO_WHEELER, Archetype.HATCHBACK]:
 		# Every variant is loaded once here (no instancing while driving) and one shows per respawn.
@@ -925,7 +916,7 @@ func _pose_on(e: int, d: int, s: float, lat: float) -> Array[Vector3]:
 const SMOOTH_M: float = 2.5
 
 ## Sideways share of forward speed each kind can steer into (indexed by Archetype; the rest 0.3).
-const STEER_SIDEWAYS: Array[float] = [0.55, 0.3, 0.35, 0.2, 0.25, 0.25, 0.25]
+const STEER_SIDEWAYS: Array[float] = [0.55, 0.3, 0.35, 0.2, 0.25, 0.25]
 const STEER_YAW_MAX: float = 0.35
 const STEER_YAW_RATE: float = 2.5
 const LEAN_PER_YAW: float = 0.7
@@ -965,7 +956,7 @@ func _apply_transform() -> void:
 func _try_shift(step: int, from_horn: bool) -> bool:
 	if step == 0 or turning:
 		return false
-	if (archetype == Archetype.MTC_BUS or archetype == Archetype.STRAY_COW or archetype == Archetype.SERVICE) and not from_horn:
+	if (archetype == Archetype.MTC_BUS or archetype == Archetype.SERVICE) and not from_horn:
 		return false
 	var target: int = sub_lane + step
 	if target < 0 or target >= manager.graph.sub_lane_count(edge, dir):

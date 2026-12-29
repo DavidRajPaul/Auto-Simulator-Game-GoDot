@@ -1,6 +1,6 @@
 class_name TrafficPhysics
 extends Resource
-@export var masses_kg: PackedFloat32Array = PackedFloat32Array([180, 1200, 650, 10000, 450, 3500, 2800])
+@export var masses_kg: PackedFloat32Array = PackedFloat32Array([180, 1200, 650, 10000, 3500, 2800])
 @export var restitution: float = 0.12
 @export var max_recoil_mps: float = 3.0
 @export var recoil_deceleration: float = 4.0
