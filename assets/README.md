@@ -123,6 +123,7 @@ Missing files are fine: `VehicleAudio.stream_or()` falls back to the synthesised
 | `young_man.glb` | "Alex Texel A-pose", alex.texelsales | CC BY 4.0 |
 | `woman_saree_violet / green / maroon.glb` (+ shared idle) | "Female test", CloudHubOmniTeam (sarees recoloured) | CC BY 4.0 |
 | `woman_saree_{mustard,teal,rose,violet_check,blue_check,red_check}.glb` | Owner's two Tripo ladies, two colour variations each (`tools/assets/add_sari_ladies.py`); street, stops, shops and rides | Owner's own |
+| `school_boy_{sky,white,cream,yellow}.glb`, `school_girl_{red,green,blue,mustard}.glb` | Owner's two Tripo school children, four looks each (`tools/assets/add_school_children.py`); pavements only | Owner's own |
 | `woman_saree_kanchi.glb` | "Wife Final", svgmishra95 (no skeleton in the download: rigged from "Female test" by `tools/assets/rig_static.py`) | CC BY 4.0 |
 | `woman_coat.glb` | "Lady in Coat", aribb (replaced `woman_modern` on Nov 20) | CC BY 4.0 |
 | `man_casual.glb` | "Dhanush 3d model", Peter Charles — face repainted as a generic character | CC BY 4.0 ⚠️ see audit |

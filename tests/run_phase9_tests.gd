@@ -1140,10 +1140,16 @@ func _test_bumps(pm: PedestrianManager) -> void:
 
 func _test_reactions(pm: PedestrianManager) -> void:
 	var clips_ok: bool = true
+	var children_ok: bool = true
 	for w: PedestrianManager.Walker in pm.people:
+		if w.id.begins_with("school_"): # children step aside and never go down
+			children_ok = children_ok and w.anim != null and w.anim.has_animation("dodge")
+			children_ok = children_ok and not w.anim.has_animation("stumble") and not w.anim.has_animation("fallen")
+			continue
 		for clip: String in ["run", "dodge", "stumble", "fallen"]:
 			clips_ok = clips_ok and w.anim != null and w.anim.has_animation(clip)
-	_check("Every pedestrian has run, dodge, stumble and fallen clips", clips_ok)
+	_check("Every grown-up pedestrian has run, dodge, stumble and fallen clips", clips_ok)
+	_check("School children can dodge but never fall", children_ok)
 	# Joggers: run clip, playback matched to their pace.
 	var jogger: PedestrianManager.Walker = null
 	for w: PedestrianManager.Walker in pm.people:
@@ -1159,11 +1165,13 @@ func _test_reactions(pm: PedestrianManager) -> void:
 	# A vehicle heading straight at two people: one is brushed (dodge or stumble), one is hit.
 	var picked: Array[PedestrianManager.Walker] = []
 	for w: PedestrianManager.Walker in pm.people:
-		if w.active and w.react == "" and w.anim.active and w != jogger:
+		if w.active and w.react == "" and w.anim.active and w != jogger and not w.id.begins_with("school_"):
 			picked.append(w)
 		if picked.size() == 2:
 			break
 	if picked.size() < 2:
+		for w: PedestrianManager.Walker in pm.people:
+			print("DBG ", w.id, " ", w.active, " ", w.react, " ", w.anim.active, " ", w.pos.distance_to(pm._player), " j=", w == jogger)
 		_check("Found two people near the player to startle", false)
 		return
 	var results: Array[String] = []

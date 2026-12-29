@@ -155,7 +155,9 @@ const SHARE: Dictionary = {
     "woman_saree_red_check": 1, "girl_pavadai": 2,
     "man_dhoti_new": 3, "man_pattern_shirt": 3, "woman_saree_new": 3,
     "man_check_blue": 2, "man_elder_green": 2, "man_clean_maroon": 2,
-    "woman_saree_green": 0, "woman_saree_maroon": 0, "woman_saree_violet": 0
+    "woman_saree_green": 0, "woman_saree_maroon": 0, "woman_saree_violet": 0,
+    "school_boy_sky": 1, "school_boy_white": 1, "school_boy_cream": 1, "school_boy_yellow": 1,
+    "school_girl_red": 1, "school_girl_green": 1, "school_girl_blue": 1, "school_girl_mustard": 1
 }
 
 var graph: RoadGraph

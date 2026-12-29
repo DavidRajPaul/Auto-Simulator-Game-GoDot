@@ -552,6 +552,406 @@
    "walk_seconds": 4.333,
    "walk_speed": 1.329
   },
+  "school_boy_cream": {
+   "credit": "Owner's Tripo character (school child); colours, small marks and proportions varied",
+   "flee_look_speed": 1.499,
+   "flee_speed": 1.356,
+   "height": 1.41,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.664,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.053,
+   "walk_speed": 1.142
+  },
+  "school_boy_sky": {
+   "credit": "Owner's Tripo character (school child); colours, small marks and proportions varied",
+   "flee_look_speed": 1.541,
+   "flee_speed": 1.394,
+   "height": 1.45,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.711,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.111,
+   "walk_speed": 1.174
+  },
+  "school_boy_white": {
+   "credit": "Owner's Tripo character (school child); colours, small marks and proportions varied",
+   "flee_look_speed": 1.594,
+   "flee_speed": 1.442,
+   "height": 1.5,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.77,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.184,
+   "walk_speed": 1.215
+  },
+  "school_boy_yellow": {
+   "credit": "Owner's Tripo character (school child); colours, small marks and proportions varied",
+   "flee_look_speed": 1.562,
+   "flee_speed": 1.414,
+   "height": 1.47,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.735,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.14,
+   "walk_speed": 1.191
+  },
+  "school_girl_blue": {
+   "credit": "Owner's Tripo character (school child); colours, small marks and proportions varied",
+   "flee_look_speed": 1.488,
+   "flee_speed": 1.346,
+   "height": 1.4,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.665,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.038,
+   "walk_speed": 1.134
+  },
+  "school_girl_green": {
+   "credit": "Owner's Tripo character (school child); colours, small marks and proportions varied",
+   "flee_look_speed": 1.584,
+   "flee_speed": 1.433,
+   "height": 1.49,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.772,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.169,
+   "walk_speed": 1.207
+  },
+  "school_girl_mustard": {
+   "credit": "Owner's Tripo character (school child); colours, small marks and proportions varied",
+   "flee_look_speed": 1.562,
+   "flee_speed": 1.414,
+   "height": 1.47,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.748,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.14,
+   "walk_speed": 1.191
+  },
+  "school_girl_red": {
+   "credit": "Owner's Tripo character (school child); colours, small marks and proportions varied",
+   "flee_look_speed": 1.541,
+   "flee_speed": 1.394,
+   "height": 1.45,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.725,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.111,
+   "walk_speed": 1.174
+  },
   "woman_coat": {
    "credit": "\"Lady in Coat\" by aribb (Sketchfab), CC BY 4.0",
    "flee_look_speed": 1.67,
