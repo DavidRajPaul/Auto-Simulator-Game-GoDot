@@ -2,6 +2,8 @@ extends Node3D
 ## Dev-only: close-ups of every Tripo character, mouth closed and talking.
 ## SHOT_DIR=/tmp/lips xvfb-run godot --path . --rendering-driver opengl3 res://tests/shot_lips.tscn
 const MODELS: PackedStringArray = [
+	"res://assets/models/people/woman_saree_mustard.glb",
+	"res://assets/models/people/woman_saree_violet_check.glb",
 	"res://assets/models/police/traffic_constable.glb",
 	"res://assets/models/people/man_check_blue.glb",
 	"res://assets/models/people/man_elder_green.glb",

@@ -26,4 +26,10 @@ Nov 20: the saree, churidar and pavadai women were rebuilt with faces and hands 
 | `assets/models/people/man_check_blue.glb` | police_src.glb (owner-supplied, Dec 28) | Owner-generated with Tripo AI; clothes and hair repainted (`tools/assets/add_police_people.py`) |
 | `assets/models/people/man_elder_green.glb` | police_src.glb (owner-supplied, Dec 28) | Owner-generated with Tripo AI; clothes and hair repainted (`tools/assets/add_police_people.py`) |
 | `assets/models/people/man_clean_maroon.glb` | police_src.glb (owner-supplied, Dec 28) | Owner-generated with Tripo AI; clothes and hair repainted (`tools/assets/add_police_people.py`) |
+| `assets/models/people/woman_saree_mustard.glb` | sari_ladies (owner-supplied, Dec 29) | Owner-generated with Tripo AI; saree colours and small marks varied (`tools/assets/add_sari_ladies.py`) |
+| `assets/models/people/woman_saree_teal.glb` | sari_ladies (owner-supplied, Dec 29) | Owner-generated with Tripo AI; saree colours and small marks varied (`tools/assets/add_sari_ladies.py`) |
+| `assets/models/people/woman_saree_rose.glb` | sari_ladies (owner-supplied, Dec 29) | Owner-generated with Tripo AI; saree colours and small marks varied (`tools/assets/add_sari_ladies.py`) |
+| `assets/models/people/woman_saree_violet_check.glb` | sari_ladies (owner-supplied, Dec 29) | Owner-generated with Tripo AI; saree colours and small marks varied (`tools/assets/add_sari_ladies.py`) |
+| `assets/models/people/woman_saree_blue_check.glb` | sari_ladies (owner-supplied, Dec 29) | Owner-generated with Tripo AI; saree colours and small marks varied (`tools/assets/add_sari_ladies.py`) |
+| `assets/models/people/woman_saree_red_check.glb` | sari_ladies (owner-supplied, Dec 29) | Owner-generated with Tripo AI; saree colours and small marks varied (`tools/assets/add_sari_ladies.py`) |
 | `assets/models/police/traffic_constable.glb` | police_src.glb (owner-supplied, Dec 28) | Owner-generated with Tripo AI |

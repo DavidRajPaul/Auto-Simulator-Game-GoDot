@@ -43,6 +43,7 @@ func _run() -> void:
 	_test_models()
 	_test_stall_variants()
 	_test_paint()
+	_test_street_pool()
 	_test_people_paint()
 	_test_parking_mix()
 	_test_traffic_variants()
@@ -114,11 +115,27 @@ func _test_paint() -> void:
 
 ## Nov 25 (owner: "I see the same models often"): the men's clothes vary too, white cloth through
 ## tint mode, and the old man's veshti waist band takes his shirt colour above the hem.
+## Dec 29: the pool filled in name order, so the last names never walked the streets.
+func _test_street_pool() -> void:
+	var pm: PedestrianManager = PedestrianManager.new()
+	add_child(pm)
+	var on_street: Dictionary = {}
+	for w: PedestrianManager.Walker in pm.people:
+		on_street[w.id] = true
+	var missing: PackedStringArray = []
+	for id: String in pm._ids:
+		if int(PedestrianManager.SHARE.get(id, 1)) > 0 and not on_street.has(id):
+			missing.append(id)
+	_check("Every street model has someone walking in it", missing.is_empty(), ", ".join(missing))
+	pm.queue_free()
+
 func _test_people_paint() -> void:
 	var people: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/people/people.json")) as Dictionary)["people"]
 	var fixed: Array[String] = []
 	for id: String in people:
-		if not PaintSwap.CONFIG.has(id) and id != "young_man":
+		# The Tripo saree ladies are baked in their own colours (add_sari_ladies.py): patterns stay.
+		var baked: bool = id.begins_with("woman_saree_") and not id in ["woman_saree_green", "woman_saree_maroon", "woman_saree_violet", "woman_saree_kanchi"]
+		if not PaintSwap.CONFIG.has(id) and id != "young_man" and not baked:
 			fixed.append(id)
 	_check("Every pedestrian model can change clothing colour (young_man: shirt shares the face block)", fixed.is_empty(), ", ".join(fixed))
 	_check("The old man wears men's shirt colours, the Mixamo man trouser colours",

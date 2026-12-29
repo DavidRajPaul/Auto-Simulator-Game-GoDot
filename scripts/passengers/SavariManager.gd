@@ -53,7 +53,8 @@ const ARCHETYPE_STYLE: Dictionary = {
 ## keep the low-poly PersonMesh.
 const ARCHETYPE_PEOPLE: Dictionary = {
 	"it_commuter": ["young_man", "man_casual", "woman_coat"],
-	"tnagar_shopper": ["woman_saree_green", "woman_saree_maroon", "woman_saree_violet", "woman_saree_kanchi"],
+	"tnagar_shopper": ["woman_saree_mustard", "woman_saree_teal", "woman_saree_rose", "woman_saree_violet_check",
+		"woman_saree_blue_check", "woman_saree_red_check", "woman_saree_kanchi"],
 	"monsoon_rider": ["old_man_veshti"],
 	"college_student": ["girl_churidar", "girl_pavadai", "woman_coat"],
 	"tourist": ["mixamo_ch22", "woman_coat"], # was a plain procedural figure that can't sit down

@@ -44,6 +44,8 @@ const VOICE_OF: Dictionary = {
 	"old_man_veshti": "elder",
 	"woman_saree_green": "woman", "woman_saree_maroon": "woman", "woman_saree_violet": "woman",
 	"woman_saree_kanchi": "woman", "woman_coat": "woman",
+	"woman_saree_mustard": "woman", "woman_saree_teal": "woman", "woman_saree_rose": "woman",
+	"woman_saree_violet_check": "woman", "woman_saree_blue_check": "woman", "woman_saree_red_check": "woman",
 	"girl_churidar": "girl", "girl_pavadai": "girl",
 }
 

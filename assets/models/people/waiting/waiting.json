@@ -1,15 +1,15 @@
 {
- "woman_saree_green": {
-  "stand_hip": 0.843,
-  "credit": "\"Female test\" by CloudHubOmniTeam (Sketchfab), CC BY 4.0, saree recoloured"
+ "woman_saree_mustard": {
+  "stand_hip": 0.836,
+  "credit": "Owner's Tripo character (lady in saree); colours and small marks varied"
  },
- "woman_saree_maroon": {
-  "stand_hip": 0.822,
-  "credit": "\"Female test\" by CloudHubOmniTeam (Sketchfab), CC BY 4.0, saree recoloured"
+ "woman_saree_violet_check": {
+  "stand_hip": 0.81,
+  "credit": "Owner's Tripo character (lady in saree); colours and small marks varied"
  },
- "woman_saree_violet": {
-  "stand_hip": 0.832,
-  "credit": "\"Female test\" by CloudHubOmniTeam (Sketchfab), CC BY 4.0"
+ "woman_saree_teal": {
+  "stand_hip": 0.836,
+  "credit": "Owner's Tripo character (lady in saree); colours and small marks varied"
  },
  "man_casual": {
   "stand_hip": 0.897,

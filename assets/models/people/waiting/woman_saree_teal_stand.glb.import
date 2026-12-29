@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://saamw4mvobq8"
-path="res://.godot/imported/woman_saree_green_stand.glb-b4db4207a4b53ee554ca9ebe85d32720.scn"
+uid="uid://d2w3bljob4auw"
+path="res://.godot/imported/woman_saree_teal_stand.glb-2e78aa97d0cc3d661dda72bddeccfdb9.scn"
 
 [deps]
 
-source_file="res://assets/models/people/waiting/woman_saree_green_stand.glb"
-dest_files=["res://.godot/imported/woman_saree_green_stand.glb-b4db4207a4b53ee554ca9ebe85d32720.scn"]
+source_file="res://assets/models/people/waiting/woman_saree_teal_stand.glb"
+dest_files=["res://.godot/imported/woman_saree_teal_stand.glb-2e78aa97d0cc3d661dda72bddeccfdb9.scn"]
 
 [params]
 

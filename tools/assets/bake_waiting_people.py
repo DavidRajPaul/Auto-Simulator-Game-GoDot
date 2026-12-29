@@ -25,7 +25,7 @@ from bake_seated_hero import bake  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 PEOPLE = ROOT / "assets" / "models" / "people"
 OUT = PEOPLE / "waiting"
-IDS = ["woman_saree_green", "woman_saree_maroon", "woman_saree_violet", "man_casual",
+IDS = ["woman_saree_mustard", "woman_saree_violet_check", "woman_saree_teal", "man_casual",
        "old_man_veshti", "young_man", "girl_churidar", "woman_coat", "woman_saree_kanchi"]
 # Nov 20: the source characters keep their faces and hands at full detail (people_detail.py);
 # a flat 2,400-triangle budget collapsed them again here. Far figures use the import LODs.
@@ -45,7 +45,7 @@ STAND = [
     ("RightLeg", "RightFoot", np.array([-0.04, -1.0, -0.03])),
 ] + ARMS_DOWN
 # Sarees drape badly when the legs fold (the skirt follows the thighs): those only stand.
-NO_SIT = {"woman_saree_green", "woman_saree_maroon", "woman_saree_violet", "woman_saree_kanchi"}
+NO_SIT = {"woman_saree_mustard", "woman_saree_violet_check", "woman_saree_teal", "woman_saree_kanchi"}
 SIT = [
     ("Spine", "Spine1", np.array([0.0, 1.0, -0.04])),           # upright, leaning back a touch
     ("LeftUpLeg", "LeftLeg", np.array([0.1, -0.06, 1.0])),      # thighs along the bench

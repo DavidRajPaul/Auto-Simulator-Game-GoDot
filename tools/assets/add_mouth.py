@@ -44,6 +44,12 @@ MOUTHS = {
     P + "quest/musician.glb": (0.0000, 0.8627, 0.0155, 0.0010),
     P + "quest/student.glb": (0.0150, 0.8644, 0.0150, 0.0012),
     P + "quest/job_seeker.glb": (-0.0005, 0.8620, 0.0155, 0.0012),
+    P + "woman_saree_mustard.glb": (-0.0077, 1.3903, 0.0240, 0.0004),
+    P + "woman_saree_teal.glb": (-0.0077, 1.3903, 0.0240, 0.0004),
+    P + "woman_saree_rose.glb": (-0.0077, 1.3903, 0.0240, 0.0004),
+    P + "woman_saree_violet_check.glb": (-0.0078, 1.3220, 0.0270, 0.0012),
+    P + "woman_saree_blue_check.glb": (-0.0078, 1.3220, 0.0270, 0.0012),
+    P + "woman_saree_red_check.glb": (-0.0078, 1.3220, 0.0270, 0.0012),
 }
 TARGETS = ["open", "round"]
 DTYPES = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
