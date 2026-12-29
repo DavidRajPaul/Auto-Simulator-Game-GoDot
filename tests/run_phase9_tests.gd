@@ -1142,7 +1142,7 @@ func _test_reactions(pm: PedestrianManager) -> void:
 	var clips_ok: bool = true
 	var children_ok: bool = true
 	for w: PedestrianManager.Walker in pm.people:
-		if w.id.begins_with("school_"): # children step aside and never go down
+		if w.id.begins_with("school_") or w.id.begins_with("casual_"): # children step aside and never go down
 			children_ok = children_ok and w.anim != null and w.anim.has_animation("dodge")
 			children_ok = children_ok and not w.anim.has_animation("stumble") and not w.anim.has_animation("fallen")
 			continue
@@ -1164,27 +1164,25 @@ func _test_reactions(pm: PedestrianManager) -> void:
 	pm._resume(jogger, 0.0)
 	# A vehicle heading straight at two people: one is brushed (dodge or stumble), one is hit.
 	var picked: Array[PedestrianManager.Walker] = []
+	var results: Array[String] = []
+	# Someone with a wall or shop beside them has no room to step aside, so try people until two react.
 	for w: PedestrianManager.Walker in pm.people:
-		if w.active and w.react == "" and w.anim.active and w != jogger and not w.id.begins_with("school_"):
-			picked.append(w)
 		if picked.size() == 2:
 			break
-	if picked.size() < 2:
-		for w: PedestrianManager.Walker in pm.people:
-			print("DBG ", w.id, " ", w.active, " ", w.react, " ", w.anim.active, " ", w.pos.distance_to(pm._player), " j=", w == jogger)
-		_check("Found two people near the player to startle", false)
-		return
-	var results: Array[String] = []
-	for i: int in 2:
-		var w: PedestrianManager.Walker = picked[i]
+		if not (w.active and w.react == "" and w.anim.active and w != jogger) or w.id.begins_with("school_") or w.id.begins_with("casual_"):
+			continue
 		var fwd: Vector3 = w.heading
 		# Pass on the road side, so the person steps back onto the pavement.
 		var side: Vector3 = Vector3(fwd.z, 0.0, -fwd.x) * w.side
-		var lateral: float = 1.3 if i == 0 else 0.3
+		var lateral: float = 1.3 if picked.is_empty() else 0.3
 		var speed: float = 9.0
 		pm._threats = [[w.pos - fwd * 5.0 + side * lateral, fwd * speed]]
-		var started: bool = pm._check_threats(w)
-		results.append(w.react if started else "none")
+		if pm._check_threats(w):
+			picked.append(w)
+			results.append(w.react)
+	if picked.size() < 2:
+		_check("Found two people near the player to startle", false)
+		return
 	pm._threats.clear()
 	_check("A vehicle about to brush past makes a person dodge or stumble", results[0] in ["dodge", "stumble"], results[0])
 	_check("A vehicle about to hit someone at speed knocks them over", results[1] == "stumble" or results[1] == "dodge", results[1])

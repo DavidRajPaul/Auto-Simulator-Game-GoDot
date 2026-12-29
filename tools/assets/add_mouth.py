@@ -57,6 +57,10 @@ for _id, _h, _w in (("sky", 1.45, 1.0), ("white", 1.50, 1.0), ("cream", 1.41, 1.
     MOUTHS[P + f"school_boy_{_id}.glb"] = (-0.009 * _h / 1.45, 1.253 * _h / 1.45, 0.027 * _w, 0.004)
 for _id, _h, _w in (("red", 1.45, 1.0), ("green", 1.49, 1.0), ("blue", 1.40, 1.06), ("mustard", 1.47, 0.93)):
     MOUTHS[P + f"school_girl_{_id}.glb"] = (-0.003 * _h / 1.45, 1.257 * _h / 1.45, 0.029 * _w, 0.004)
+for _id, _h, _w in (("mustard", 1.45, 1.0), ("teal", 1.50, 1.0), ("red", 1.41, 1.06), ("blue", 1.47, 0.93)):
+    MOUTHS[P + f"casual_boy_{_id}.glb"] = (-0.002 * _h / 1.45, 1.243 * _h / 1.45, 0.028 * _w, 0.004)
+for _id, _h, _w in (("yellow", 1.45, 1.0), ("pink", 1.49, 1.0), ("green", 1.40, 1.06), ("sky", 1.47, 0.93)):
+    MOUTHS[P + f"casual_girl_{_id}.glb"] = (-0.002 * _h / 1.45, 1.257 * _h / 1.45, 0.027 * _w, 0.004)
 TARGETS = ["open", "round"]
 DTYPES = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 WIDTHS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
