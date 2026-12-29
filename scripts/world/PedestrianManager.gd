@@ -124,7 +124,8 @@ const BUMP_COOLDOWN_S: float = 1.0
 const KOLAM_MINUTES: Vector2 = Vector2(325.0, 455.0) # 05:25 - 07:35
 const KOLAM_MAX: int = 4
 const KOLAM_STAND_M: float = 0.85
-const WOMEN: Array[String] = ["woman_saree_green", "woman_saree_maroon", "woman_saree_violet", "woman_saree_kanchi", "girl_churidar"]
+const WOMEN: Array[String] = ["woman_saree_mustard", "woman_saree_teal", "woman_saree_rose", "woman_saree_violet_check",
+	"woman_saree_blue_check", "woman_saree_red_check", "woman_saree_kanchi", "girl_churidar"]
 ## Rain: walkers run to the nearest shop front and wait there; some open an umbrella and walk
 ## on; the rest hurry. Noon sun: a few women walk under an umbrella too.
 const SHELTER_REACH_M: float = 45.0
@@ -149,8 +150,9 @@ const UMBRELLA_COLOURS: Array[Color] = [Color(0.06, 0.06, 0.07), Color(0.06, 0.0
 
 const SHARE: Dictionary = {
     "young_man": 3, "man_casual": 2, "old_man_veshti": 3, "girl_churidar": 2,
-    "woman_coat": 1, "woman_saree_kanchi": 2, "woman_saree_violet": 2, "woman_saree_green": 2,
-    "woman_saree_maroon": 2, "girl_pavadai": 2,
+    "woman_coat": 1, "woman_saree_kanchi": 2, "woman_saree_mustard": 1, "woman_saree_teal": 1,
+    "woman_saree_rose": 1, "woman_saree_violet_check": 1, "woman_saree_blue_check": 1,
+    "woman_saree_red_check": 1, "girl_pavadai": 2,
     "man_dhoti_new": 3, "man_pattern_shirt": 3, "woman_saree_new": 3,
     "man_check_blue": 2, "man_elder_green": 2, "man_clean_maroon": 2
 }

@@ -631,6 +631,71 @@
    "walk_seconds": 4.333,
    "walk_speed": 1.33
   },
+  "woman_saree_blue_check": {
+   "credit": "Owner's Tripo character (lady in saree); colours and small marks varied",
+   "flee_look_speed": 1.615,
+   "flee_speed": 1.462,
+   "height": 1.52,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.849,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "fallen": [
+     0.0,
+     -0.0,
+     1.5
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "get_up": [
+     0.0,
+     0.0,
+     7.6
+    ],
+    "stumble": [
+     0.011,
+     -1.503,
+     3.333
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.213,
+   "walk_speed": 1.231
+  },
   "woman_saree_green": {
    "credit": "\"Female test\" by CloudHubOmniTeam (Sketchfab), CC BY 4.0, saree recoloured",
    "flee_look_speed": 1.573,
@@ -868,6 +933,266 @@
    "walk_seconds": 4.333,
    "walk_speed": 1.221
   },
+  "woman_saree_mustard": {
+   "credit": "Owner's Tripo character (lady in saree); colours and small marks varied",
+   "flee_look_speed": 1.679,
+   "flee_speed": 1.519,
+   "height": 1.58,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.922,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "fallen": [
+     0.0,
+     -0.0,
+     1.5
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "get_up": [
+     0.0,
+     0.0,
+     7.6
+    ],
+    "stumble": [
+     0.011,
+     -1.562,
+     3.333
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.3,
+   "walk_speed": 1.28
+  },
+  "woman_saree_red_check": {
+   "credit": "Owner's Tripo character (lady in saree); colours and small marks varied",
+   "flee_look_speed": 1.615,
+   "flee_speed": 1.462,
+   "height": 1.52,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.849,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "fallen": [
+     0.0,
+     -0.0,
+     1.5
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "get_up": [
+     0.0,
+     0.0,
+     7.6
+    ],
+    "stumble": [
+     0.011,
+     -1.503,
+     3.333
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.213,
+   "walk_speed": 1.231
+  },
+  "woman_saree_rose": {
+   "credit": "Owner's Tripo character (lady in saree); colours and small marks varied",
+   "flee_look_speed": 1.679,
+   "flee_speed": 1.519,
+   "height": 1.58,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.922,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "fallen": [
+     0.0,
+     -0.0,
+     1.5
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "get_up": [
+     0.0,
+     0.0,
+     7.6
+    ],
+    "stumble": [
+     0.011,
+     -1.562,
+     3.333
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.3,
+   "walk_speed": 1.28
+  },
+  "woman_saree_teal": {
+   "credit": "Owner's Tripo character (lady in saree); colours and small marks varied",
+   "flee_look_speed": 1.679,
+   "flee_speed": 1.519,
+   "height": 1.58,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.922,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "fallen": [
+     0.0,
+     -0.0,
+     1.5
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "get_up": [
+     0.0,
+     0.0,
+     7.6
+    ],
+    "stumble": [
+     0.011,
+     -1.562,
+     3.333
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.3,
+   "walk_speed": 1.28
+  },
   "woman_saree_violet": {
    "credit": "\"Female test\" by CloudHubOmniTeam (Sketchfab), CC BY 4.0",
    "flee_look_speed": 1.553,
@@ -946,6 +1271,71 @@
    "run_speed": 2.127,
    "walk_seconds": 4.333,
    "walk_speed": 1.237
+  },
+  "woman_saree_violet_check": {
+   "credit": "Owner's Tripo character (lady in saree); colours and small marks varied",
+   "flee_look_speed": 1.615,
+   "flee_speed": 1.462,
+   "height": 1.52,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.849,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "fallen": [
+     0.0,
+     -0.0,
+     1.5
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "get_up": [
+     0.0,
+     0.0,
+     7.6
+    ],
+    "stumble": [
+     0.011,
+     -1.503,
+     3.333
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.213,
+   "walk_speed": 1.231
   },
   "young_man": {
    "credit": "\"Alex Texel A-pose\" by alex.texelsales (Sketchfab), CC BY 4.0",
