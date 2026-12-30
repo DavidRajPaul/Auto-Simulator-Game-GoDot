@@ -41,7 +41,11 @@ func _exercise() -> void:
 			for j: int in 2:
 				var bone: int = service.rig.find_bone("RightHand" if j == 0 else "LeftHand")
 				var wrist: Vector3 = service.rig.get_bone_global_pose(bone).origin
-				_check(wrist.distance_to(service.cups[j].position) < 0.105, "lost grip")
+				var cup: Transform3D = service.cups[j].transform
+				var offset: Vector3 = Vector3(-0.055 if j == 0 else 0.055,-0.018,-0.234)
+				_check(wrist.distance_to(cup*offset) < 0.002, "lost handle grip")
+				if frame % 15 == 0:
+					_check(_hand_clear(service.rig, bone, cup), "hand intersects cup wall")
 		stall.position.y += 0.45
 		service.select_near(stall.to_global(Vector3(0,1,-5)))
 		_check(is_equal_approx(service.global_position.y, stall.position.y), "ground snap")
@@ -49,3 +53,33 @@ func _exercise() -> void:
 	_check(not service.visible and service.get_child_count() == count, "pool reuse")
 	print("Tea service: 564 pose samples, %d failures" % failures)
 	quit(1 if failures else 0)
+
+## Check actual skinned hand geometry, including soft-weighted vertices,
+## against a conservative cylinder enclosing the vessel. The handle is excluded.
+func _hand_clear(rig: Skeleton3D, hand: int, cup: Transform3D) -> bool:
+	var body: MeshInstance3D = rig.find_child("Body") as MeshInstance3D
+	var data: Array = body.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+	var bones: PackedInt32Array = data[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = data[Mesh.ARRAY_WEIGHTS]
+	var transforms: Array[Transform3D] = []
+	var bind_bones: Array[int] = []
+	for i: int in body.skin.get_bind_count():
+		var b: int = rig.find_bone(body.skin.get_bind_name(i))
+		bind_bones.append(b)
+		transforms.append(cup.affine_inverse() * rig.get_bone_global_pose(b) * body.skin.get_bind_pose(i))
+	for i: int in vertices.size():
+		var weight: float = 0.0
+		for j: int in 4:
+			var k: int = i*4+j
+			if bind_bones[bones[k]] == hand:
+				weight += weights[k]
+		if weight < 0.35:
+			continue
+		var pos: Vector3 = Vector3.ZERO
+		for j: int in 4:
+			var k: int = i*4+j
+			pos += (transforms[bones[k]]*vertices[i])*weights[k]
+		if absf(pos.y) < 0.062 and Vector2(pos.x,pos.z).length() < 0.048:
+			return false
+	return true
