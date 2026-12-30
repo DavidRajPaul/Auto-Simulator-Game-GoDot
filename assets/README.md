@@ -94,7 +94,7 @@ Missing files are fine: `VehicleAudio.stream_or()` falls back to the synthesised
 
 **Player auto** (`vehicles/`): `player_auto.glb` + 3 textures — Auto Rickshaw by rSquare (Sketchfab), CC BY 4.0. Baked by `tools/assets/bake_auto_parts.py` from `assets_src/models/player_auto_src.glb` (the `process_models.py` output, 6.3k tris) with damage part ids in UV2 and subdivided body panels (21.7k tris) for dents, broken mirrors and windshield cracks. Always the body; garage paints recolour it with `shaders/auto_paint.gdshader` and `player_auto_paint_mask.png` (made by `tools/assets/make_auto_paint_mask.py`, derived from the same model — same licence).
 
-**Hero driver** (`hero/`): `namma_auto_hero.glb` — the owner's hero character (owner-made; 78-joint rig, 33 parts, walk/run/jump/fall/wave clips; kept for the release-2 on-foot mode). `namma_auto_hero_seated.glb` + `_0.png` — the same character baked into a static seated pose at the handlebar by `tools/assets/bake_seated_hero.py` (one mesh, one material, 7k tris, 1.70 m standing height); this is the driver in release 1.
+**Hero driver** (`hero/`): `namma_auto_driver.glb` + `_0.jpg` — the player's driver: the owner's Tripo character (made 30 Dec), seated at the handlebar by `tools/assets/add_hero_driver.py` (one mesh, one material, 11k tris, 65-joint skeleton with fingers, `open` / `round` mouth morphs for lip sync, 1.70 m standing height). The towel is a separate accessory drawn in code (Garage > Charms). `namma_auto_hero.glb` is the first hero, kept unused for the planned on-foot mode.
 
 **Traffic** (`traffic/`, loaded by `TrafficVehicleAI.gd` / `TrafficModelFit.gd` as visuals on the collision boxes):
 
