@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, depth_draw_never, shadows_disabled;
+render_mode cull_back, depth_draw_never, shadows_disabled;
 void fragment() {
 	// Ordinary transparency, without screen/depth reads or a refraction pass.
 	float edge = pow(1.0 - abs(dot(normalize(NORMAL),normalize(VIEW))),2.1);
