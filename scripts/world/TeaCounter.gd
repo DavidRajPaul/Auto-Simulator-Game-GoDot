@@ -61,7 +61,7 @@ func build(style: int, side: float) -> ArrayMesh:
 			_box(bag, Vector3(0.085, 0.105, 0.025), packet)
 			_box(bag + Vector3(0, 0.014, 0.015), Vector3(0.066, 0.025, 0.01), Color("ffd77b"))
 	_box(Vector3(0, 2.02, 0.06), Vector3(1.32, 0.065, 0.10), DARK)
-	_box(Vector3(0, 1.987, 0.09), Vector3(1.26, 0.035, 0.065), Color(1, 0.87, 0.62, 0))
+	_box(Vector3(0, 1.987, 0.09), Vector3(1.26, 0.035, 0.065), Color(0.90, 0.96, 1.0, 0))
 	# Boiler on its stove: waisted drum, raised bands, domed lid and chimney, sight glass, brass tap.
 	var base: Vector3 = Vector3(side * 0.66, 0.90, 0.54)
 	_tin(base + Vector3.UP * 0.065, 0.17, 0.13, DARK)
@@ -153,3 +153,4 @@ func _glass_jar(p: Vector3, r: float, h: float) -> void:
 				var pos: Vector2 = profile[k+(c>>1)]
 				batch.set_normal(n)
 				batch.add_vertex(p+n*pos.x+Vector3.UP*pos.y)
+

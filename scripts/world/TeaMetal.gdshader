@@ -6,8 +6,20 @@ render_mode cull_disabled, specular_schlick_ggx;
 uniform sampler2D surface_field : filter_linear_mipmap, repeat_enable;
 uniform bool booth = false;
 uniform bool plastic_booth = false;
+uniform vec3 wall_low = vec3(0.0);
+uniform vec3 wall_high = vec3(0.0);
+uniform float tube_strength = 0.0;
 uniform float tea_level = 0.04; // mugs only: height of the tea surface
 varying vec3 local_pos;
+varying float wall_mask;
+// The source mesh is a single painted primitive (including tree and pole). The wall
+// painter multiplies these two livery hues by brightness. Match chromaticity ONLY
+// inside its measured wall bounds, and require approximately vertical geometry.
+float wall_match(vec3 c, vec3 tint) {
+	vec3 a = c / max(max(c.r, max(c.g, c.b)), 0.01);
+	vec3 b = tint / max(max(tint.r, max(tint.g, tint.b)), 0.01);
+	return 1.0 - smoothstep(0.018, 0.045, length(a - b));
+}
 void vertex() {
 	if (!booth && abs(COLOR.a - 0.25) < 0.01 && abs(VERTEX.y - 0.038) < 0.001 && length(VERTEX.xz) < 0.042) {
 		// The mug tapers: the tea's edge follows the inner wall as the level changes.
@@ -15,6 +27,14 @@ void vertex() {
 		VERTEX.y = tea_level;
 	}
 	local_pos = VERTEX;
+	wall_mask = 0.0;
+	if (booth) {
+		// Matches the baked wall region, excludes roof, tree crown and roadside pole.
+		float bounds = step(abs(VERTEX.x - 0.245), 1.365) * step(-0.726, VERTEX.z)
+			* step(VERTEX.z, 1.452) * step(0.06, VERTEX.y) * step(VERTEX.y, 2.39);
+		wall_mask = bounds * (1.0 - smoothstep(0.35, 0.55, abs(NORMAL.y)))
+			* max(wall_match(COLOR.rgb, wall_low), wall_match(COLOR.rgb, wall_high));
+	}
 }
 void fragment() {
 	// Hand-built colours are sRGB; the booth's GLB colours are already linear.
@@ -31,6 +51,7 @@ void fragment() {
 	float texture_value = mix(grain, field.g, metal);
 	texture_value = mix(texture_value, field.b, biscuit);
 	float amount = mix(mix(0.23, 0.10, plastic), 0.07, metal);
+	if (booth) { amount *= wall_mask; }
 	vec3 base = paint * (1.0 + amount * (texture_value - 0.5) * 2.0);
 	vec3 r = reflect(-VIEW, NORMAL);
 	float env = mix(0.5, 1.15, smoothstep(-0.5, 0.45, r.y));
@@ -43,6 +64,13 @@ void fragment() {
 	METALLIC = metal * 0.45;
 	ROUGHNESS = clamp(mix(0.71, 0.27, metal) - plastic * 0.29 + biscuit * 0.12 + patina * 0.3 + (texture_value - 0.5) * 0.16, 0.12, 0.92);
 	SPECULAR = mix(0.42, 0.55, max(plastic, metal));
-	// A little bounce from the tube light under the roof; the whole booth gets none.
-	EMISSION = booth ? vec3(0.0) : base * (vec3(0.075, 0.055, 0.036) + lamp * 1.45);
+	if (booth) {
+		ROUGHNESS = mix(0.85, ROUGHNESS, wall_mask);
+		SPECULAR = mix(0.5, SPECULAR, wall_mask);
+	}
+	// The tube sits above the ledge. Keep emission modulated by surface colour,
+	// not a flat white overlay. Only painted booth walls receive the booth bounce.
+	float under_tube = booth ? wall_mask * (1.0 - smoothstep(0.2, 1.35, abs(local_pos.y - 1.99))) : 1.0;
+	vec3 bounce = vec3(0.82, 0.91, 1.0) * tube_strength * under_tube;
+	EMISSION = base * (booth ? bounce * 0.14 : vec3(0.075, 0.055, 0.036) + bounce * 0.22 + lamp * 1.45);
 }

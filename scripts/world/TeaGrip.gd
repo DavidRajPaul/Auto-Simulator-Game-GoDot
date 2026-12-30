@@ -8,11 +8,11 @@ extends RefCounted
 ## finger tips, w across the palm towards the thumb, n out of the palm.
 
 const KNUCKLE_S: float = 0.105  ## fingers bend from here
-const BEND_R: float = 0.030     ## radius of the finger centre line round the handle
+const BEND_R: float = 0.026     ## radius of the finger centre line round the handle
 const BAR_S: float = 0.108      ## handle bar centre
-const BAR_N: float = 0.010
-const BAR_RADIUS: float = 0.007
-const HANDLE_TO_CUP: float = 0.095  ## handle bar to the cup's axis
+const BAR_N: float = 0.008
+const BAR_RADIUS: float = 0.0024
+const HANDLE_TO_CUP: float = 0.087  ## handle bar to the cup's axis
 
 class Hand extends RefCounted:
 	var bone: int = -1
@@ -127,3 +127,4 @@ static func shape(source: ArrayMesh, skin: Skin, rig: Skeleton3D, grips: Array[H
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
 		out.surface_set_material(surface, source.surface_get_material(surface))
 	return out
+

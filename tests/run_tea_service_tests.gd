@@ -43,6 +43,7 @@ func _run() -> void:
 	_test_pool(service, stalls)
 	_test_placement(service, stalls)
 	_test_resources(service)
+	_test_tube(service)
 	print("Tea service: %d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
 
@@ -77,6 +78,8 @@ func _test_grip(service: Service, stalls: Array[Node3D]) -> void:
 		var relation: Array[Transform3D] = []
 		var cup_hit: float = 0.0
 		var bar_hit: float = 0.0
+		var welded_hit: float = 0.0
+		var handle: PackedVector3Array = Service.handle_path()
 		var drift: float = 0.0
 		var bend: float = 0.0
 		var loosest: float = 0.0
@@ -92,8 +95,6 @@ func _test_grip(service: Service, stalls: Array[Node3D]) -> void:
 				drift = maxf(drift, now.origin.distance_to(relation[j].origin))
 				drift = maxf(drift, (now.basis.x - relation[j].basis.x).length() * 0.1)
 				bend = maxf(bend, service.wrist_bend[j])
-				if frame % 4 != 0:
-					continue
 				var near: float = 1.0
 				var angles: PackedFloat32Array = PackedFloat32Array()
 				var to_cup: Transform3D = cup.affine_inverse()
@@ -102,6 +103,10 @@ func _test_grip(service: Service, stalls: Array[Node3D]) -> void:
 					# Mug wall: a cone from 32 mm radius at the foot to 48 mm at the rim.
 					if absf(p.y) < 0.062:
 						cup_hit = maxf(cup_hit, lerpf(0.032, 0.048, (p.y + 0.062) / 0.124) - Vector2(p.x, p.z).length())
+					# Check the joins and return arms, not only the gripped vertical bar.
+					for k: int in handle.size() - 1:
+						var q: Vector3 = Geometry3D.get_closest_point_to_segment(p, handle[k], handle[k + 1])
+						welded_hit = maxf(welded_hit, TeaGrip.BAR_RADIUS - p.distance_to(q))
 					var across: Vector2 = Vector2(p.x, p.z + TeaGrip.HANDLE_TO_CUP)
 					if absf(p.y) < 0.045:
 						var gap: float = across.length() - TeaGrip.BAR_RADIUS
@@ -120,6 +125,8 @@ func _test_grip(service: Service, stalls: Array[Node3D]) -> void:
 				least_wrap = minf(least_wrap, TAU - hole)
 		print("master %d: into mug %.1f mm, into handle %.1f mm, handle gap %.1f mm, wrap %.0f deg, drift %.2f mm, wrist %.0f deg" % [
 			who, cup_hit * 1000.0, bar_hit * 1000.0, loosest * 1000.0, rad_to_deg(least_wrap), drift * 1000.0, rad_to_deg(bend)])
+		print("master %d: complete welded handle penetration %.2f mm" % [who, welded_hit * 1000.0])
+		_check(welded_hit < 0.0005, "master %d: welded handle intersects hand vertices" % who)
 		_check(cup_hit < 0.004, "master %d: hand goes into the mug" % who)
 		_check(bar_hit < 0.006, "master %d: hand goes through the handle" % who)
 		_check(loosest < 0.005, "master %d: mug floats off the fingers" % who)
@@ -129,6 +136,10 @@ func _test_grip(service: Service, stalls: Array[Node3D]) -> void:
 		var body: MeshInstance3D = rig.find_child("Body") as MeshInstance3D
 		var shared: MeshInstance3D = (Service.PEOPLE[who].instantiate() as Node3D).find_child("Body", true, false) as MeshInstance3D
 		_check(body.mesh != shared.mesh, "master %d: shared pedestrian mesh left alone" % who)
+		var orig_triangles: int = shared.mesh.surface_get_array_index_len(0) / 3
+		var shaped_triangles: int = body.mesh.surface_get_array_index_len(0) / 3
+		print("master %d: source %d triangles, shaped %d triangles (LOD impact requires renderer/device)" % [who, orig_triangles, shaped_triangles])
+		_check(orig_triangles == shaped_triangles, "hand shaping preserves base triangle count")
 		shared.owner.free()
 		# Added emission on top of the skin texture rendered him as a glowing white figure.
 		var cloth: StandardMaterial3D = body.material_override as StandardMaterial3D
@@ -227,3 +238,17 @@ func _test_resources(service: Service) -> void:
 			"res://assets/textures/tea_shop/sign_d.png"]:
 		_check(ResourceLoader.exists(path), "resource " + path)
 	_check(service.signs.size() == 4 and service.sets.size() == 4, "four liveries")
+
+
+func _test_tube(service: Service) -> void:
+	service.set_tube_light(720.0)
+	_check(is_zero_approx(service.tube_strength), "tube bounce off at noon")
+	service.set_tube_light(1095.0)
+	_check(absf(service.tube_strength - 0.5) < 0.01, "tube bounce fades in at sunset")
+	service.set_tube_light(1200.0)
+	_check(is_equal_approx(service.tube_strength, 1.0), "tube bounce on at night")
+	for mat: StandardMaterial3D in service.master_materials:
+		_check(mat.emission_operator == BaseMaterial3D.EMISSION_OP_MULTIPLY and is_equal_approx(mat.emission_energy_multiplier, 0.30), "night master retains albedo")
+	for mat: ShaderMaterial in service.booth_materials:
+		_check(is_equal_approx(float(mat.get_shader_parameter("tube_strength")), 1.0), "shared booth bounce updated")
+	service.set_tube_light(720.0)

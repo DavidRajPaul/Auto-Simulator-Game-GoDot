@@ -17,6 +17,9 @@ const POUR_TILT: float = 1.45
 const RING: int = 6
 const HAND_TIME: float = 2.35
 const SAMPLES: int = 21
+# The baked shop walls use these exact livery colours (bake_street_shops.py).
+const WALL_LOW: Array[Color] = [Color("1f7a8c"), Color("2f8f3a"), Color("b8322a"), Color("5b3c9a")]
+const WALL_HIGH: Array[Color] = [Color("e8c547"), Color("f2efe6"), Color("f4d06f"), Color("8fd3e8")]
 
 var stalls: Array[Node3D] = []
 var styles: Array[int] = []
@@ -47,6 +50,8 @@ var elapsed: float = 0.0
 var world_time: float = 0.0  ## never reset, so the pour carries on across activations
 var scan: float = 0.0
 var facing: bool = false
+var tube_strength: float = -1.0
+var master_materials: Array[StandardMaterial3D] = []
 
 func _piece(shape: Mesh, material: Material) -> MeshInstance3D:
 	var part: MeshInstance3D = MeshInstance3D.new()
@@ -87,9 +92,10 @@ func _ready() -> void:
 				cloth.emission_enabled = true
 				cloth.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 				cloth.emission_texture = cloth.albedo_texture
-				cloth.emission = Color(1.0, 0.83, 0.65)
+				cloth.emission = Color(0.87, 0.94, 1.0)
 				# A touch of the tube light above him, tinted by his own colours so he never glows.
-				cloth.emission_energy_multiplier = 0.18
+				cloth.emission_energy_multiplier = 0.06
+				master_materials.append(cloth)
 				body.material_override = cloth
 	for i: int in 4:
 		sets.append(Counter.new().build(i, _side(i)))
@@ -107,6 +113,10 @@ func _ready() -> void:
 		var booth_mat: ShaderMaterial = metal.duplicate() as ShaderMaterial
 		booth_mat.set_shader_parameter("booth",true)
 		booth_mat.set_shader_parameter("plastic_booth",i%2==1)
+		var lo: Color = WALL_LOW[i].srgb_to_linear()
+		var hi: Color = WALL_HIGH[i].srgb_to_linear()
+		booth_mat.set_shader_parameter("wall_low", Vector3(lo.r, lo.g, lo.b))
+		booth_mat.set_shader_parameter("wall_high", Vector3(hi.r, hi.g, hi.b))
 		booth_materials.append(booth_mat)
 	steam = _piece(_plume(), vapour)
 	var cup: ArrayMesh = _tumbler()
@@ -115,6 +125,7 @@ func _ready() -> void:
 		cup_materials.append(tea_cup)
 		cups.append(_piece(cup, tea_cup))
 	_build_stream()
+	set_tube_light(GameState.shift_minute)
 
 ## The poured tea: one small tube, its buffer allocated once and rewritten in place.
 func _build_stream() -> void:
@@ -170,11 +181,30 @@ func register(stall: Node3D, path: String) -> void:
 	counters.append(_furnish(stall, sets[style], metal, COUNTER_VIEW_M))
 	glasses.append(_furnish(stall, glass_sets[style], glass_material, GLASS_VIEW_M))
 
+## Baked-looking, albedo-tinted tube-light bounce. Only updates shared materials, no lights.
+## The shot scene can set this explicitly for deterministic comparisons.
+func set_tube_light(minute: float) -> void:
+	var m: float = fposmod(minute, 1440.0)
+	var night: float = 1.0 - smoothstep(330.0, 420.0, m) + smoothstep(1050.0, 1140.0, m)
+	if absf(night - tube_strength) < 0.01:
+		return
+	tube_strength = night
+	metal.set_shader_parameter("tube_strength", night)
+	for mat: ShaderMaterial in booth_materials:
+		mat.set_shader_parameter("tube_strength", night)
+	for mat: ShaderMaterial in cup_materials:
+		mat.set_shader_parameter("tube_strength", night)
+	for cloth: StandardMaterial3D in master_materials:
+		cloth.emission_energy_multiplier = lerpf(0.06, 0.30, night)
+	for sign_mat: StandardMaterial3D in signs:
+		sign_mat.emission_energy_multiplier = lerpf(0.05, 0.19, night)
+
 func _process(delta: float) -> void:
 	world_time += delta
 	scan -= delta
 	if scan <= 0.0:
 		scan = 0.20
+		set_tube_light(GameState.shift_minute)
 		var camera: Camera3D = get_viewport().get_camera_3d()
 		if camera == null:
 			hide()
@@ -259,17 +289,30 @@ func _ring_quads(st: SurfaceTool, profile: Array[Vector2], tints: Array[Color]) 
 				st.set_color(tints[k])
 				st.add_vertex(Vector3(cos(a) * r.x, r.y, sin(a) * r.x))
 
-func _bar(st: SurfaceTool, from: Vector3, to: Vector3, radius: float, tint: Color) -> void:
-	var axis: Vector3 = (to - from).normalized()
-	var u: Vector3 = axis.cross(Vector3.RIGHT).normalized()
-	var v: Vector3 = axis.cross(u)
-	for j: int in 8:
-		for c: int in [0, 2, 1, 2, 3, 1]:
-			var a: float = TAU * (j + c % 2) / 8.0
-			var n: Vector3 = u * cos(a) + v * sin(a)
-			st.set_normal(n)
-			st.set_color(tint)
-			st.add_vertex((to if c >= 2 else from) + n * radius)
+## Rounded D-shaped welded steel rod. Ends enter the wall; no separate draw call.
+static func handle_path() -> PackedVector3Array:
+	var z: float = -TeaGrip.HANDLE_TO_CUP
+	return PackedVector3Array([
+		Vector3(0, -0.048, -0.033), Vector3(0, -0.049, z + 0.027),
+		Vector3(0, -0.047, z + 0.003), Vector3(0, -0.046, z),
+		Vector3(0, 0.040, z), Vector3(0, 0.053, z + 0.006),
+		Vector3(0, 0.057, z + 0.027), Vector3(0, 0.044, -0.043)])
+
+func _welded_handle(st: SurfaceTool, tint: Color) -> void:
+	var path: PackedVector3Array = handle_path()
+	var axes: PackedVector3Array = PackedVector3Array()
+	for i: int in path.size():
+		var tangent: Vector3 = (path[mini(i + 1, path.size() - 1)] - path[maxi(i - 1, 0)]).normalized()
+		axes.append(tangent.cross(Vector3.RIGHT).normalized())
+	for i: int in path.size() - 1:
+		for j: int in 8:
+			for c: int in [0, 2, 1, 2, 3, 1]:
+				var row: int = i + (c >> 1)
+				var a: float = TAU * (j + c % 2) / 8.0
+				var n: Vector3 = axes[row] * cos(a) - Vector3.RIGHT * sin(a)
+				st.set_normal(n)
+				st.set_color(tint)
+				st.add_vertex(path[row] + n * TeaGrip.BAR_RADIUS)
 
 ## Steel mug: a vertical handle bar the fingers close round, at -Z. Tea surface vertices carry
 ## alpha 0.25 so the shader can raise and lower the level.
@@ -282,11 +325,7 @@ func _tumbler() -> ArrayMesh:
 		Vector2(0.048, 0.058), Vector2(0.047, CUP_TOP_Y), Vector2(0.043, CUP_TOP_Y), Vector2(0.033, -0.054), Vector2(0, -0.054)],
 		[steel, steel, steel, steel, steel, steel, steel])
 	_ring_quads(st, [Vector2(0.041, 0.038), Vector2(0, 0.038)], [tea])
-	var z: float = -TeaGrip.HANDLE_TO_CUP
-	var top: float = 0.052
-	_bar(st, Vector3(0, -top, z), Vector3(0, top, z), TeaGrip.BAR_RADIUS, steel)
-	_bar(st, Vector3(0, top, z), Vector3(0, top - 0.004, -0.043), 0.006, steel)
-	_bar(st, Vector3(0, -top, z), Vector3(0, -top + 0.004, -0.036), 0.006, steel)
+	_welded_handle(st, steel)
 	st.index()
 	return st.commit()
 
@@ -415,3 +454,4 @@ func _pour(lip: Vector3, catch: Vector3, time: float) -> void:
 			points[i * RING + j] = centre + (out * cos(a) + other * sin(a)) * radius
 	flow.surface_update_vertex_region(0, 0, points.to_byte_array())
 	ribbon.show()
+
