@@ -3174,9 +3174,12 @@ func _base_collider(node: Node3D, holder: StaticBody3D, base: Vector3) -> void:
 	cs.transform = node.transform * Transform3D(Basis.IDENTITY, Vector3(0.0, base.y * 0.5, 0.0))
 	holder.add_child(cs)
 
+const TeaService = preload("res://scripts/world/TeaService.gd")
+
 ## Baked landmark models (assets/models/city, placed by tools/osm/place_city_props.py):
 ## TWAD water towers, canal-side settlements, and other local city details.
 func _build_city_props(holder: StaticBody3D) -> void:
+	var tea: TeaService = null
 	var f: FileAccess = FileAccess.open(world_dir.path_join("city_props.json"), FileAccess.READ)
 	if f == null:
 		return
@@ -3226,6 +3229,12 @@ func _build_city_props(holder: StaticBody3D) -> void:
 		for mi: Node in inst.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).visibility_range_end = view_m
 			(mi as MeshInstance3D).visibility_range_end_margin = ViewRange.margin(view_m)
+		if model == "tea_stall":
+			if tea == null:
+				tea = TeaService.new()
+				tea.name = "TeaService"
+				holder.add_child(tea)
+			tea.register(inst, path)
 		if SHOP_VISIBLE_M.has(model):
 			_set_cast_shadow(inst, false)
 			_block_footprint(p)
