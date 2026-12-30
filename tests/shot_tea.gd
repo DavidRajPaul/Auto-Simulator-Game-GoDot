@@ -36,6 +36,7 @@ func _run() -> void:
 	_service = (load("res://scripts/world/TeaService.gd") as GDScript).new() as Node3D
 	add_child(_service)
 	_service.set_process(false)
+	_service.call("set_tube_light", 720.0)
 	for i: int in 4:
 		var stall: Node3D = (load("res://assets/models/city/shops/tea_stall_%s.glb" % "abcd"[i]) as PackedScene).instantiate() as Node3D
 		stall.position = Vector3(70.0 * i, 0.0, 0.0)
@@ -55,6 +56,8 @@ func _light(night: bool) -> void:
 	_env.ambient_light_color = Color(0.22, 0.26, 0.42) if night else Color(0.72, 0.76, 0.85)
 	_env.ambient_light_energy = 0.5 if night else 0.75
 	_sun.light_energy = 0.04 if night else 1.0
+	if is_instance_valid(_service):
+		_service.call("set_tube_light", 1200.0 if night else 720.0)
 
 func _select(style: int) -> void:
 	_service.call("select_near", _stalls[style].to_global(Vector3(0, 1.5, -5.0)))
@@ -116,3 +119,4 @@ func _capture(which: String) -> void:
 		await _shot("night_front", Vector3(1.0, 1.7, 4.2), Vector3(0, 1.4, 0), 50.0)
 		await _shot("night_close", Vector3(0.6, 1.6, 2.0), Vector3(0, 1.3, 0.3), 45.0)
 		_light(false)
+
