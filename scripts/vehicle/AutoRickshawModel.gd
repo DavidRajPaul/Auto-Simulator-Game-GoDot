@@ -23,16 +23,26 @@ const PART_MIRROR_L: int = 1
 const PART_MIRROR_R: int = 2
 const LAMP_BREAK_WEAR: float = 70.0
 const REAL_SIZE: Vector3 = Vector3(1.3, 1.75, 2.6)
-## The driver is the owner's hero (namma_auto_hero.glb) baked once into a static seated pose by
-## tools/assets/bake_seated_hero.py: one mesh, one material (the animated file is 33 parts =
-## 33 draw calls). Origin = his hip joint, so DRIVER_HIP is the hip point on the front bench.
-## PersonMesh's procedural driver is only the fallback if the baked file is missing.
+## The driver is the owner's Tripo character, seated by tools/assets/add_hero_driver.py: one mesh,
+## one material, the whole skeleton (fingers too) posed at the handlebar, "open" / "round" mouth
+## morphs for LipSync. Origin = his hip joint, so DRIVER_HIP is the hip point on the front bench.
+## PersonMesh's procedural driver is only the fallback if the file is missing.
+## The towel is not part of the model: it is an accessory (QuestWear) the garage switches on.
 ## First release: the driver never leaves the auto (on-foot mode is planned for a later release).
-const DRIVER_MODEL: String = "res://assets/models/hero/namma_auto_hero_seated.glb"
+const DRIVER_MODEL: String = "res://assets/models/hero/namma_auto_driver.glb"
 const DRIVER_HIP: Vector3 = Vector3(0.0, GROUND_Y + 0.80, -0.20)
+## The towel's centre line over the driver's right shoulder, front hem to back hem, in his own space
+## (origin at the hip, +Z his front), measured on the posed model and lifted about 1 cm off the shirt.
+const TOWEL_X: float = -0.13
+const TOWEL_PATH: PackedVector2Array = [ # (height, forward)
+	Vector2(0.19, 0.224), Vector2(0.25, 0.229), Vector2(0.31, 0.231), Vector2(0.35, 0.213),
+	Vector2(0.39, 0.198), Vector2(0.43, 0.186), Vector2(0.47, 0.168), Vector2(0.507, 0.141),
+	Vector2(0.531, 0.105), Vector2(0.537, 0.070), Vector2(0.531, 0.030), Vector2(0.508, -0.002),
+	Vector2(0.47, -0.042), Vector2(0.42, -0.063), Vector2(0.36, -0.076), Vector2(0.30, -0.084),
+	Vector2(0.24, -0.094)]
 const DRIVER_SEAT: Vector3 = Vector3(0.0, GROUND_Y + 0.66, -0.36)
 ## The downloaded body's own handlebar (low, just over the dash, a little left of centre): its grip
-## axes. The seated hero's fists close round these (tools/assets/bake_seated_hero.py GRIPS_AUTO).
+## axes. The seated hero's fists close round these (bake_seated_hero.py GRIPS_AUTO, used by add_hero_driver.py).
 ## Right grip (+X) = throttle. Nov 29: an extra bar drawn here made two handlebars; never add one.
 const GRIP_R: Vector3 = Vector3(0.22, 0.293, -0.65)
 const GRIP_L: Vector3 = Vector3(-0.28, 0.293, -0.65)
@@ -65,6 +75,7 @@ func _ready() -> void:
 	build()
 	if Engine.is_editor_hint():
 		return
+	SignalBus.settings_changed.connect(_on_settings_changed)
 	SignalBus.damage_changed.connect(func() -> void: _damage_dirty = true)
 	var ctrl: AutoRickshawController = get_parent() as AutoRickshawController
 	_live = ctrl != null and ctrl.use_player_profile
@@ -129,12 +140,31 @@ func _make_driver() -> Node3D:
 		holder.add_child(hero)
 		holder.position = DRIVER_HIP
 		holder.set_meta("hero", true)
+		_add_towel(hero)
 	else:
 		var fallback: MeshInstance3D = MeshInstance3D.new()
 		fallback.mesh = PersonMesh.seated_auto_driver(0)
 		holder.add_child(fallback)
 		holder.position = DRIVER_SEAT
 	return holder
+
+## The towel over the driver's right shoulder. He sits still, so it is built once and only shown or
+## hidden afterwards.
+func _add_towel(hero: Node3D) -> void:
+	var line: PackedVector3Array = PackedVector3Array()
+	for p: Vector2 in TOWEL_PATH:
+		line.append(Vector3(TOWEL_X, p.x, p.y))
+	var towel: MeshInstance3D = MeshInstance3D.new()
+	towel.name = "Towel"
+	towel.mesh = QuestWear.draped_towel(line)
+	towel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	towel.visible = bool(GameState.settings.get("driver_towel", false))
+	hero.add_child(towel)
+
+func _on_settings_changed(settings: Dictionary) -> void:
+	var towel: Node3D = driver.get_node_or_null("Hero/Towel") as Node3D if driver != null else null
+	if towel != null:
+		towel.visible = bool(settings.get("driver_towel", false))
 
 ## True when the seated driver is the owner's hero model (not the procedural fallback).
 func driver_is_hero() -> bool:

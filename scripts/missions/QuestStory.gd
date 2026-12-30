@@ -1079,7 +1079,10 @@ func _lip_sync(line: String) -> void:
 	var model: Node3D = null
 	if actors.has(who):
 		model = (actors[who] as QuestActor).body
-	elif who != "driver" and _rider != null:
+	elif who == "driver":
+		var auto_model: AutoRickshawModel = _auto.get_node_or_null("Model") as AutoRickshawModel if _auto != null else null
+		model = auto_model.driver if auto_model != null else null
+	elif _rider != null:
 		model = _rider.body
 	_lips = LipSync.attach(model)
 	if _lips != null:

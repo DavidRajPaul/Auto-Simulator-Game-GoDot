@@ -2,16 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://casrt28s713u5"
-path="res://.godot/imported/namma_auto_hero_seated_0.png-d7bcb1b36536efa274ddddf2395ff238.ctex"
+uid="uid://cw2004sp4w6hh"
+path="res://.godot/imported/namma_auto_driver_0.jpg-8ba2eabfb245af62f4116137f3b45169.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "354749e67ffd838c29f2cf75448e75b9"
 }
 
 [deps]
 
-source_file="res://assets/models/hero/namma_auto_hero_seated_0.png"
-dest_files=["res://.godot/imported/namma_auto_hero_seated_0.png-d7bcb1b36536efa274ddddf2395ff238.ctex"]
+source_file="res://assets/models/hero/namma_auto_driver_0.jpg"
+dest_files=["res://.godot/imported/namma_auto_driver_0.jpg-8ba2eabfb245af62f4116137f3b45169.ctex"]
 
 [params]
 
@@ -23,7 +26,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
