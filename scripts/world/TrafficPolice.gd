@@ -11,8 +11,8 @@ extends Node3D
 ##   * the booth signs — "GREATER CHENNAI CITY POLICE", "<code> <AREA> POLICE ASSISTANCE BOOTH" and
 ##     the Tamil "<code> <area> காவல் சேவை மையம்" of the station whose area it is in — as ONE
 ##     MultiMesh of panels from police_signs.png for the booths near the player (1 draw call);
-##   * a police officer (the constable, a woman traffic officer, and a khaki or Singappen navy
-##     woman officer, one each) standing on the kerb in
+##   * a police officer (a male officer, a woman traffic officer and one more, never the same
+##     model twice) standing on the kerb in
 ##     front of the nearest MAX_POSTS booths, idling, turning to whichever road has the green and
 ##     waving it on (pooled, built once).
 
@@ -27,11 +27,20 @@ const TURN_SPEED: float = 2.5
 const OFFICER_M: float = 1.7
 const BOOTHS_FILE: String = "res://data/world/police_booths.json"
 const SIGNS_TEX: String = "res://assets/textures/police_signs.png"
-## The owner's officers (tools/assets/add_police_people.py, add_police_women.py). Not in people/: they
-## never stroll. The first MAX_POSTS - 1 are always out; the last post takes one of the rest.
-const OFFICERS: PackedStringArray = [
+## The owner's officers (tools/assets/add_police_officers.py, add_police_people.py,
+## add_police_women.py). Not in people/: they never stroll. The first post is always one of the male
+## officers, the second the woman traffic officer, the last any one of the others.
+const MEN: PackedStringArray = [
+	"res://assets/models/police/officer_cap.glb",
+	"res://assets/models/police/officer_cap_2.glb",
+	"res://assets/models/police/officer_cap_3.glb",
+	"res://assets/models/police/officer_bare.glb",
+	"res://assets/models/police/officer_bare_2.glb",
+	"res://assets/models/police/officer_bare_3.glb",
+]
+const TRAFFIC_WOMAN: String = "res://assets/models/police/traffic_woman.glb"
+const OTHERS: PackedStringArray = [
 	"res://assets/models/police/traffic_constable.glb",
-	"res://assets/models/police/traffic_woman.glb",
 	"res://assets/models/police/khaki_woman.glb",
 	"res://assets/models/police/singappen_woman.glb",
 ]
@@ -62,12 +71,15 @@ var _signs: MultiMeshInstance3D
 func _ready() -> void:
 	_load()
 	_build_signs()
-	var last: int = randi_range(MAX_POSTS - 1, OFFICERS.size() - 1)
+	var first: String = MEN[randi() % MEN.size()]
+	var rest: PackedStringArray = MEN + OTHERS
+	rest.remove_at(rest.find(first))
+	var officers: PackedStringArray = [first, TRAFFIC_WOMAN, rest[randi() % rest.size()]]
 	for i: int in MAX_POSTS:
 		var post: Node3D = Node3D.new()
 		post.name = "PolicePost_%d" % i
 		post.visible = false
-		var path: String = OFFICERS[last if i == MAX_POSTS - 1 else i]
+		var path: String = officers[i]
 		if ResourceLoader.exists(path):
 			var officer: Node3D = (load(path) as PackedScene).instantiate() as Node3D
 			PhoneProp.attach(officer)

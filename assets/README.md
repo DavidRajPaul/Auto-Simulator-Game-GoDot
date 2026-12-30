@@ -121,7 +121,6 @@ Missing files are fine: `VehicleAudio.stream_or()` falls back to the synthesised
 | `woman_saree_violet / green / maroon.glb` (+ shared idle) | "Female test", CloudHubOmniTeam (sarees recoloured) | CC BY 4.0 |
 | `woman_saree_{mustard,teal,rose,violet_check,blue_check,red_check}.glb` | Owner's two Tripo ladies, two colour variations each (`tools/assets/add_sari_ladies.py`); street, stops, shops and rides | Owner's own |
 | `school_boy_{sky,white,cream,yellow}.glb`, `school_girl_{red,green,blue,mustard}.glb` | Owner's two Tripo school children, four looks each (`tools/assets/add_school_children.py`); pavements only | Owner's own |
-| `police_m_ips.glb` | `@MgsGamer5` (uniform painted) | CC BY 4.0 |
 
 **City** (`city/`, placed from `data/world/city_props.json`; `city_models.json` holds sizes and credits):
 `chennai_central.glb` (SudharsanArivalagan), `water_tower.glb` (TamilarasanRG), `slum_cluster.glb` (aswin.baskaran),
