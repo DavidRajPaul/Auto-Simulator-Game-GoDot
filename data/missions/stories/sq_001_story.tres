@@ -21,7 +21,7 @@ cast = {
 "stages": PackedStringArray("ask_hall", "hall", "back_hall", "verdict", "decision", "ending")
 },
 "kavya": {
-"model": "res://assets/models/people/woman_saree_kanchi.glb",
+"model": "res://assets/models/people/woman_saree_rose.glb",
 "scale": 1.0,
 "paint": Color(0.0, 0.0, 0.0, 0.0),
 "world": Vector3(1244.2, 0, 1668.5),
@@ -30,7 +30,7 @@ cast = {
 "stages": PackedStringArray("back_hall", "verdict", "decision", "ending")
 },
 "revathi": {
-"model": "res://assets/models/people/woman_saree_violet.glb",
+"model": "res://assets/models/people/woman_saree_violet_check.glb",
 "scale": 1.0,
 "paint": Color(0.0, 0.0, 0.0, 0.0),
 "world": Vector3(1245.9, 0, 1661.7),

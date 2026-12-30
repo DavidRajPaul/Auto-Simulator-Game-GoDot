@@ -25,7 +25,8 @@ ROOT = Path(__file__).resolve().parents[2]
 PEOPLE = ROOT / "assets" / "models" / "people"
 OUT = PEOPLE / "riders"
 # Commuters on Chennai scooters: office goer, casual, a woman in modern dress, a college girl.
-RIDERS = ["young_man", "man_casual", "woman_coat", "girl_churidar"]
+# Ids, not files: the same models that walk the streets ride the scooters.
+RIDERS = ["young_man", "man_casual", "woman_coat", "girl_churidar", "young_man_2", "man_casual_3", "woman_coat_2", "girl_churidar_3"]
 # Nov 20: the source characters keep their faces and hands at full detail (people_detail.py);
 # a flat 2,400-triangle budget collapsed them again here. Far figures use the import LODs.
 TRI_BUDGET = 8000

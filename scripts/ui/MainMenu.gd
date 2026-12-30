@@ -22,9 +22,9 @@ UI sounds: Kenney Interface Sounds (CC0). Ambience and horns: BigSoundBank, Jose
 Auto engine and kick-start sounds: kalhan, Freesound (CC BY 4.0). Bulb horn: alex_jauk, Pixabay.
 Indicator tick: ProductionNow, Freesound (CC0). Air horn: goose278, Freesound (CC0).
 Thunder: InspectorJ (www.jshaw.co.uk) and kevp888, Freesound (CC BY 4.0); TSP-Talk, Freesound and Joseph Sardin, BigSoundBank (CC0).
-Traffic models: Cars Bundle and Cow by Quaternius (CC0). Auto rickshaw by rSquare, "Bolero" by Waseem Kadri, Indian Scooter by Shiveloper and Cow - LowPoly by Fadly.W (Sketchfab, CC BY 4.0).
+Traffic models: Cars Bundle by Quaternius (CC0). Auto rickshaw by rSquare, "Bolero" by Waseem Kadri, Indian Scooter by Shiveloper (Sketchfab, CC BY 4.0).
 Tamil Nadu buses and lorry: "Tamilnadu TNSTC Bus 2009-2014" and "Tamilnadu SETC Bus 2017-2026" by Nobel Tech, "Tamilnadu Lorry" by Oren garage (Sketchfab, CC BY 4.0).
-People: "Indian Old man walking" by anandmohan662, "Alex Texel A-pose" by alex.texelsales, "Female test" by CloudHubOmniTeam, "South Indian Women" by alnmathew, "Wife Final" by svgmishra95, "Lady in Coat" by aribb (Sketchfab, CC BY 4.0); "Indian Woman in Saree" by Pixel_Monster (Sketchfab Standard licence).
+People: the game's own characters, made with Tripo.
 Trees: "Realistic Trees Collection" by Jungle Jim, "Mango Tree" by stealth86, "Tree Animate" by RandyGF (Sketchfab, CC BY 4.0).
 City: "chennai central" by SudharsanArivalagan, "Chennai Water Tank" by TamilarasanRG, "Chennai Slum" by aswin.baskaran (Sketchfab, CC BY 4.0). Diesel auto: recordx_media; city road ambience: SoundQue (Pixabay).
 Build-time triangulation: earcut (ISC).
@@ -581,8 +581,7 @@ func _refresh_status() -> void:
 	var lvl: int = GameState.progress.level()
 	for c: Node in _top_chips.get_children():
 		if c != _buttons["quit"]:
-			_top_chips.remove_child(c)
-			c.queue_free()
+			UIKit.discard(c)
 	if _buttons["quit"].get_parent() == null:
 		_top_chips.add_child(_buttons["quit"])
 	var chips: Array[HBoxContainer] = [UIKit.chip("coin", "₹" + UIKit.inr(GameState.wallet_inr)),
@@ -591,8 +590,7 @@ func _refresh_status() -> void:
 		_top_chips.add_child(chips[i])
 		_top_chips.move_child(chips[i], i)
 	for c: Node in _card_slot.get_children():
-		_card_slot.remove_child(c)
-		c.queue_free()
+		UIKit.discard(c)
 	_card_slot.add_child(_driver_card(lvl))
 	_fill_vehicle_card()
 	# Green only while there is something to claim.
@@ -646,8 +644,7 @@ static func comfort_score(comfort_damping: float) -> float:
 ## The auto picker for _shown_vehicle: ◀ name ▶, stats, and Driving / Drive / Buy / Unlocks at Lv.
 func _fill_vehicle_card() -> void:
 	for c: Node in _stats_card.get_children():
-		_stats_card.remove_child(c)
-		c.queue_free()
+		UIKit.discard(c)
 	var id: String = _shown_vehicle
 	var st: VehicleStats = GameState.effective_stats(id)
 	var active: bool = id == GameState.active_vehicle
@@ -809,8 +806,7 @@ func _open_panel(title: String, compact: bool = false) -> void:
 	_panel_compact = compact
 	_panel_scroll.scroll_vertical = 0
 	for c: Node in _panel_body.get_children():
-		_panel_body.remove_child(c)
-		c.queue_free()
+		UIKit.discard(c)
 	_menu.visible = false
 	_stats_card.visible = false
 	_stage.visible = false

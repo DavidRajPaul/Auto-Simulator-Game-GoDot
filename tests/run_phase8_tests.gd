@@ -1,6 +1,6 @@
 extends Node
 ## Phase 8 (play-test feedback pass, Oct 2026): smooth camera, cockpit shadows, live splash,
-## scooter riders, people at pickups, cows parked, stricter bargaining, time-of-day traffic.
+## scooter riders, people at pickups, stricter bargaining, time-of-day traffic.
 ## Run:  godot --headless --path . --fixed-fps 60 res://tests/run_phase8_tests.tscn
 
 const CITY: String = "res://scenes/main_chennai.tscn"
@@ -65,17 +65,13 @@ func _test_project_settings() -> void:
 	_check("Main scene is the live splash", str(ProjectSettings.get_setting("application/run/main_scene")) == "res://scenes/splash.tscn")
 
 func _test_traffic(traffic: ChennaiTrafficManager) -> void:
-	var cows: int = 0
 	var bikes: int = 0
 	var riders: int = 0
 	for v: TrafficVehicleAI in traffic.pool:
-		if v.archetype == TrafficVehicleAI.Archetype.STRAY_COW:
-			cows += 1
 		if v.archetype == TrafficVehicleAI.Archetype.TWO_WHEELER:
 			bikes += 1
 			if v.get_node_or_null("Rider") != null:
 				riders += 1
-	_check("No stray cattle in the traffic pool", cows == 0)
 	_check("Every scooter has a rider", bikes > 0 and riders == bikes, "%d/%d" % [riders, bikes])
 	_check("Traffic density published", traffic.density >= 0.0 and traffic.target_active >= 3 and traffic.target_active <= 18, "d=%.2f n=%d" % [traffic.density, traffic.target_active])
 

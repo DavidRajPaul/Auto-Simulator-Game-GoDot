@@ -637,7 +637,7 @@ func _test_new_people_and_slum() -> void:
 	var ok: bool = true
 	# Nov 20: woman_modern (deformed face and hands, no source to rebuild) was replaced by
 	# woman_coat; the rebuilt women keep ~1.3k face and 0.7k hand triangles (people_detail.py).
-	for id: String in ["woman_coat", "woman_saree_kanchi", "man_casual"]:
+	for id: String in ["woman_coat", "woman_saree_rose", "man_casual"]:
 		var scene: PackedScene = load("res://assets/models/people/%s.glb" % id) as PackedScene
 		if not meta.has(id) or scene == null:
 			ok = false
@@ -653,7 +653,7 @@ func _test_new_people_and_slum() -> void:
 		if ap.is_empty() or not (ap[0] as AnimationPlayer).has_animation("walk") or not (ap[0] as AnimationPlayer).has_animation("idle") or tris > 10500 or mis.size() != 1:
 			ok = false
 		n.free()
-	_check("New Chennai people: rigged, walk + idle, ≤ 10.5k tris (woman_coat's alpha-card hair), one draw call", ok)
+	_check("New Chennai people: rigged, walk + idle, ≤ 10.5k tris, one draw call", ok)
 	var props: Array = (JSON.parse_string(FileAccess.get_file_as_string("res://data/world/city_props.json")) as Dictionary)["props"]
 	var slums: int = 0
 	for pr: Dictionary in props:
@@ -698,6 +698,11 @@ func _test_police_service_gas(city: Node) -> void:
 			post = p
 	_check("A constable stands on the kerb in front of the nearest booth (no podium in the junction)", post != null and post.get_node_or_null("Officer") != null
 		and post.get_node_or_null("Stand") == null and Vector2(post.global_position.x, post.global_position.z).distance_to(Vector2(g.nodes[int((tp.booths[0] as Array)[4])].x, g.nodes[int((tp.booths[0] as Array)[4])].z)) > 5.0)
+	var ap: AnimationPlayer = tp._anims.get(post) as AnimationPlayer
+	_check("The constable stands animated (idle between gestures)", ap != null and ap.is_playing() and ap.has_animation("idle"), "null" if ap == null else "%s playing=%s" % [ap.current_animation, ap.is_playing()])
+	if ap != null:
+		tp.gesture(post, "signal")
+		_check("The constable waves traffic on (one-shot gesture)", ap.current_animation == "signal" and ap.get_animation("signal").loop_mode == Animation.LOOP_NONE)
 	_check("The nearby booths' signs are drawn (one MultiMesh)", tp.sign_panels() >= TrafficPolice.PANELS_PER_BOOTH)
 	# The booth is solid: a ray from the road at kerb height hits it.
 	var space: PhysicsDirectSpaceState3D = (city as Node3D).get_world_3d().direct_space_state

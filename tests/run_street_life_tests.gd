@@ -43,7 +43,9 @@ func _run() -> void:
 	_test_models()
 	_test_stall_variants()
 	_test_paint()
+	_test_street_pool()
 	_test_people_paint()
+	_test_children_and_stalls()
 	_test_parking_mix()
 	_test_traffic_variants()
 	_test_street_life_data()
@@ -114,24 +116,58 @@ func _test_paint() -> void:
 
 ## Nov 25 (owner: "I see the same models often"): the men's clothes vary too, white cloth through
 ## tint mode, and the old man's veshti waist band takes his shirt colour above the hem.
+## Dec 29: the pool filled in name order, so the last names never walked the streets.
+static func _is_child(id: String) -> bool:
+	return PedestrianManager.CHILD_KINDS.any(func(kind: String) -> bool: return PedestrianManager.in_kind(id, kind))
+
+func _test_street_pool() -> void:
+	var pm: PedestrianManager = PedestrianManager.new()
+	add_child(pm)
+	var on_street: Dictionary = {}
+	for w: PedestrianManager.Walker in pm.people:
+		on_street[w.id] = true
+	var missing: PackedStringArray = []
+	for id: String in pm._ids:
+		if int(PedestrianManager.SHARE.get(id, 1)) > 0 and not on_street.has(id):
+			missing.append(id)
+	_check("Every grown-up street model has someone walking in it", missing.is_empty(), ", ".join(missing))
+	var thin: PackedStringArray = []
+	for kind: String in PedestrianManager.CHILD_KINDS + PedestrianManager.ADULT_KINDS:
+		var seen: int = on_street.keys().filter(func(id: String) -> bool: return PedestrianManager.in_kind(id, kind)).size()
+		if seen != PedestrianManager.kind_count(kind):
+			thin.append("%s %d" % [kind, seen])
+	_check("The right number of each look-alike family walks the streets", thin.is_empty(), ", ".join(thin))
+	pm.queue_free()
+
+func _test_children_and_stalls() -> void:
+	var rang: PackedStringArray = []
+	for id: String in ["school_boy_sky", "school_girl_red", "casual_boy_teal", "casual_girl_sky", "girl_pavadai_2"]:
+		if "talk" in PedestrianManager.gestures_for(id) or PedestrianManager.gestures_for(id).is_empty():
+			rang.append(id)
+	_check("Children never make phone calls; they still sip and wave", rang.is_empty(), ", ".join(rang))
+	_check("Grown-ups still make phone calls", "talk" in PedestrianManager.gestures_for("young_man_2"))
+	var missing: PackedStringArray = []
+	for who: Array in WorldChunkStreamer.TEA_CUSTOMERS + WorldChunkStreamer.BIRYANI_CUSTOMERS:
+		for id: String in who:
+			var mi: MeshInstance3D = PersonMesh.stall_customer(id, PersonMesh.Style.VESHTI, 0)
+			if not mi.has_meta("person_id") or mi.mesh == null:
+				missing.append(id)
+			mi.free()
+	_check("Every stall customer is a real character", missing.is_empty(), ", ".join(missing))
+
 func _test_people_paint() -> void:
 	var people: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/people/people.json")) as Dictionary)["people"]
 	var fixed: Array[String] = []
 	for id: String in people:
-		if not PaintSwap.CONFIG.has(id) and id != "young_man":
+		# The Tripo people are baked in their own colours (add_*_people.py): patterns stay.
+		var repainted: bool = id.begins_with("man_check") or id.begins_with("man_elder") or id.begins_with("man_clean")
+		if repainted and not PaintSwap.CONFIG.has(id):
 			fixed.append(id)
-	_check("Every pedestrian model can change clothing colour (young_man: shirt shares the face block)", fixed.is_empty(), ", ".join(fixed))
-	_check("The old man wears men's shirt colours, the Mixamo man trouser colours",
-		PaintSwap.palette_for_person("old_man_veshti") == PaintSwap.SHIRT_PAINTS and PaintSwap.palette_for_person("mixamo_ch22") == PaintSwap.TROUSER_PAINTS)
-	var scene: PackedScene = load("res://assets/models/people/old_man_veshti.glb") as PackedScene
+	_check("The constable's variants can change shirt colour", fixed.is_empty(), ", ".join(fixed))
+	_check("They wear men's shirt colours", PaintSwap.palette_for_person("man_clean_maroon") == PaintSwap.SHIRT_PAINTS)
+	var scene: PackedScene = load("res://assets/models/people/man_clean_maroon.glb") as PackedScene
 	var man: Node3D = scene.instantiate() as Node3D
-	var n: int = PaintSwap.prepare(man, "old_man_veshti")
-	var mat: ShaderMaterial = null
-	for mi: Node in man.find_children("*", "MeshInstance3D", true, false):
-		mat = (mi as MeshInstance3D).get_surface_override_material(0) as ShaderMaterial
-	_check("White shirt uses tint mode, veshti waist band painted above 0.88 m",
-		n > 0 and mat != null and bool(mat.get_shader_parameter("tint_mode")) and (mat.get_shader_parameter("rect2") as Vector4).w > 0.0
-		and is_equal_approx(float(mat.get_shader_parameter("rect2_min_y")), 0.88))
+	_check("The shirt takes the paint material", PaintSwap.prepare(man, "man_clean_maroon") > 0)
 	man.free()
 
 func _test_parking_mix() -> void:

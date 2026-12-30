@@ -28,7 +28,7 @@ SRC = ROOT / "assets" / "models" / "people" / "waiting"
 OUT = ROOT / "assets" / "models" / "people" / "shop_people.glb"
 # Nov 20: woman_saree_kanchi took woman_modern's cell (woman_coat's alpha-card hair needs a cutout
 # material, and this atlas is opaque).
-IDS = ["man_casual", "woman_saree_green", "young_man", "woman_saree_maroon", "old_man_veshti", "woman_saree_kanchi", "woman_saree_violet", "girl_churidar"]
+IDS = ["man_casual", "woman_saree_mustard", "young_man", "woman_saree_violet_check", "old_man_veshti", "woman_saree_rose", "woman_saree_teal", "girl_churidar"]
 CELL = 256
 COLS = 4
 

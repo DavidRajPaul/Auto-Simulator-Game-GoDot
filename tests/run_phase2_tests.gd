@@ -32,7 +32,6 @@ func _run() -> void:
 	_test_following_brake(traffic)
 	_test_pass_parked_auto(traffic, auto)
 	_test_scene_bubble(traffic, auto)
-	_test_cattle(traffic)
 	await _test_drive(auto)
 	await _test_streaming(world, auto)
 
@@ -276,17 +275,6 @@ func _test_scene_bubble(traffic: ChennaiTrafficManager, auto: AutoRickshawContro
 	_check("After the scene the bubble shrinks, then is gone", traffic.scene_radius() > 0.0)
 	traffic._tick_scene(ChennaiTrafficManager.SCENE_FADE_S + 0.1)
 	_check("Traffic is back to normal once the bubble has faded", traffic.scene_radius() == 0.0 and not traffic.in_scene(auto.global_position))
-
-func _test_cattle(traffic: ChennaiTrafficManager) -> void:
-	var cows_active: int = 0
-	var cows_outside: int = 0
-	for v: TrafficVehicleAI in traffic.pool:
-		if v.active and v.archetype == TrafficVehicleAI.Archetype.STRAY_COW:
-			cows_active += 1
-			if not traffic.in_market_zone(v.global_position):
-				cows_outside += 1
-	_check("Stray cattle disabled for now (no cows on the road)", cows_active == 0, "%d cows" % cows_active)
-	_check("Cattle stay inside market zones", cows_outside == 0)
 
 func _test_drive(auto: AutoRickshawController) -> void:
 	var start: Vector3 = auto.global_position

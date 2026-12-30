@@ -637,13 +637,13 @@ func _test_colour_variety(city: Node) -> void:
 	auto_v.deactivate()
 	bike.deactivate()
 	var pm: PedestrianManager = city.get_node("PedestrianManager") as PedestrianManager
-	var sarees: int = 0
-	var painted: int = 0
+	var sarees: Dictionary = {} # the Tripo people come in baked colours: count the looks
+	var looks: Dictionary = {}
 	for w: PedestrianManager.Walker in pm.people:
-		if w.paintable:
-			painted += 1
-			sarees += 1 if w.id.begins_with("woman_saree") else 0
-	_check("Pedestrians' dresses and sarees can change colour", painted >= 10 and sarees >= 4, "%d paintable, %d sarees" % [painted, sarees])
+		looks[w.id] = true
+		if w.id.begins_with("woman_saree"):
+			sarees[w.id] = true
+	_check("Pedestrians' clothes come in many colours, sarees included", looks.size() >= 24 and sarees.size() >= 4, "%d looks, %d saree looks" % [looks.size(), sarees.size()])
 	# People wait at the nearest stops: some on the bench, some standing.
 	var stops: BusStops = city.get_node("BusStops") as BusStops
 	GameState.shift_minute = 510.0 # 8:30, morning rush
@@ -1140,10 +1140,16 @@ func _test_bumps(pm: PedestrianManager) -> void:
 
 func _test_reactions(pm: PedestrianManager) -> void:
 	var clips_ok: bool = true
+	var children_ok: bool = true
 	for w: PedestrianManager.Walker in pm.people:
+		if w.id.begins_with("school_") or w.id.begins_with("casual_") or w.id.begins_with("girl_pavadai"): # children step aside and never go down
+			children_ok = children_ok and w.anim != null and w.anim.has_animation("dodge")
+			children_ok = children_ok and not w.anim.has_animation("stumble") and not w.anim.has_animation("fallen")
+			continue
 		for clip: String in ["run", "dodge", "stumble", "fallen"]:
 			clips_ok = clips_ok and w.anim != null and w.anim.has_animation(clip)
-	_check("Every pedestrian has run, dodge, stumble and fallen clips", clips_ok)
+	_check("Every grown-up pedestrian has run, dodge, stumble and fallen clips", clips_ok)
+	_check("School children can dodge but never fall", children_ok)
 	# Joggers: run clip, playback matched to their pace.
 	var jogger: PedestrianManager.Walker = null
 	for w: PedestrianManager.Walker in pm.people:
@@ -1158,25 +1164,25 @@ func _test_reactions(pm: PedestrianManager) -> void:
 	pm._resume(jogger, 0.0)
 	# A vehicle heading straight at two people: one is brushed (dodge or stumble), one is hit.
 	var picked: Array[PedestrianManager.Walker] = []
+	var results: Array[String] = []
+	# Someone with a wall or shop beside them has no room to step aside, so try people until two react.
 	for w: PedestrianManager.Walker in pm.people:
-		if w.active and w.react == "" and w.anim.active and w != jogger:
-			picked.append(w)
 		if picked.size() == 2:
 			break
-	if picked.size() < 2:
-		_check("Found two people near the player to startle", false)
-		return
-	var results: Array[String] = []
-	for i: int in 2:
-		var w: PedestrianManager.Walker = picked[i]
+		if not (w.active and w.react == "" and w.anim.active and w != jogger) or w.id.begins_with("school_") or w.id.begins_with("casual_") or w.id.begins_with("girl_pavadai"):
+			continue
 		var fwd: Vector3 = w.heading
 		# Pass on the road side, so the person steps back onto the pavement.
 		var side: Vector3 = Vector3(fwd.z, 0.0, -fwd.x) * w.side
-		var lateral: float = 1.3 if i == 0 else 0.3
+		var lateral: float = 1.3 if picked.is_empty() else 0.3
 		var speed: float = 9.0
 		pm._threats = [[w.pos - fwd * 5.0 + side * lateral, fwd * speed]]
-		var started: bool = pm._check_threats(w)
-		results.append(w.react if started else "none")
+		if pm._check_threats(w):
+			picked.append(w)
+			results.append(w.react)
+	if picked.size() < 2:
+		_check("Found two people near the player to startle", false)
+		return
 	pm._threats.clear()
 	_check("A vehicle about to brush past makes a person dodge or stumble", results[0] in ["dodge", "stumble"], results[0])
 	_check("A vehicle about to hit someone at speed knocks them over", results[1] == "stumble" or results[1] == "dodge", results[1])
@@ -1191,7 +1197,8 @@ func _test_reactions(pm: PedestrianManager) -> void:
 		if w2.react == "":
 			break
 	var moved: float = Vector2(w2.pos.x - start.x, w2.pos.z - start.z).length()
-	_check("The reaction carries them clear of the vehicle's path", moved > 1.5 and moved < 2.6, "%.2f m" % moved)
+	# The shortest, smallest body steps about 1.45 m (its own stumble clip x size); 1.4 m is well clear.
+	_check("The reaction carries them clear of the vehicle's path", moved > 1.4 and moved < 2.6, "%.2f m %s" % [moved, w2.id])
 	_check("A stumble ends lying on the road, then they get up", was != "stumble" or lay, was)
 	_check("After reacting they walk or stand again", w2.react == "" and w2.anim.current_animation in ["walk", "idle", "run"], w2.anim.current_animation)
 	_check("…and never end up inside a wall", SignalBus.walkable(w2.pos.x, w2.pos.z))

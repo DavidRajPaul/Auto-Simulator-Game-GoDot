@@ -133,7 +133,7 @@ func _test_mapping() -> void:
 				no_voice.append(str(id))
 	check("Every rider character has a voice", no_voice.is_empty(), str(no_voice))
 	check("Women and girls never get the man's voice",
-		SavariVoice.voice_of("woman_saree_green") == "woman" and SavariVoice.voice_of("girl_pavadai") == "girl"
+		SavariVoice.voice_of("woman_saree_teal") == "woman" and SavariVoice.voice_of("girl_pavadai") == "girl"
 		and SavariVoice.voice_of("old_man_veshti") == "elder")
 
 

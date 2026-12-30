@@ -1,608 +1,480 @@
 {
  "_note": "made by tools/assets/process_people.py \u2014 walk_speed is the in-place walk's true pace in m/s at speed_scale 1",
  "people": {
+  "casual_boy_blue": {
+   "credit": "Owner's Tripo character (child); colours, small marks and proportions varied",
+   "flee_look_speed": 1.562,
+   "flee_speed": 1.414,
+   "height": 1.47,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.775,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.14,
+   "walk_speed": 1.191
+  },
+  "casual_boy_mustard": {
+   "credit": "Owner's Tripo character (child); colours, small marks and proportions varied",
+   "flee_look_speed": 1.541,
+   "flee_speed": 1.394,
+   "height": 1.45,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.751,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.111,
+   "walk_speed": 1.174
+  },
+  "casual_boy_red": {
+   "credit": "Owner's Tripo character (child); colours, small marks and proportions varied",
+   "flee_look_speed": 1.499,
+   "flee_speed": 1.356,
+   "height": 1.41,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.702,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.053,
+   "walk_speed": 1.142
+  },
+  "casual_boy_teal": {
+   "credit": "Owner's Tripo character (child); colours, small marks and proportions varied",
+   "flee_look_speed": 1.594,
+   "flee_speed": 1.442,
+   "height": 1.5,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.811,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.184,
+   "walk_speed": 1.215
+  },
+  "casual_girl_green": {
+   "credit": "Owner's Tripo character (child); colours, small marks and proportions varied",
+   "flee_look_speed": 1.488,
+   "flee_speed": 1.346,
+   "height": 1.4,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.754,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.038,
+   "walk_speed": 1.134
+  },
+  "casual_girl_pink": {
+   "credit": "Owner's Tripo character (child); colours, small marks and proportions varied",
+   "flee_look_speed": 1.584,
+   "flee_speed": 1.433,
+   "height": 1.49,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.866,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.169,
+   "walk_speed": 1.207
+  },
+  "casual_girl_sky": {
+   "credit": "Owner's Tripo character (child); colours, small marks and proportions varied",
+   "flee_look_speed": 1.562,
+   "flee_speed": 1.414,
+   "height": 1.47,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.841,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.14,
+   "walk_speed": 1.191
+  },
+  "casual_girl_yellow": {
+   "credit": "Owner's Tripo character (child); colours, small marks and proportions varied",
+   "flee_look_speed": 1.541,
+   "flee_speed": 1.394,
+   "height": 1.45,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.816,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.111,
+   "walk_speed": 1.174
+  },
   "girl_churidar": {
-   "credit": "\"South Indian Women\" by alnmathew (Sketchfab), CC BY 4.0",
-   "flee_look_speed": 1.571,
-   "flee_speed": 1.422,
+   "credit": "Owner's Tripo character; colours, small marks and proportions varied",
+   "flee_look_speed": 1.7,
+   "flee_speed": 1.539,
+   "height": 1.6,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.946,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "fallen": [
+     0.0,
+     -0.0,
+     1.5
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "get_up": [
+     0.0,
+     0.0,
+     7.6
+    ],
+    "stumble": [
+     0.012,
+     -1.582,
+     3.333
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.329,
+   "walk_speed": 1.296
+  },
+  "girl_churidar_2": {
+   "credit": "Owner's Tripo character; colours, small marks and proportions varied",
+   "flee_look_speed": 1.647,
+   "flee_speed": 1.491,
    "height": 1.55,
    "moves": {
     "dodge": [
      -0.0,
-     -1.955,
-     2.667
-    ],
-    "drink": [
-     0.0,
-     0.0,
-     8.867
-    ],
-    "fallen": [
-     0.0,
-     -0.0,
-     1.5
-    ],
-    "flee": [
-     0.0,
-     0.0,
-     1.633
-    ],
-    "flee_look": [
-     0.0,
-     0.0,
-     2.233
-    ],
-    "get_up": [
-     0.0,
-     0.0,
-     7.6
-    ],
-    "stumble": [
-     0.012,
-     -1.589,
-     3.333
-    ],
-    "talk": [
-     0.0,
-     0.0,
-     4.8
-    ],
-    "talk_2": [
-     0.0,
-     0.0,
-     5.933
-    ],
-    "talk_4": [
-     0.0,
-     0.0,
-     10.267
-    ],
-    "wave": [
-     0.0,
-     0.0,
-     3.167
-    ]
-   },
-   "paint": {
-    "colour": [
-     108,
-     131,
-     0
-    ],
-    "rect": [
-     0.0,
-     0.0,
-     0.5,
-     0.5
-    ]
-   },
-   "run_speed": 2.152,
-   "walk_seconds": 4.333,
-   "walk_speed": 1.251
-  },
-  "girl_pavadai": {
-   "credit": "\"South Indian Women\" by alnmathew (Sketchfab), CC BY 4.0",
-   "flee_look_speed": 1.615,
-   "flee_speed": 1.462,
-   "height": 1.52,
-   "moves": {
-    "dodge": [
-     -0.0,
-     -2.011,
-     2.667
-    ],
-    "drink": [
-     0.0,
-     0.0,
-     8.867
-    ],
-    "fallen": [
-     0.0,
-     -0.0,
-     1.5
-    ],
-    "flee": [
-     0.0,
-     0.0,
-     1.633
-    ],
-    "flee_look": [
-     0.0,
-     0.0,
-     2.233
-    ],
-    "get_up": [
-     0.0,
-     0.0,
-     7.6
-    ],
-    "stumble": [
-     0.012,
-     -1.634,
-     3.333
-    ],
-    "talk": [
-     0.0,
-     0.0,
-     4.8
-    ],
-    "talk_2": [
-     0.0,
-     0.0,
-     5.933
-    ],
-    "talk_4": [
-     0.0,
-     0.0,
-     10.267
-    ],
-    "wave": [
-     0.0,
-     0.0,
-     3.167
-    ]
-   },
-   "paint": {
-    "colour": [
-     64,
-     42,
-     71
-    ],
-    "rect": [
-     0.0,
-     0.0,
-     0.5,
-     0.5
-    ]
-   },
-   "run_speed": 2.213,
-   "walk_seconds": 4.333,
-   "walk_speed": 1.286
-  },
-  "man_casual": {
-   "credit": "\"Dhanush 3d model\" by Peter Charles (Sketchfab), CC BY 4.0 \u2014 face repainted as a generic character",
-   "flee_look_speed": 1.656,
-   "flee_speed": 1.499,
-   "height": 1.72,
-   "moves": {
-    "dodge": [
-     -0.0,
-     -2.061,
-     2.667
-    ],
-    "drink": [
-     0.0,
-     0.0,
-     8.867
-    ],
-    "fallen": [
-     0.0,
-     -0.0,
-     1.5
-    ],
-    "flee": [
-     0.0,
-     0.0,
-     1.633
-    ],
-    "flee_look": [
-     0.0,
-     0.0,
-     2.233
-    ],
-    "get_up": [
-     0.0,
-     0.0,
-     7.6
-    ],
-    "stumble": [
-     0.012,
-     -1.675,
-     3.333
-    ],
-    "talk": [
-     0.0,
-     0.0,
-     4.8
-    ],
-    "talk_2": [
-     0.0,
-     0.0,
-     5.933
-    ],
-    "talk_4": [
-     0.0,
-     0.0,
-     10.267
-    ],
-    "wave": [
-     0.0,
-     0.0,
-     3.167
-    ]
-   },
-   "run_speed": 2.268,
-   "walk_seconds": 4.333,
-   "walk_speed": 1.319
-  },
-  "mixamo_ch22": {
-   "credit": "Mixamo character \"Ch22\" (Adobe Mixamo) \u2014 used under the Mixamo terms, royalty-free in games; the raw FBX is not redistributed",
-   "flee_look_speed": 1.828,
-   "flee_speed": 1.654,
-   "height": 1.72,
-   "moves": {
-    "dodge": [
-     -0.0,
-     -2.275,
-     2.667
-    ],
-    "drink": [
-     0.0,
-     0.0,
-     8.867
-    ],
-    "fallen": [
-     0.0,
-     -0.0,
-     1.5
-    ],
-    "flee": [
-     0.0,
-     0.0,
-     1.633
-    ],
-    "flee_look": [
-     0.0,
-     0.0,
-     2.233
-    ],
-    "get_up": [
-     0.0,
-     0.0,
-     7.6
-    ],
-    "stumble": [
-     0.014,
-     -1.849,
-     3.333
-    ],
-    "talk": [
-     0.0,
-     0.0,
-     4.8
-    ],
-    "talk_2": [
-     0.0,
-     0.0,
-     5.933
-    ],
-    "talk_4": [
-     0.0,
-     0.0,
-     10.267
-    ],
-    "wave": [
-     0.0,
-     0.0,
-     3.167
-    ]
-   },
-   "run_speed": 2.504,
-   "walk_seconds": 1.0,
-   "walk_speed": 1.64
-  },
-  "old_man_veshti": {
-   "credit": "\"Indian Old man walking\" by anandmohan662 (Sketchfab), CC BY 4.0",
-   "flee_look_speed": 1.686,
-   "flee_speed": 1.526,
-   "height": 1.66,
-   "moves": {
-    "dodge": [
-     -0.0,
-     -2.099,
-     2.667
-    ],
-    "drink": [
-     0.0,
-     0.0,
-     8.867
-    ],
-    "fallen": [
-     0.0,
-     -0.0,
-     1.5
-    ],
-    "flee": [
-     0.0,
-     0.0,
-     1.633
-    ],
-    "flee_look": [
-     0.0,
-     0.0,
-     2.233
-    ],
-    "get_up": [
-     0.0,
-     0.0,
-     7.6
-    ],
-    "stumble": [
-     0.013,
-     -1.705,
-     3.333
-    ],
-    "talk": [
-     0.0,
-     0.0,
-     4.8
-    ],
-    "talk_2": [
-     0.0,
-     0.0,
-     5.933
-    ],
-    "talk_4": [
-     0.0,
-     0.0,
-     10.267
-    ],
-    "wave": [
-     0.0,
-     0.0,
-     3.167
-    ]
-   },
-   "run_speed": 2.31,
-   "walk_seconds": 4.333,
-   "walk_speed": 1.329
-  },
-  "woman_coat": {
-   "credit": "\"Lady in Coat\" by aribb (Sketchfab), CC BY 4.0",
-   "flee_look_speed": 1.67,
-   "flee_speed": 1.511,
-   "height": 1.62,
-   "moves": {
-    "dodge": [
-     -0.0,
-     -2.078,
-     2.667
-    ],
-    "drink": [
-     0.0,
-     0.0,
-     8.867
-    ],
-    "fallen": [
-     0.0,
-     -0.0,
-     1.5
-    ],
-    "flee": [
-     0.0,
-     0.0,
-     1.633
-    ],
-    "flee_look": [
-     0.0,
-     0.0,
-     2.233
-    ],
-    "get_up": [
-     0.0,
-     0.0,
-     7.6
-    ],
-    "stumble": [
-     0.012,
-     -1.689,
-     3.333
-    ],
-    "talk": [
-     0.0,
-     0.0,
-     4.8
-    ],
-    "talk_2": [
-     0.0,
-     0.0,
-     5.933
-    ],
-    "talk_4": [
-     0.0,
-     0.0,
-     10.267
-    ],
-    "wave": [
-     0.0,
-     0.0,
-     3.167
-    ]
-   },
-   "paint": {
-    "colour": [
-     183,
-     131,
-     93
-    ],
-    "rect": [
-     0.5,
-     0.0,
-     1.0,
-     0.5
-    ]
-   },
-   "run_speed": 2.287,
-   "walk_seconds": 4.333,
-   "walk_speed": 1.33
-  },
-  "woman_saree_green": {
-   "credit": "\"Female test\" by CloudHubOmniTeam (Sketchfab), CC BY 4.0, saree recoloured",
-   "flee_look_speed": 1.573,
-   "flee_speed": 1.423,
-   "height": 1.58,
-   "moves": {
-    "dodge": [
-     -0.0,
-     -1.958,
-     2.667
-    ],
-    "drink": [
-     0.0,
-     0.0,
-     8.867
-    ],
-    "fallen": [
-     0.0,
-     -0.0,
-     1.5
-    ],
-    "flee": [
-     0.0,
-     0.0,
-     1.633
-    ],
-    "flee_look": [
-     0.0,
-     0.0,
-     2.233
-    ],
-    "get_up": [
-     0.0,
-     0.0,
-     7.6
-    ],
-    "stumble": [
-     0.012,
-     -1.591,
-     3.333
-    ],
-    "talk": [
-     0.0,
-     0.0,
-     4.8
-    ],
-    "talk_2": [
-     0.0,
-     0.0,
-     5.933
-    ],
-    "talk_4": [
-     0.0,
-     0.0,
-     10.267
-    ],
-    "wave": [
-     0.0,
-     0.0,
-     3.167
-    ]
-   },
-   "paint": {
-    "colour": [
-     48,
-     139,
-     84
-    ],
-    "rect": [
-     0.5,
-     0.7656,
-     0.5156,
-     0.7812
-    ]
-   },
-   "run_speed": 2.154,
-   "walk_seconds": 4.333,
-   "walk_speed": 1.252
-  },
-  "woman_saree_kanchi": {
-   "credit": "\"Wife Final\" by svgmishra95 (Sketchfab), CC BY 4.0",
-   "flee_look_speed": 1.553,
-   "flee_speed": 1.405,
-   "height": 1.56,
-   "moves": {
-    "dodge": [
-     -0.0,
-     -1.933,
-     2.667
-    ],
-    "drink": [
-     0.0,
-     0.0,
-     8.867
-    ],
-    "fallen": [
-     0.0,
-     -0.0,
-     1.5
-    ],
-    "flee": [
-     0.0,
-     0.0,
-     1.633
-    ],
-    "flee_look": [
-     0.0,
-     0.0,
-     2.233
-    ],
-    "get_up": [
-     0.0,
-     0.0,
-     7.6
-    ],
-    "stumble": [
-     0.012,
-     -1.571,
-     3.333
-    ],
-    "talk": [
-     0.0,
-     0.0,
-     4.8
-    ],
-    "talk_2": [
-     0.0,
-     0.0,
-     5.933
-    ],
-    "talk_4": [
-     0.0,
-     0.0,
-     10.267
-    ],
-    "wave": [
-     0.0,
-     0.0,
-     3.167
-    ]
-   },
-   "paint": {
-    "colour": [
-     53,
-     14,
-     0
-    ],
-    "rect": [
-     0.0,
-     0.0,
-     0.5,
-     0.5
-    ]
-   },
-   "run_speed": 2.127,
-   "walk_seconds": 4.333,
-   "walk_speed": 1.237
-  },
-  "woman_saree_maroon": {
-   "credit": "\"Female test\" by CloudHubOmniTeam (Sketchfab), CC BY 4.0, saree recoloured",
-   "flee_look_speed": 1.533,
-   "flee_speed": 1.387,
-   "height": 1.54,
-   "moves": {
-    "dodge": [
-     -0.0,
-     -1.908,
+     -1.886,
      2.667
     ],
     "drink": [
@@ -632,7 +504,7 @@
     ],
     "stumble": [
      0.011,
-     -1.55,
+     -1.532,
      3.333
     ],
     "talk": [
@@ -656,32 +528,18 @@
      3.167
     ]
    },
-   "paint": {
-    "colour": [
-     155,
-     38,
-     56
-    ],
-    "rect": [
-     0.5,
-     0.7656,
-     0.5156,
-     0.7812
-    ]
-   },
-   "run_speed": 2.1,
-   "walk_seconds": 4.333,
-   "walk_speed": 1.221
+   "run_speed": 2.257,
+   "walk_speed": 1.255
   },
-  "woman_saree_violet": {
-   "credit": "\"Female test\" by CloudHubOmniTeam (Sketchfab), CC BY 4.0",
-   "flee_look_speed": 1.553,
-   "flee_speed": 1.405,
-   "height": 1.56,
+  "girl_churidar_3": {
+   "credit": "Owner's Tripo character; colours, small marks and proportions varied",
+   "flee_look_speed": 1.743,
+   "flee_speed": 1.577,
+   "height": 1.64,
    "moves": {
     "dodge": [
      -0.0,
-     -1.933,
+     -1.995,
      2.667
     ],
     "drink": [
@@ -711,7 +569,7 @@
     ],
     "stumble": [
      0.012,
-     -1.571,
+     -1.621,
      3.333
     ],
     "talk": [
@@ -735,32 +593,298 @@
      3.167
     ]
    },
-   "paint": {
-    "colour": [
-     179,
-     76,
-     186
-    ],
-    "rect": [
-     0.5,
-     0.7656,
-     0.5156,
-     0.7812
-    ]
-   },
-   "run_speed": 2.127,
-   "walk_seconds": 4.333,
-   "walk_speed": 1.237
+   "run_speed": 2.388,
+   "walk_speed": 1.328
   },
-  "young_man": {
-   "credit": "\"Alex Texel A-pose\" by alex.texelsales (Sketchfab), CC BY 4.0",
-   "flee_look_speed": 1.767,
-   "flee_speed": 1.599,
-   "height": 1.72,
+  "girl_pavadai": {
+   "credit": "Owner's Tripo character; colours, small marks and proportions varied",
+   "flee_look_speed": 1.403,
+   "flee_speed": 1.269,
+   "height": 1.32,
    "moves": {
     "dodge": [
      -0.0,
-     -2.199,
+     -1.582,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 1.922,
+   "walk_speed": 1.069
+  },
+  "girl_pavadai_2": {
+   "credit": "Owner's Tripo character; colours, small marks and proportions varied",
+   "flee_look_speed": 1.36,
+   "flee_speed": 1.231,
+   "height": 1.28,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.534,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 1.863,
+   "walk_speed": 1.037
+  },
+  "girl_pavadai_3": {
+   "credit": "Owner's Tripo character; colours, small marks and proportions varied",
+   "flee_look_speed": 1.456,
+   "flee_speed": 1.317,
+   "height": 1.37,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.642,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 1.994,
+   "walk_speed": 1.11
+  },
+  "man_casual": {
+   "credit": "Owner's Tripo character; colours, small marks and proportions varied",
+   "flee_look_speed": 1.807,
+   "flee_speed": 1.635,
+   "height": 1.7,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -2.037,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "fallen": [
+     0.0,
+     -0.0,
+     1.5
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "get_up": [
+     0.0,
+     0.0,
+     7.6
+    ],
+    "stumble": [
+     0.012,
+     -1.655,
+     3.333
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.475,
+   "walk_speed": 1.377
+  },
+  "man_casual_2": {
+   "credit": "Owner's Tripo character; colours, small marks and proportions varied",
+   "flee_look_speed": 1.754,
+   "flee_speed": 1.587,
+   "height": 1.65,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.977,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "fallen": [
+     0.0,
+     -0.0,
+     1.5
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "get_up": [
+     0.0,
+     0.0,
+     7.6
+    ],
+    "stumble": [
+     0.012,
+     -1.607,
+     3.333
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.402,
+   "walk_speed": 1.336
+  },
+  "man_casual_3": {
+   "credit": "Owner's Tripo character; colours, small marks and proportions varied",
+   "flee_look_speed": 1.86,
+   "flee_speed": 1.683,
+   "height": 1.75,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -2.097,
      2.667
     ],
     "drink": [
@@ -790,7 +914,7 @@
     ],
     "stumble": [
      0.013,
-     -1.787,
+     -1.704,
      3.333
     ],
     "talk": [
@@ -814,9 +938,1773 @@
      3.167
     ]
    },
-   "run_speed": 2.42,
-   "walk_seconds": 4.333,
+   "run_speed": 2.548,
+   "walk_speed": 1.417
+  },
+  "man_check_blue": {
+   "credit": "Owner's Tripo character (traffic constable body), clothes and hair repainted",
+   "flee_look_speed": 1.828,
+   "flee_speed": 1.654,
+   "height": 1.72,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -2.145,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "fallen": [
+     0.0,
+     -0.0,
+     1.5
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "get_up": [
+     0.0,
+     0.0,
+     7.6
+    ],
+    "stumble": [
+     0.013,
+     -1.743,
+     3.333
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.504,
    "walk_speed": 1.393
+  },
+  "man_clean_maroon": {
+   "credit": "Owner's Tripo character (traffic constable body), clothes and hair repainted",
+   "flee_look_speed": 1.871,
+   "flee_speed": 1.692,
+   "height": 1.76,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -2.195,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "fallen": [
+     0.0,
+     -0.0,
+     1.5
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "get_up": [
+     0.0,
+     0.0,
+     7.6
+    ],
+    "stumble": [
+     0.013,
+     -1.783,
+     3.333
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.562,
+   "walk_speed": 1.425
+  },
+  "man_elder_green": {
+   "credit": "Owner's Tripo character (traffic constable body), clothes and hair repainted",
+   "flee_look_speed": 1.764,
+   "flee_speed": 1.596,
+   "height": 1.66,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -2.07,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "fallen": [
+     0.0,
+     -0.0,
+     1.5
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "get_up": [
+     0.0,
+     0.0,
+     7.6
+    ],
+    "stumble": [
+     0.012,
+     -1.682,
+     3.333
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.417,
+   "walk_speed": 1.344
+  },
+  "man_lungi": {
+   "credit": "Owner's Tripo character; colours, small marks and proportions varied",
+   "flee_look_speed": 1.807,
+   "flee_speed": 1.635,
+   "height": 1.7,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -2.022,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "fallen": [
+     0.0,
+     -0.0,
+     1.5
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "get_up": [
+     0.0,
+     0.0,
+     7.6
+    ],
+    "stumble": [
+     0.012,
+     -1.643,
+     3.333
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.475,
+   "walk_speed": 1.377
+  },
+  "man_lungi_2": {
+   "credit": "Owner's Tripo character; colours, small marks and proportions varied",
+   "flee_look_speed": 1.764,
+   "flee_speed": 1.596,
+   "height": 1.66,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.974,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "fallen": [
+     0.0,
+     -0.0,
+     1.5
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "get_up": [
+     0.0,
+     0.0,
+     7.6
+    ],
+    "stumble": [
+     0.012,
+     -1.604,
+     3.333
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.417,
+   "walk_speed": 1.344
+  },
+  "man_lungi_3": {
+   "credit": "Owner's Tripo character; colours, small marks and proportions varied",
+   "flee_look_speed": 1.849,
+   "flee_speed": 1.673,
+   "height": 1.74,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -2.069,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "fallen": [
+     0.0,
+     -0.0,
+     1.5
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "get_up": [
+     0.0,
+     0.0,
+     7.6
+    ],
+    "stumble": [
+     0.012,
+     -1.682,
+     3.333
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.533,
+   "walk_speed": 1.409
+  },
+  "old_man_veshti": {
+   "credit": "Owner's Tripo character; colours, small marks and proportions varied",
+   "flee_look_speed": 1.754,
+   "flee_speed": 1.587,
+   "height": 1.65,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -2.067,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "fallen": [
+     0.0,
+     -0.0,
+     1.5
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "get_up": [
+     0.0,
+     0.0,
+     7.6
+    ],
+    "stumble": [
+     0.012,
+     -1.68,
+     3.333
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.402,
+   "walk_speed": 1.336
+  },
+  "old_man_veshti_2": {
+   "credit": "Owner's Tripo character; colours, small marks and proportions varied",
+   "flee_look_speed": 1.7,
+   "flee_speed": 1.539,
+   "height": 1.6,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -2.004,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "fallen": [
+     0.0,
+     -0.0,
+     1.5
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "get_up": [
+     0.0,
+     0.0,
+     7.6
+    ],
+    "stumble": [
+     0.012,
+     -1.629,
+     3.333
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.329,
+   "walk_speed": 1.296
+  },
+  "old_man_veshti_3": {
+   "credit": "Owner's Tripo character; colours, small marks and proportions varied",
+   "flee_look_speed": 1.796,
+   "flee_speed": 1.625,
+   "height": 1.69,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -2.117,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "fallen": [
+     0.0,
+     -0.0,
+     1.5
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "get_up": [
+     0.0,
+     0.0,
+     7.6
+    ],
+    "stumble": [
+     0.013,
+     -1.72,
+     3.333
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.46,
+   "walk_speed": 1.369
+  },
+  "school_boy_cream": {
+   "credit": "Owner's Tripo character (school child); colours, small marks and proportions varied",
+   "flee_look_speed": 1.499,
+   "flee_speed": 1.356,
+   "height": 1.41,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.664,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.053,
+   "walk_speed": 1.142
+  },
+  "school_boy_sky": {
+   "credit": "Owner's Tripo character (school child); colours, small marks and proportions varied",
+   "flee_look_speed": 1.541,
+   "flee_speed": 1.394,
+   "height": 1.45,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.711,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.111,
+   "walk_speed": 1.174
+  },
+  "school_boy_white": {
+   "credit": "Owner's Tripo character (school child); colours, small marks and proportions varied",
+   "flee_look_speed": 1.594,
+   "flee_speed": 1.442,
+   "height": 1.5,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.77,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.184,
+   "walk_speed": 1.215
+  },
+  "school_boy_yellow": {
+   "credit": "Owner's Tripo character (school child); colours, small marks and proportions varied",
+   "flee_look_speed": 1.562,
+   "flee_speed": 1.414,
+   "height": 1.47,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.735,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.14,
+   "walk_speed": 1.191
+  },
+  "school_girl_blue": {
+   "credit": "Owner's Tripo character (school child); colours, small marks and proportions varied",
+   "flee_look_speed": 1.488,
+   "flee_speed": 1.346,
+   "height": 1.4,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.665,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.038,
+   "walk_speed": 1.134
+  },
+  "school_girl_green": {
+   "credit": "Owner's Tripo character (school child); colours, small marks and proportions varied",
+   "flee_look_speed": 1.584,
+   "flee_speed": 1.433,
+   "height": 1.49,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.772,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.169,
+   "walk_speed": 1.207
+  },
+  "school_girl_mustard": {
+   "credit": "Owner's Tripo character (school child); colours, small marks and proportions varied",
+   "flee_look_speed": 1.562,
+   "flee_speed": 1.414,
+   "height": 1.47,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.748,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.14,
+   "walk_speed": 1.191
+  },
+  "school_girl_red": {
+   "credit": "Owner's Tripo character (school child); colours, small marks and proportions varied",
+   "flee_look_speed": 1.541,
+   "flee_speed": 1.394,
+   "height": 1.45,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.725,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.111,
+   "walk_speed": 1.174
+  },
+  "woman_coat": {
+   "credit": "Owner's Tripo character; colours, small marks and proportions varied",
+   "flee_look_speed": 1.7,
+   "flee_speed": 1.539,
+   "height": 1.6,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.975,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "fallen": [
+     0.0,
+     -0.0,
+     1.5
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "get_up": [
+     0.0,
+     0.0,
+     7.6
+    ],
+    "stumble": [
+     0.012,
+     -1.605,
+     3.333
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.329,
+   "walk_speed": 1.296
+  },
+  "woman_coat_2": {
+   "credit": "Owner's Tripo character; colours, small marks and proportions varied",
+   "flee_look_speed": 1.647,
+   "flee_speed": 1.491,
+   "height": 1.55,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.914,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "fallen": [
+     0.0,
+     -0.0,
+     1.5
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "get_up": [
+     0.0,
+     0.0,
+     7.6
+    ],
+    "stumble": [
+     0.011,
+     -1.555,
+     3.333
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.257,
+   "walk_speed": 1.255
+  },
+  "woman_coat_3": {
+   "credit": "Owner's Tripo character; colours, small marks and proportions varied",
+   "flee_look_speed": 1.743,
+   "flee_speed": 1.577,
+   "height": 1.64,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -2.025,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "fallen": [
+     0.0,
+     -0.0,
+     1.5
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "get_up": [
+     0.0,
+     0.0,
+     7.6
+    ],
+    "stumble": [
+     0.012,
+     -1.645,
+     3.333
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.388,
+   "walk_speed": 1.328
+  },
+  "woman_saree_blue_check": {
+   "credit": "Owner's Tripo character (lady in saree); colours and small marks varied",
+   "flee_look_speed": 1.615,
+   "flee_speed": 1.462,
+   "height": 1.52,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.849,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "fallen": [
+     0.0,
+     -0.0,
+     1.5
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "get_up": [
+     0.0,
+     0.0,
+     7.6
+    ],
+    "stumble": [
+     0.011,
+     -1.503,
+     3.333
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.213,
+   "walk_speed": 1.231
+  },
+  "woman_saree_mustard": {
+   "credit": "Owner's Tripo character (lady in saree); colours and small marks varied",
+   "flee_look_speed": 1.679,
+   "flee_speed": 1.519,
+   "height": 1.58,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.922,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "fallen": [
+     0.0,
+     -0.0,
+     1.5
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "get_up": [
+     0.0,
+     0.0,
+     7.6
+    ],
+    "stumble": [
+     0.011,
+     -1.562,
+     3.333
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.3,
+   "walk_speed": 1.28
+  },
+  "woman_saree_red_check": {
+   "credit": "Owner's Tripo character (lady in saree); colours and small marks varied",
+   "flee_look_speed": 1.615,
+   "flee_speed": 1.462,
+   "height": 1.52,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.849,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "fallen": [
+     0.0,
+     -0.0,
+     1.5
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "get_up": [
+     0.0,
+     0.0,
+     7.6
+    ],
+    "stumble": [
+     0.011,
+     -1.503,
+     3.333
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.213,
+   "walk_speed": 1.231
+  },
+  "woman_saree_rose": {
+   "credit": "Owner's Tripo character (lady in saree); colours and small marks varied",
+   "flee_look_speed": 1.679,
+   "flee_speed": 1.519,
+   "height": 1.58,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.922,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "fallen": [
+     0.0,
+     -0.0,
+     1.5
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "get_up": [
+     0.0,
+     0.0,
+     7.6
+    ],
+    "stumble": [
+     0.011,
+     -1.562,
+     3.333
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.3,
+   "walk_speed": 1.28
+  },
+  "woman_saree_teal": {
+   "credit": "Owner's Tripo character (lady in saree); colours and small marks varied",
+   "flee_look_speed": 1.679,
+   "flee_speed": 1.519,
+   "height": 1.58,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.922,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "fallen": [
+     0.0,
+     -0.0,
+     1.5
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "get_up": [
+     0.0,
+     0.0,
+     7.6
+    ],
+    "stumble": [
+     0.011,
+     -1.562,
+     3.333
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.3,
+   "walk_speed": 1.28
+  },
+  "woman_saree_violet_check": {
+   "credit": "Owner's Tripo character (lady in saree); colours and small marks varied",
+   "flee_look_speed": 1.615,
+   "flee_speed": 1.462,
+   "height": 1.52,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -1.849,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "fallen": [
+     0.0,
+     -0.0,
+     1.5
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "get_up": [
+     0.0,
+     0.0,
+     7.6
+    ],
+    "stumble": [
+     0.011,
+     -1.503,
+     3.333
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.213,
+   "walk_speed": 1.231
+  },
+  "young_man": {
+   "credit": "Owner's Tripo character; colours, small marks and proportions varied",
+   "flee_look_speed": 1.828,
+   "flee_speed": 1.654,
+   "height": 1.72,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -2.092,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "fallen": [
+     0.0,
+     -0.0,
+     1.5
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "get_up": [
+     0.0,
+     0.0,
+     7.6
+    ],
+    "stumble": [
+     0.012,
+     -1.7,
+     3.333
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.504,
+   "walk_speed": 1.393
+  },
+  "young_man_2": {
+   "credit": "Owner's Tripo character; colours, small marks and proportions varied",
+   "flee_look_speed": 1.775,
+   "flee_speed": 1.606,
+   "height": 1.67,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -2.032,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "fallen": [
+     0.0,
+     -0.0,
+     1.5
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "get_up": [
+     0.0,
+     0.0,
+     7.6
+    ],
+    "stumble": [
+     0.012,
+     -1.651,
+     3.333
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.431,
+   "walk_speed": 1.353
+  },
+  "young_man_3": {
+   "credit": "Owner's Tripo character; colours, small marks and proportions varied",
+   "flee_look_speed": 1.892,
+   "flee_speed": 1.712,
+   "height": 1.78,
+   "moves": {
+    "dodge": [
+     -0.0,
+     -2.165,
+     2.667
+    ],
+    "drink": [
+     0.0,
+     0.0,
+     8.867
+    ],
+    "fallen": [
+     0.0,
+     -0.0,
+     1.5
+    ],
+    "flee": [
+     0.0,
+     0.0,
+     1.633
+    ],
+    "flee_look": [
+     0.0,
+     0.0,
+     2.233
+    ],
+    "get_up": [
+     0.0,
+     0.0,
+     7.6
+    ],
+    "stumble": [
+     0.013,
+     -1.76,
+     3.333
+    ],
+    "talk": [
+     0.0,
+     0.0,
+     4.8
+    ],
+    "talk_2": [
+     0.0,
+     0.0,
+     5.933
+    ],
+    "talk_4": [
+     0.0,
+     0.0,
+     10.267
+    ],
+    "wave": [
+     0.0,
+     0.0,
+     3.167
+    ]
+   },
+   "run_speed": 2.591,
+   "walk_speed": 1.442
   }
  }
 }

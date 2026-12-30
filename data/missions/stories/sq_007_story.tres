@@ -14,14 +14,14 @@ speakers = {
 }
 cast = {
 "lakshmi": {
-"model": "res://assets/models/people/woman_saree_green.glb",
+"model": "res://assets/models/people/woman_saree_teal.glb",
 "scale": 1.0,
 "paint": Color(0.0, 0.0, 0.0, 0.0)
 },
 "karthik": {
-"model": "res://assets/models/people/man_casual.glb",
-"scale": 0.72,
-"paint": Color(0.12, 0.27, 0.68, 1.0),
+"model": "res://assets/models/people/school_boy_sky.glb",
+"scale": 0.86,
+"paint": Color(0.0, 0.0, 0.0, 0.0),
 "world": Vector3(2250.5, 0, 1846.0),
 "face": Vector3(2229.6, 0, 1843.9),
 "anim": "idle",
@@ -38,7 +38,7 @@ cast = {
 "stages": PackedStringArray("ask_tea", "tea", "spot_kite")
 },
 "flower_akka": {
-"model": "res://assets/models/people/woman_saree_maroon.glb",
+"model": "res://assets/models/people/woman_saree_red_check.glb",
 "scale": 1.0,
 "paint": Color(0.0, 0.0, 0.0, 0.0),
 "world": Vector3(2064.8, 0, 1389.8),
@@ -52,18 +52,18 @@ cast = {
 },
 "priya": {
 "model": "res://assets/models/people/girl_pavadai.glb",
-"scale": 0.8,
+"scale": 0.92,
 "paint": Color(0.0, 0.0, 0.0, 0.0)
 },
 "kid2": {
-"model": "res://assets/models/people/man_casual.glb",
-"scale": 0.66,
-"paint": Color(0.93, 0.7, 0.16, 1.0)
+"model": "res://assets/models/people/casual_boy_mustard.glb",
+"scale": 0.78,
+"paint": Color(0.0, 0.0, 0.0, 0.0)
 },
 "boy_blue_kite": {
-"model": "res://assets/models/people/man_casual.glb",
-"scale": 0.72,
-"paint": Color(0.12, 0.27, 0.68, 1.0),
+"model": "res://assets/models/people/casual_boy_blue.glb",
+"scale": 0.84,
+"paint": Color(0.0, 0.0, 0.0, 0.0),
 "world": Vector3(2248.0, 0, 1833.0),
 "face": Vector3(2229.6, 0, 1843.9),
 "anim": "idle",
@@ -73,8 +73,8 @@ cast = {
 "kite_colour": Color(0.95, 0.85, 0.15, 1.0)
 },
 "girl_kite": {
-"model": "res://assets/models/people/girl_pavadai.glb",
-"scale": 0.8,
+"model": "res://assets/models/people/girl_pavadai_2.glb",
+"scale": 0.95,
 "paint": Color(0.0, 0.0, 0.0, 0.0),
 "world": Vector3(2254.0, 0, 1828.0),
 "face": Vector3(2229.6, 0, 1843.9),
@@ -85,9 +85,9 @@ cast = {
 "kite_colour": Color(0.2, 0.5, 0.95, 1.0)
 },
 "boy_white": {
-"model": "res://assets/models/people/man_casual.glb",
-"scale": 0.7,
-"paint": Color(0.92, 0.92, 0.9, 1.0),
+"model": "res://assets/models/people/school_boy_white.glb",
+"scale": 0.8,
+"paint": Color(0.0, 0.0, 0.0, 0.0),
 "world": Vector3(2256.0, 0, 1853.0),
 "face": Vector3(2229.6, 0, 1843.9),
 "anim": "idle",
@@ -96,8 +96,8 @@ cast = {
 "kite": false
 },
 "girl_churidar": {
-"model": "res://assets/models/people/girl_churidar.glb",
-"scale": 0.8,
+"model": "res://assets/models/people/casual_girl_green.glb",
+"scale": 0.89,
 "paint": Color(0.0, 0.0, 0.0, 0.0),
 "world": Vector3(2248.5, 0, 1860.0),
 "face": Vector3(2229.6, 0, 1843.9),
@@ -107,9 +107,9 @@ cast = {
 "kite": false
 },
 "boy_red_kite": {
-"model": "res://assets/models/people/man_casual.glb",
-"scale": 0.74,
-"paint": Color(0.78, 0.16, 0.14, 1.0),
+"model": "res://assets/models/people/casual_boy_red.glb",
+"scale": 0.9,
+"paint": Color(0.0, 0.0, 0.0, 0.0),
 "world": Vector3(2258.0, 0, 1840.0),
 "face": Vector3(2229.6, 0, 1843.9),
 "anim": "idle",

@@ -40,11 +40,10 @@ const PLACE_OF: Dictionary = {
 }
 ## Character (people/*.glb id) -> rider voice. Riders without a character (tourist) speak as "man".
 const VOICE_OF: Dictionary = {
-	"young_man": "man", "man_casual": "man", "mixamo_ch22": "man",
-	"old_man_veshti": "elder",
-	"woman_saree_green": "woman", "woman_saree_maroon": "woman", "woman_saree_violet": "woman",
-	"woman_saree_kanchi": "woman", "woman_coat": "woman",
-	"girl_churidar": "girl", "girl_pavadai": "girl",
+	"young_man": "man", "young_man_2": "man", "young_man_3": "man", "man_casual": "man", "man_casual_2": "man", "man_casual_3": "man", "man_lungi": "man", "man_lungi_2": "man", "man_lungi_3": "man",
+	"old_man_veshti": "elder", "old_man_veshti_2": "elder", "old_man_veshti_3": "elder",
+	"woman_coat": "woman", "woman_coat_2": "woman", "woman_coat_3": "woman", "woman_saree_mustard": "woman", "woman_saree_teal": "woman", "woman_saree_rose": "woman", "woman_saree_violet_check": "woman", "woman_saree_blue_check": "woman", "woman_saree_red_check": "woman",
+	"girl_churidar": "girl", "girl_churidar_2": "girl", "girl_churidar_3": "girl", "girl_pavadai": "girl", "girl_pavadai_2": "girl", "girl_pavadai_3": "girl",
 }
 
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()

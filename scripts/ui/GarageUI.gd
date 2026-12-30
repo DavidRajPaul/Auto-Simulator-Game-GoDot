@@ -266,8 +266,7 @@ func _show_wreck(note: String) -> void:
 	_service_bar.visible = false
 	_service_msg.text = ""
 	for c: Node in _wreck_rows.get_children():
-		_wreck_rows.remove_child(c)
-		c.queue_free()
+		UIKit.discard(c)
 	_wreck_title.text = tr("WRECKED_MSG")
 	var cost: int = GameState.repair_cost()
 	var wallet: int = GameState.wallet_inr
@@ -391,8 +390,7 @@ func _build_modal() -> void:
 func _open_modal(title: String, ad_screen: String = "pause") -> void:
 	_modal_title.text = title
 	for c: Node in _modal_body.get_children():
-		_modal_body.remove_child(c) # detach now: a queued node keeps its name and its place
-		c.queue_free()
+		UIKit.discard(c)
 	_modal.visible = true
 	_dim.visible = true
 	SignalBus.ui_modal_changed.emit(true)
@@ -561,7 +559,8 @@ func open_pause() -> void:
 	var exit: Button = UIKit.button(tr("MAIN_MENU"), UIKit.Tone.RED, func() -> void:
 		GameState.save_game()
 		close_modal()
-		get_tree().change_scene_to_file(MAIN_MENU_SCENE), 24)
+		# Deferred: swapping now would take this button out before the tap is over.
+		get_tree().change_scene_to_file.call_deferred(MAIN_MENU_SCENE), 24)
 	_modal_body.add_child(exit)
 	_modal_body.add_child(UIKit.label(tr("SAVED_AUTOMATICALLY"), 16, UIKit.MUTED))
 

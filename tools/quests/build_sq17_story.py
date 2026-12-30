@@ -256,13 +256,13 @@ AT_SIGN = ["warning", "watch", "order"]
 AT_DROPS = ["first", "first_drop", "second", "second_drop"]
 
 cast = {
-    "vasanthi": {"model": PEOPLE + "woman_saree_kanchi.glb", "scale": 1.0, "world": VASANTHI, "face": START, "anim": "idle",
+    "vasanthi": {"model": PEOPLE + "woman_saree_rose.glb", "scale": 1.0, "world": VASANTHI, "face": START, "anim": "idle",
                  "wear": PSA(["specs", "clipboard"]), "stages": PSA(AT_STORE)},
     "rafiq": {"model": PEOPLE + "young_man.glb", "scale": 1.0, "world": RAFIQ, "face": START, "anim": "idle",
               "wear": PSA(["glass"]), "stages": PSA(AT_STORE)},
     "jeyaraj": {"model": PEOPLE + "old_man_veshti.glb", "scale": 0.97, "world": JEYARAJ, "face": SIGN, "anim": "idle",
                 "wear": PSA(["umbrella", "towel"]), "stages": PSA(AT_SIGN)},
-    "maragatham": {"model": PEOPLE + "woman_saree_green.glb", "scale": 0.96, "world": MARAGATHAM, "face": SHELTER, "anim": "idle",
+    "maragatham": {"model": PEOPLE + "woman_saree_teal.glb", "scale": 0.96, "world": MARAGATHAM, "face": SHELTER, "anim": "idle",
                    "wear": PSA(["glass", "jasmine"]), "stages": PSA(AT_DROPS)},
     "pooja": {"model": PEOPLE + "girl_churidar.glb", "scale": 1.0, "world": POOJA, "face": DESK, "anim": "idle",
               "wear": PSA(["pencil", "clipboard"]), "stages": PSA(AT_DROPS)},
