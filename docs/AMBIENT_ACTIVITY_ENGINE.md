@@ -3,8 +3,7 @@
 The world-local `AmbientActivityManager` is a reusable scheduler for visual ambient actors:
 tea masters, flower sellers, parotta cooks, mechanics, and other everyday activities. This
 PR intentionally **does not wire it into gameplay**, migrate TeaService, or add new art.
-Static shops and existing pedestrians continue operating exactly as before. Integrate after
-PR #185 is reviewed; do not run both independent schedulers for the same activity.
+Static shops and existing pedestrians continue operating exactly as before. PR #185 is merged; do not run both independent schedulers for the same activity.
 
 ## Lifecycle
 
@@ -23,7 +22,7 @@ PR #185 is reviewed; do not run both independent schedulers for the same activit
 4. Once per frame, host calls `advance(delta, player_position, shift_hour, graphics_tier, camera)`.
    The world owner obtains inputs from the existing SignalBus/GameState, not fragile node paths.
    The scheduler scans at 4 Hz, immediately on first call / graphics tier change, and never
-   runs a catch-up burst. It uses a squared 3D distance from player, frustum-point culling
+   runs a catch-up burst. It uses a squared 3D distance from player, frustum-sphere culling
    from camera (not raycast/occlusion), and optional hours (default always open; overnight
    windows supported). A null camera means distance-only scheduling.
 5. On chunk detach, call `unregister_chunk(chunk)` **before** freeing its scenery; on scene
@@ -43,21 +42,27 @@ duplicate vendors. Activation budget is not a substitute for visual LOD or a mea
 ## Selection and safeguards
 
 - Low / Medium / High start at 1 / 2 / 3 concurrently active actors, with 2 / 4 / 6 weighted
-  credits. Credits are provisional units **not measured draw calls**. Set a higher cost for
-  expensive actor types (e.g. animated skeleton + transparent FX).
+  credits. Credits are provisional units, **not measured draw calls**.
 - Nearest eligible candidates first, stable ID breaks ties. Active actors receive a modest
   distance preference plus a 5 m exit-radius margin to reduce swapping.
-- A visible new site may start; an active site can survive up to 0.75 s outside the camera
-  frustum. The anchor should be at the visible centre of the activity. Large activities may
-  need a future radius-aware visibility adapter. No occlusion raycasts.
-- At most one new actor starts per pass by default; release before acquisition so active
-  count, per-kind capacity and weighted credit caps are never exceeded. On a tier reduction,
-  excess actors are parked at once. Only 12 pooled actors and 512 registered sites by default.
-- No process callback is installed by the foundation itself. Bounded O(N) candidate scan
-  and O(K log K) candidate sort at the throttled interval; transient arrays/dictionaries are
-  allocated only per scheduling pass, not on every frame. Profile before increasing limits.
-- No scene, world data, renderer, FrameGuard, release branch, tea shop scripts or existing
-  streaming integration changed.
+- The camera test is a sphere against the frustum planes (`view_height`, `view_radius` per pool),
+  so a figure whose feet are below the frame still counts. It is **not** occlusion detection.
+- At most one new actor starts per pass by default. An outranked actor that is still eligible
+  stays until its replacement starts, so movement never drains the street; caps are never
+  exceeded, and a lowered tier applies at once.
+- `register_site(..., hours, variant)` gives a shop a stable look whichever pooled actor serves
+  it. `move_site` follows the streamer's delayed ground snap.
+- Calls made from inside an actor hook are refused. An actor freed by someone else is dropped and
+  its pool shrinks. Removing the manager from the tree parks everything.
+- No process callback is installed. A pass is O(N + active x K) for N registered and K in-range
+  sites, with no full sort. Transient arrays are allocated per 4 Hz pass, not per frame.
+
+## Known limits
+
+- A new site starts only once it is in view, one per pass, so a quick turn can show actors
+  appearing. Sites need a static idle representation before a visible kind ships.
+- No per-kind hysteresis or "camera is behind the booth" rule yet; TeaService has both.
+- `tests/probe_ambient_scale.tscn` is a synthetic benchmark with empty actors.
 
 ## Tests and rollout
 
@@ -69,9 +74,7 @@ timeout 60 godot --headless --path . --fixed-fps 60 res://tests/run_ambient_acti
 The suite exercises pool caps, registration, stable priority/ties, count and credit limits,
 recycling, visibility grace, distance hysteresis, overnight hours, chunk detach, update
 cadence and immediate tier reduction. It is added to the existing Android Build suite.
-Actual local engine execution is pending because the implementation environment failed
-to start; CI must confirm parsing and runtime behavior. Godot-generated .uid files should
-be committed from a real import; no IDs have been invented.
+Run the scale probe with `res://tests/probe_ambient_scale.tscn`.
 
 Before migrating the tea shop, measure base and feature builds on Moto G40 and OnePlus Pad
 on the same route, settings, thermal conditions and camera. Compare FrameGuard averages,
