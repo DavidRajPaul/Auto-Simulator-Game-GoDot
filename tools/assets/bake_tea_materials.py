@@ -21,18 +21,19 @@ for y in range(size):
 noise.save(DEST / "surface_field.png", optimize=True)
 fontpath = ROOT / "assets/fonts/baloo_thambi_2/BalooThambi2-Variable.ttf"
 assert features.check_feature("raqm"), "Tamil shaping needs Raqm"
+# Everyday shop words, never a locality (a stall of any livery can stand anywhere) or a business.
 names = [
-    ("மைலாப்பூர்", "டீ கடை", "#174740", "#fff0ac"),
-    ("திருவல்லிக்கேணி", "டீ கடை", "#e4d5a0", "#214c35"),
-    ("மெட்ராஸ்", "டீ கடை", "#8d252b", "#ffe5a4"),
-    ("அடையாறு", "டீ கடை", "#513a65", "#fff2cb"),
+    ("தெருமுனை", "டீ கடை", "#174740", "#fff0ac"),
+    ("நம்ம ஊர்", "டீ ஸ்டால்", "#e4d5a0", "#214c35"),
+    ("சூடான தேநீர்", "டீ • காபி", "#8d252b", "#ffe5a4"),
+    ("அன்பு", "தேநீர் கடை", "#513a65", "#fff2cb"),
 ]
 for i, (name, subtitle, bg, fg) in enumerate(names):
     img = Image.new("RGB", (512,176), bg)
     draw=ImageDraw.Draw(img)
     draw.rectangle((5,5,506,170), outline=fg, width=3)
     draw.line((38,112,474,112),fill=fg,width=1)
-    for text, y, maxsize in [(name,66,64),(subtitle,140,37)]:
+    for text, y, maxsize in [(name,62,70),(subtitle,139,46)]:
         for font_size in range(maxsize, 19, -1):
             font=ImageFont.truetype(str(fontpath),font_size,layout_engine=ImageFont.Layout.RAQM)
             if draw.textlength(text,font=font)<460: break
