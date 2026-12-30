@@ -74,6 +74,10 @@ for _ids, _x, _y, _src, _half, _hs, _ws in (
         _id = _ids if _n == 0 else f"{_ids}_{_n + 1}"
         MOUTHS[P + _id + ".glb"] = (_x * _h / _src, _y * _h / _src, _half * _w, 0.001)
 MOUTHS[P + "quest/meena.glb"] = (-0.008, 1.383, 0.026, 0.001)
+# Male police officers (add_police_officers.py): one mouth per source, scaled to each variation.
+for _src, _x, _y in (("cap", -0.005, 1.538), ("bare", -0.006, 1.520)):
+    for _sfx, _h, _w in (("", 1.0, 1.0), ("_2", 0.97, 1.06), ("_3", 1.03, 0.94)):
+        MOUTHS[f"assets/models/police/officer_{_src}{_sfx}.glb"] = (_x * _h, _y * _h, 0.025 * _w, 0.001)
 TARGETS = ["open", "round"]
 DTYPES = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 WIDTHS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}

@@ -221,7 +221,7 @@ AT_B = ["yield_2", "scene_b"]
 AT_C = ["yield_3", "scene_c"]
 
 cast = {
-    "pandian": {"model": PEOPLE + "police_m_ips.glb", "scale": 1.0, "world": PANDIAN, "face": START, "anim": "idle",
+    "pandian": {"model": "res://assets/models/police/officer_cap.glb", "scale": 1.0, "world": PANDIAN, "face": START, "anim": "idle",
                 "wear": PSA(["whistle"]), "stages": PSA(AT_START)},
     "kanagu": {"model": PEOPLE + "woman_saree_red_check.glb", "scale": 1.0, "world": KANAGU, "face": STOP_A, "anim": "idle",
                "wear": PSA(["basket", "jasmine"]), "stages": PSA(AT_A)},
