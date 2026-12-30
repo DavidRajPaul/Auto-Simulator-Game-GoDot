@@ -27,7 +27,7 @@ func _make_actor() -> AmbientActivityActor:
 	_created += 1
 	return TestActor.new()
 
-func _can_see(_pos: Vector3) -> bool:
+func _can_see(_centre: Vector3, _radius: float) -> bool:
 	_visibility_checks += 1
 	return _visible
 
@@ -134,5 +134,180 @@ func _run() -> void:
 	m.clear_sites()
 	_check("visibility predicate exercised", _visibility_checks > 0)
 	m.free()
+	_test_no_empty_street()
+	_test_hard_budget()
+	_test_camera()
+	_test_identity_and_move()
+	_test_invalid_input()
+	_test_robustness()
+	_test_churn_and_determinism()
 	print("=== %d passed, %d failed ===" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
+
+func _manager(kinds: Dictionary, starts: int = 1) -> AmbientActivityManager:
+	var m: AmbientActivityManager = AmbientActivityManager.new()
+	m.budget = m.budget.duplicate() as AmbientActivityBudget
+	m.budget.starts_per_update = starts
+	add_child(m)
+	for kind: String in kinds:
+		var spec: Vector2i = kinds[kind]  # capacity, credits
+		m.prepare_pool(kind, _make_actor, spec.x, spec.y)
+	m.seal()
+	return m
+
+func _settle(m: AmbientActivityManager, eye: Vector3, tier: int = 2) -> void:
+	for i: int in 4:
+		m.reconcile(eye, 12.0, tier, 0.25)
+
+func _test_no_empty_street() -> void:
+	var m: AmbientActivityManager = _manager({"tea": Vector2i(3, 1), "shoe": Vector2i(3, 1)})
+	for i: int in 3:
+		m.register_site("left%d" % i, "tea", "c", _spot(-10.0 - i), 60.0)
+		m.register_site("right%d" % i, "tea" if i == 0 else "shoe", "c", _spot(10.0 + i), 60.0)
+	_settle(m, Vector3(-9.0, 0.0, 0.0))
+	_check("left side active", m.active_ids() == ["left0", "left1", "left2"])
+	var fewest: int = 3
+	for i: int in 4:
+		m.reconcile(Vector3(9.0, 0.0, 0.0), 12.0, 2, 0.25)
+		fewest = mini(fewest, m.active_ids().size())
+	_check("outranked actors stay until replaced", fewest == 3)
+	_check("replacements take over", m.active_ids() == ["right0", "right1", "right2"])
+	for i: int in 40:
+		m.reconcile(Vector3(9.0 if i % 2 == 0 else -9.0, 0.0, 0.0), 12.0, 2, 0.25)
+		fewest = mini(fewest, m.active_ids().size())
+	_check("jittery movement never drains the budget", fewest == 3)
+	m.free()
+
+func _test_hard_budget() -> void:
+	var m: AmbientActivityManager = _manager({"big": Vector2i(2, 4), "small": Vector2i(4, 1)}, 3)
+	for i: int in 2:
+		m.register_site("big%d" % i, "big", "c", _spot(20.0 + i), 60.0)
+	for i: int in 4:
+		m.register_site("small%d" % i, "small", "c", _spot(-20.0 - i), 60.0)
+	var random: RandomNumberGenerator = RandomNumberGenerator.new()
+	random.seed = 7
+	var within: bool = true
+	for i: int in 300:
+		var tier: int = random.randi_range(0, 2)
+		m.reconcile(Vector3(random.randf_range(-30.0, 30.0), 0.0, 0.0), 12.0, tier, 0.25)
+		within = within and m.active_ids().size() <= m.budget.active_limits[tier] \
+			and m.active_credits() <= m.budget.credit_limits[tier] and m.pooled_count() == 6
+	_check("count and credit caps hold under random movement and tier changes", within)
+	m.free()
+
+func _test_camera() -> void:
+	var m: AmbientActivityManager = _manager({"tea": Vector2i(1, 1)})
+	var camera: Camera3D = Camera3D.new()
+	add_child(camera)
+	camera.fov = 60.0
+	camera.position = Vector3(0.0, 4.0, 0.0)  # level chase camera: the kerb ahead is below frame
+	camera.force_update_transform()
+	m.register_site("kerb", "tea", "c", Transform3D(Basis.IDENTITY, Vector3(0, 0, -6)), 60.0)
+	_check("anchor alone is outside the frustum", not camera.is_position_in_frustum(Vector3(0, 0, -6)))
+	m.advance(1.0, Vector3.ZERO, 12.0, 2, camera)
+	_check("standing figure whose feet are off screen still starts", m.active_ids() == ["kerb"])
+	camera.rotation.y = PI
+	camera.force_update_transform()
+	m.advance(0.25, Vector3.ZERO, 12.0, 2, camera)
+	_check("turning away keeps it through the grace period", m.active_ids() == ["kerb"])
+	m.advance(1.0, Vector3.ZERO, 12.0, 2, camera)
+	_check("then releases it", m.active_ids().is_empty())
+	m.advance(0.25, Vector3.ZERO, 12.0, 2, camera)
+	_check("behind the camera does not start", m.active_ids().is_empty())
+	camera.free()
+	m.advance(0.25, Vector3.ZERO, 12.0, 2, null)
+	_check("no camera falls back to distance", m.active_ids() == ["kerb"])
+	m.free()
+
+func _test_identity_and_move() -> void:
+	var m: AmbientActivityManager = _manager({"tea": Vector2i(2, 1)})
+	m.register_site("shop", "tea", "c", _spot(1.0), 30.0, Vector2(0, 24), 3)
+	_settle(m, Vector3.ZERO)
+	_check("actor receives the site's variant", m.actor_for("shop") != null and m.actor_for("shop").variant == 3)
+	_check("late ground snap moves site and actor", m.move_site("shop", Transform3D(Basis.IDENTITY, Vector3(1, 0.4, 0))) \
+		and is_equal_approx(m.actor_for("shop").global_position.y, 0.4))
+	_check("moving an unknown site fails", not m.move_site("none", _spot(0.0)))
+	m.free()
+
+func _test_invalid_input() -> void:
+	var m: AmbientActivityManager = _manager({"tea": Vector2i(1, 1)})
+	_check("non-finite placement refused", not m.register_site("n", "tea", "c", _spot(NAN), 10.0))
+	_check("non-finite range and hours refused", not m.register_site("n", "tea", "c", _spot(0.0), INF) \
+		and not m.register_site("n", "tea", "c", _spot(0.0), 10.0, Vector2(NAN, 4.0)))
+	m.register_site("shut", "tea", "c", _spot(0.0), 10.0, Vector2(8.0, 8.0))
+	_settle(m, Vector3.ZERO)
+	_check("equal hours mean closed", m.active_ids().is_empty())
+	m.register_site("ok", "tea", "c", _spot(0.0), 10.0)
+	_settle(m, Vector3.ZERO)
+	m.reconcile(Vector3(NAN, 0, 0), 12.0, 2, 0.25)
+	_check("a broken player position parks everything", m.active_ids().is_empty())
+	m.advance(-1.0, Vector3.ZERO, 12.0, 2)
+	m.advance(NAN, Vector3.ZERO, 12.0, 2)
+	_check("bad frame times ignored", m.active_ids().is_empty())
+	_settle(m, Vector3.ZERO, 99)
+	_check("tier is clamped", m.active_ids() == ["ok"])
+	m.free()
+
+class MeddlingActor:
+	extends AmbientActivityActor
+	var host: AmbientActivityManager
+	var refused: bool = false
+
+	func _on_deactivate() -> void:
+		if host != null:
+			refused = not host.unregister_site("s")
+
+func _test_robustness() -> void:
+	var m: AmbientActivityManager = AmbientActivityManager.new()
+	add_child(m)
+	var meddler: MeddlingActor = MeddlingActor.new()
+	m.prepare_pool("m", func() -> AmbientActivityActor: return meddler, 1)
+	m.prepare_pool("tea", _make_actor, 2)
+	m.seal()
+	meddler.host = m
+	m.register_site("s", "m", "c", _spot(1.0), 30.0)
+	_settle(m, Vector3.ZERO)
+	_settle(m, Vector3(500, 0, 0))
+	_check("a hook cannot re-enter the manager", meddler.refused and m.registered_count() == 1)
+	m.register_site("t", "tea", "c", _spot(2.0), 30.0)
+	_settle(m, Vector3.ZERO)
+	m.actor_for("t").free()
+	_check("an actor freed behind our back reads as none", m.actor_for("t") == null)
+	_settle(m, Vector3.ZERO)
+	_check("its pool shrinks and the spare takes over", m.actor_for("t") != null and m.pooled_count() == 2)
+	remove_child(m)
+	_check("leaving the tree parks everything", m.active_ids().is_empty())
+	add_child(m)
+	_settle(m, Vector3.ZERO)
+	_check("and it resumes on re-entry", m.active_ids() == ["s", "t"])
+	m.free()
+
+func _run_script(order: Array[int]) -> Array:
+	var m: AmbientActivityManager = _manager({"a": Vector2i(2, 2), "b": Vector2i(2, 1)})
+	for i: int in order:
+		m.register_site("s%02d" % i, "a" if i % 2 == 0 else "b", "c%d" % (i % 3), _spot(float(i * 5 % 37)), 25.0)
+	var trace: Array = []
+	for step: int in 60:
+		m.reconcile(Vector3(fposmod(step * 6.5, 40.0), 0, 0), 12.0, step % 3, 0.25)
+		trace.append(m.active_ids())
+	m.free()
+	return trace
+
+func _test_churn_and_determinism() -> void:
+	var order: Array[int] = []
+	for i: int in 20:
+		order.append(i)
+	var first: Array = _run_script(order)
+	order.reverse()
+	_check("same choices whatever the registration order", _run_script(order) == first)
+	var m: AmbientActivityManager = _manager({"tea": Vector2i(3, 1)})
+	var nodes: int = int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	for cycle: int in 100:
+		for i: int in 50:
+			m.register_site("x%d" % i, "tea", "c%d" % (i % 4), _spot(float(i)), 40.0)
+		_settle(m, Vector3.ZERO)
+		for c: int in 4:
+			m.unregister_chunk("c%d" % c)
+	_check("5000 register / unload cycles leave nothing behind", m.registered_count() == 0 and m.active_ids().is_empty() \
+		and m.get_child_count() == 3 and int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)) == nodes)
+	m.free()

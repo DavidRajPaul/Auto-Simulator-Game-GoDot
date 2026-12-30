@@ -4,6 +4,7 @@ extends Node3D
 ## colliders, independently processing children, or self-freeing nodes.
 ## Adapter hooks must be allocation-free during play and reset animation/audio/FX state.
 var activity_id: String = ""
+var variant: int = 0  ## the site's look (livery, model); set before _on_activate
 
 func park() -> void:
 	visible = false
