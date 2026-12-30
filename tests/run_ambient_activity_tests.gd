@@ -1,0 +1,138 @@
+extends Node
+## Run as a scene so project autoloads resolve and saves stay disabled.
+class TestActor:
+	extends AmbientActivityActor
+	var starts: int = 0
+	var stops: int = 0
+	var running: bool = false
+
+	func _on_activate() -> void:
+		starts += 1
+		running = true
+
+	func _on_deactivate() -> void:
+		stops += 1
+		running = false
+
+var _passed: int = 0
+var _failed: int = 0
+var _created: int = 0
+var _visible: bool = true
+var _visibility_checks: int = 0
+
+func _ready() -> void:
+	_run.call_deferred()
+
+func _make_actor() -> AmbientActivityActor:
+	_created += 1
+	return TestActor.new()
+
+func _can_see(_pos: Vector3) -> bool:
+	_visibility_checks += 1
+	return _visible
+
+func _spot(x: float) -> Transform3D:
+	return Transform3D(Basis.IDENTITY, Vector3(x, 0.0, 0.0))
+
+func _check(label: String, ok: bool) -> void:
+	if ok:
+		_passed += 1
+		print("PASS: ", label)
+	else:
+		_failed += 1
+		printerr("FAIL: ", label)
+
+func _run() -> void:
+	print("=== Namma Auto — ambient activity foundation ===")
+	var m: AmbientActivityManager = AmbientActivityManager.new()
+	m.budget = m.budget.duplicate() as AmbientActivityBudget
+	m.budget.site_limit = 6
+	m.budget.pool_limit = 3
+	add_child(m)
+	_check("prewarm two actor kinds", m.prepare_pool("tea", _make_actor, 2, 2) and m.prepare_pool("flowers", _make_actor, 1, 1))
+	_check("pool cap and duplicate kind", not m.prepare_pool("extra", _make_actor, 1) and not m.prepare_pool("tea", _make_actor, 1))
+	_check("cannot register before seal", not m.register_site("before", "tea", "c0", _spot(1.0), 20.0))
+	m.seal()
+	_check("pool frozen after seal", not m.prepare_pool("late", _make_actor, 1) and m.pooled_count() == 3 and _created == 3)
+	_check("site registration", m.register_site("a", "tea", "c0", _spot(2.0), 20.0) and m.register_site("b", "tea", "c1", _spot(4.0), 20.0) and m.register_site("c", "flowers", "c1", _spot(6.0), 20.0))
+	_check("duplicate, unknown kind, invalid range rejected", not m.register_site("a", "tea", "c0", _spot(1.0), 20.0) and not m.register_site("bad", "missing", "c0", _spot(1.0), 20.0) and not m.register_site("bad", "tea", "c0", _spot(1.0), -1.0))
+	m.reconcile(Vector3.ZERO, 12.0, 2, 0.25)
+	_check("one start per pass", m.active_ids() == ["a"])
+	m.reconcile(Vector3.ZERO, 12.0, 2, 0.25)
+	m.reconcile(Vector3.ZERO, 12.0, 2, 0.25)
+	_check("High cap allows three and five credits", m.active_ids() == ["a", "b", "c"] and m.active_credits() == 5)
+	var original: TestActor = m.actor_for("a") as TestActor
+	_check("actor placed and activated", original != null and original.running and original.visible and original.global_position.is_equal_approx(Vector3(2.0, 0.0, 0.0)))
+	m.reconcile(Vector3.ZERO, 12.0, 0, 0.25)
+	_check("Low cap releases others", m.active_ids() == ["a"] and m.active_credits() == 2)
+	m.budget.credit_limits = Vector3i(1, 4, 6)
+	m.reconcile(Vector3.ZERO, 12.0, 0, 0.25)
+	_check("weighted budget skips costly kind", m.active_ids() == ["c"] and m.active_credits() == 1)
+	_check("released actor parked and reset", original != null and not original.running and not original.visible and original.process_mode == Node.PROCESS_MODE_DISABLED and original.activity_id.is_empty())
+	m.budget.credit_limits = Vector3i(2, 4, 6)
+	m.clear_sites()
+	_check("clear returns all actors", m.active_ids().is_empty() and m.registered_count() == 0)
+	_check("tie sites registered", m.register_site("z", "tea", "c0", _spot(5.0), 20.0) and m.register_site("y", "tea", "c0", _spot(-5.0), 20.0))
+	m.reconcile(Vector3.ZERO, 12.0, 0, 0.25)
+	_check("ties deterministically sorted by id", m.active_ids() == ["y"])
+	m.clear_sites()
+	_check("visibility and range site registered", m.register_site("view", "tea", "c2", _spot(0.0), 20.0))
+	_visible = false
+	m.reconcile(Vector3.ZERO, 12.0, 0, 0.25, _can_see)
+	_check("offscreen does not start", m.active_ids().is_empty())
+	_visible = true
+	m.reconcile(Vector3.ZERO, 12.0, 0, 0.25, _can_see)
+	_check("visible enters", m.active_ids() == ["view"])
+	m.reconcile(Vector3(24.0, 0.0, 0.0), 12.0, 0, 0.25, _can_see)
+	_check("distance hysteresis retains active actor", m.active_ids() == ["view"])
+	_visible = false
+	m.reconcile(Vector3.ZERO, 12.0, 0, 0.25, _can_see)
+	_check("short occlusion grace", m.active_ids() == ["view"])
+	m.reconcile(Vector3.ZERO, 12.0, 0, 0.5, _can_see)
+	_check("long offscreen interval parks actor", m.active_ids().is_empty())
+	_visible = true
+	m.reconcile(Vector3(21.0, 0.0, 0.0), 12.0, 0, 0.25, _can_see)
+	_check("inactive uses smaller entry radius", m.active_ids().is_empty())
+	m.reconcile(Vector3.ZERO, 12.0, 0, 0.25, _can_see)
+	m.reconcile(Vector3(26.0, 0.0, 0.0), 12.0, 0, 0.25, _can_see)
+	_check("past exit radius parks actor", m.active_ids().is_empty())
+	m.clear_sites()
+	_check("night site registered", m.register_site("night", "flowers", "c3", _spot(1.0), 20.0, Vector2(20.0, 4.0)))
+	m.reconcile(Vector3.ZERO, 21.0, 0, 0.25)
+	_check("overnight starts before midnight", m.active_ids() == ["night"])
+	m.reconcile(Vector3.ZERO, 1.0, 0, 0.25)
+	_check("overnight remains open after midnight", m.active_ids() == ["night"])
+	m.reconcile(Vector3.ZERO, 4.0, 0, 0.25)
+	_check("close endpoint exclusive", m.active_ids().is_empty())
+	m.clear_sites()
+	for i: int in 6:
+		_check("stream site %d registered" % i, m.register_site(str(i), "flowers", "c4", _spot(float(i)), 20.0))
+	_check("registry cap", not m.register_site("overflow", "flowers", "c4", _spot(0.0), 20.0))
+	m.reconcile(Vector3.ZERO, 12.0, 2, 0.25)
+	m.reconcile(Vector3.ZERO, 12.0, 2, 0.25)
+	_check("per-kind capacity enforced", m.active_ids() == ["0"])
+	var recycled: AmbientActivityActor = m.actor_for("0")
+	m.unregister_chunk("c4")
+	_check("unloading chunk parks and forgets all sites", m.registered_count() == 0 and m.active_ids().is_empty() and recycled != null and not recycled.visible)
+	for i: int in 30:
+		_check("reuse cycle %d" % i, m.register_site("recycle", "flowers", "c5", _spot(float(i)), 100.0))
+		m.reconcile(Vector3.ZERO, 12.0, 2, 0.25)
+		_check("same slot %d" % i, m.actor_for("recycle") == recycled)
+		m.unregister_chunk("c5")
+	_check("no new actors after streaming cycles", _created == 3 and m.get_child_count() == 3)
+	_check("frame cadence test site", m.register_site("tick", "flowers", "c6", _spot(0.0), 20.0))
+	m.advance(0.0, Vector3.ZERO, 12.0, 2)
+	m.advance(0.01, Vector3(30.0, 0.0, 0.0), 12.0, 2)
+	_check("no scan on short frame", m.active_ids() == ["tick"])
+	m.advance(0.25, Vector3(30.0, 0.0, 0.0), 12.0, 2)
+	_check("interval scan releases distant actor", m.active_ids().is_empty())
+	m.advance(1.0, Vector3.ZERO, 12.0, 2)
+	_check("advance reactivates nearby actor", m.active_ids() == ["tick"])
+	m.budget.active_limits = Vector3i(0, 2, 3)
+	m.advance(0.0, Vector3.ZERO, 12.0, 0)
+	_check("tier changes reconcile immediately, even if budget zero", m.active_ids().is_empty())
+	m.clear_sites()
+	_check("visibility predicate exercised", _visibility_checks > 0)
+	m.free()
+	print("=== %d passed, %d failed ===" % [_passed, _failed])
+	get_tree().quit(1 if _failed > 0 else 0)
