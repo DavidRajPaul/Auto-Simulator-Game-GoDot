@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://shaders/marina_sea.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground_detail.png" id="2"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/ripple_noise = ExtResource("2")
+shader_parameter/still = false
+shader_parameter/sky_tint = Color(0.72, 0.84, 0.94, 1)
+shader_parameter/sky_reflection = 0.55
+shader_parameter/ripple_strength = 1.0
+shader_parameter/glint = 0.15
+shader_parameter/ripple_tile_m = Vector2(26, 71)
+shader_parameter/ripple_speed = 0.8
+shader_parameter/trough_colour = Color(0.05, 0.22, 0.29, 1)
+shader_parameter/crest_colour = Color(0.14, 0.37, 0.41, 1)

@@ -1,55 +1,68 @@
 shader_type spatial;
-// Low-poly water for canals, ponds and temple tanks (mesh from tools/osm/build_water.py).
-// Mobile-cheap: the mesh is a ~4 m triangle lattice; vertices bob on three slow sine waves and
-// every triangle is shaded FLAT (normal from screen-space derivatives), which gives the faceted
-// low-poly glitter. UV.x carries the distance to the bank: shallow -> deep colour, a soft foam
-// band at the bank, and the shore vertices stay still so the water never pokes through walls.
-render_mode cull_disabled, specular_schlick_ggx;
+// Canals, the Cooum, ponds and temple tanks (one mesh, one draw call: tools/osm/build_water.py).
+// The mesh is a ~4 m triangle lattice: vertices bob a few centimetres and every triangle is shaded
+// FLAT (normal from screen-space derivatives), the low-poly facet look. UV.x = distance to the bank
+// (shallow -> deep, a thin silt line; the shore stays still so water never pokes through walls),
+// UV.y = kind of water: 0 canal, 1 river, 2 pond, 3 temple tank (picks the colours per body).
+#include "res://shaders/water_common.gdshaderinc"
+// shadows_disabled: water mirrors the sky, so cast shadows hardly read on it, and the shadow-map reads
+// they need cost more per pixel than the ripple lookup.
+render_mode cull_disabled, specular_disabled, shadows_disabled;
 
-uniform vec3 shallow_colour : source_color = vec3(0.24, 0.52, 0.47);
-uniform vec3 deep_colour : source_color = vec3(0.07, 0.25, 0.30);
-uniform vec3 foam_colour : source_color = vec3(0.86, 0.92, 0.88);
-uniform float deep_at_m = 9.0;
-uniform float foam_m = 0.9;
-uniform float wave_height = 0.11;
-uniform float wave_speed = 0.6;
+uniform vec3 canal_shallow : source_color = vec3(0.28, 0.35, 0.29);
+uniform vec3 canal_deep : source_color = vec3(0.17, 0.29, 0.29);
+uniform vec3 river_shallow : source_color = vec3(0.36, 0.41, 0.34);
+uniform vec3 river_deep : source_color = vec3(0.15, 0.28, 0.32);
+uniform vec3 pond_shallow : source_color = vec3(0.35, 0.40, 0.25);
+uniform vec3 pond_deep : source_color = vec3(0.18, 0.28, 0.20);
+uniform vec3 tank_shallow : source_color = vec3(0.30, 0.37, 0.27);
+uniform vec3 tank_deep : source_color = vec3(0.13, 0.25, 0.21);
+uniform vec3 silt_colour : source_color = vec3(0.47, 0.46, 0.37);
+uniform vec3 runoff_colour : source_color = vec3(0.36, 0.31, 0.21);
+uniform float deep_at_m = 7.0;
+uniform float silt_m = 0.5;
+uniform float wave_height = 0.045;
+uniform float wave_speed = 0.7;
 // 0 dry -> 1 monsoon: choppier, browner (run-off), set by WorldChunkStreamer with road wetness.
 uniform float monsoon = 0.0;
 
 varying float shore;
-varying float wave;
-
-float waves(vec2 p, float t) {
-	float a = sin(dot(p, vec2(0.21, 0.13)) + t * 1.1);
-	float b = sin(dot(p, vec2(-0.11, 0.27)) * 1.3 + t * 0.8);
-	float c = sin(dot(p, vec2(0.33, -0.19)) * 0.7 + t * 1.6);
-	return (a + b * 0.6 + c * 0.4) / 2.0;
-}
+varying vec2 noise_uv;
+varying vec3 body; // colour by depth: per vertex, the 4 m lattice is finer than the gradient
 
 void vertex() {
 	shore = UV.x;
 	vec2 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
-	float t = TIME * wave_speed * (1.0 + monsoon * 0.8);
-	wave = waves(wp, t);
-	// Banks stay put; the waves grow over the first ~3 m of water.
-	VERTEX.y += wave * wave_height * (1.0 + monsoon) * smoothstep(0.3, 3.0, shore);
+	noise_uv = NOISE_TURN * wp / ripple_tile_m;
+	if (!still) {
+		noise_uv.y += TIME * ripple_speed / ripple_tile_m.y;
+		float t = TIME * wave_speed;
+		float w = sin(dot(wp, vec2(0.41, 0.23)) + t * 1.1) + 0.6 * sin(dot(wp, vec2(-0.29, 0.53)) + t * 0.8);
+		// Banks stay put; the waves grow over the first ~3 m of water.
+		VERTEX.y += w * wave_height * (1.0 + monsoon) * smoothstep(0.3, 3.0, shore);
+	}
+	vec3 shallow = UV.y < 0.5 ? canal_shallow : (UV.y < 1.5 ? river_shallow : (UV.y < 2.5 ? pond_shallow : tank_shallow));
+	vec3 deep = UV.y < 0.5 ? canal_deep : (UV.y < 1.5 ? river_deep : (UV.y < 2.5 ? pond_deep : tank_deep));
+	body = mix(mix(shallow, deep, smoothstep(0.0, deep_at_m, shore)), runoff_colour, monsoon * 0.5);
 }
 
 void fragment() {
-	// Flat per-triangle normal: the low-poly facet look, no normal map needed.
+	// Flat per-triangle normal: the low-poly facets, no normal map needed.
 	// (dFdy runs down the screen in Godot's view space, hence y then x for an outward normal.)
 	vec3 n = normalize(cross(dFdy(VERTEX), dFdx(VERTEX)));
 	NORMAL = n.y < -0.2 ? -n : n;
-	float depth = smoothstep(0.0, deep_at_m, shore);
-	vec3 col = mix(shallow_colour, deep_colour, depth);
-	col = mix(col, vec3(0.30, 0.27, 0.18), monsoon * 0.45);
-	// Crest highlight on the facets that face the light most (stylised, not physical).
-	col += vec3(0.06, 0.08, 0.07) * smoothstep(0.55, 0.95, wave);
-	// Foam: a hard-edged band at the bank that breathes a little.
-	float f = 1.0 - smoothstep(foam_m * (0.7 + 0.3 * sin(TIME * 1.3 + shore * 3.0)), foam_m * 1.25, shore);
-	col = mix(col, foam_colour, f * 0.85);
-	ALBEDO = col;
-	ROUGHNESS = mix(0.12, 0.6, f);
-	METALLIC = 0.0;
-	SPECULAR = 0.65;
+	v_rip = still ? 0.0 : ripples(noise_uv);
+	ALBEDO = mix(silt_colour, body * (1.0 + v_rip * ripple_strength * 1.5), clamp(shore / silt_m, 0.4, 1.0));
+	v_sky = mirror(dot(NORMAL, VIEW), v_rip);
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
+}
+
+void light() {
+	vec3 lit = sky_light(LIGHT_COLOR);
+	DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * lit;
+	if (LIGHT_IS_DIRECTIONAL) {
+		float s = dot(NORMAL, normalize(LIGHT + VIEW)) + v_rip * 0.012;
+		SPECULAR_LIGHT += lit * (sky_tint * v_sky + clamp((s - 0.992) * 125.0, 0.0, 1.0) * glint * SPECULAR_AMOUNT);
+	}
 }

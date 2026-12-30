@@ -2733,6 +2733,12 @@ const GHAT_STONE: Color = Color(0.50, 0.48, 0.45) # granite
 const HAZARD_YELLOW: Color = Color(0.96, 0.78, 0.10)
 const HAZARD_BLACK: Color = Color(0.10, 0.10, 0.10)
 
+## A water preset, ready to use: its own copy (weather changes it), still on the Low graphics preset.
+static func water_material(path: String) -> ShaderMaterial:
+	var mat: ShaderMaterial = (load(path) as ShaderMaterial).duplicate() as ShaderMaterial
+	mat.set_shader_parameter("still", int(GameState.settings.get("graphics", 1)) == 0)
+	return mat
+
 func _build_water() -> bool:
 	var f: FileAccess = FileAccess.open(world_dir.path_join("water.json"), FileAccess.READ)
 	if f == null:
@@ -2746,9 +2752,14 @@ func _build_water() -> bool:
 		var verts: PackedVector3Array = PackedVector3Array()
 		var uvs: PackedVector2Array = PackedVector2Array()
 		var normals: PackedVector3Array = PackedVector3Array()
+		# "kinds" = [first vertex, kind] per body of water: UV.y picks its colours in the shader.
+		var kinds: Array = surf.get("kinds", [])
+		var body: int = -1
 		for i: int in d.size():
+			while body + 1 < kinds.size() and int(kinds[body + 1][0]) <= i:
+				body += 1
 			verts.append(Vector3(float(v[i * 2]), WATER_Y, float(v[i * 2 + 1])))
-			uvs.append(Vector2(float(d[i]), 0.0))
+			uvs.append(Vector2(float(d[i]), float(kinds[body][1]) if body >= 0 else 0.0))
 			normals.append(Vector3.UP)
 		var idx: PackedInt32Array = PackedInt32Array()
 		for t: Variant in ix:
@@ -2761,8 +2772,7 @@ func _build_water() -> bool:
 		arrays[Mesh.ARRAY_INDEX] = idx
 		var mesh: ArrayMesh = ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		_water_mat = ShaderMaterial.new()
-		_water_mat.shader = load("res://shaders/water_lowpoly.gdshader") as Shader
+		_water_mat = water_material("res://assets/materials/water_inland.tres")
 		var mi: MeshInstance3D = MeshInstance3D.new()
 		mi.name = "Area_water"
 		mi.mesh = mesh

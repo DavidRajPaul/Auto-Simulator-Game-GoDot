@@ -76,7 +76,7 @@ Not in 1.0. Graphics ideas come from a tester who is a 3D designer, checked agai
 
 - [ ] Normal and roughness maps on roads and buildings (today only the player's auto has them)
 - [ ] Ambient occlusion baked into the textures (real-time AO needs Forward+, the game uses the Mobile renderer)
-- [ ] Better water: sky reflection with Fresnel, more realistic waves
+- [ ] Better water: material pass (Fresnel sky tint, ripples, per-type colours) in review for 1.1; more realistic waves still open
 - [ ] Fresnel rim light on the auto
 - [ ] Softer skin (subsurface look) on people; today only leaves let light through
 - [ ] Shadow quality pass: more softness choices, and soft shadows on Low if budget phones can afford them

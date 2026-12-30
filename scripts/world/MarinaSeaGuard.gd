@@ -1,7 +1,7 @@
 extends Node
 ## Sea hazard and ocean visual patch for existing OSM-based Marina sea polygon.
 const AREA_PATH: String = "res://data/world/areas.json"
-const OCEAN_SHADER: String = "res://shaders/marina_sea.gdshader"
+const OCEAN_MATERIAL: String = "res://assets/materials/water_ocean.tres"
 const CHECK_S: float = 0.1
 var _polys: Array[PackedVector2Array] = []
 var _safe: Transform3D = Transform3D.IDENTITY
@@ -19,8 +19,7 @@ func _ready() -> void:
 		for p: Array in raw:
 			poly.append(Vector2(float(p[0]), float(p[1])))
 		_polys.append(poly)
-	_sea_material = ShaderMaterial.new()
-	_sea_material.shader = load(OCEAN_SHADER) as Shader
+	_sea_material = WorldChunkStreamer.water_material(OCEAN_MATERIAL)
 
 func _physics_process(delta: float) -> void:
 	_elapsed += delta
