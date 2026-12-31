@@ -11,6 +11,7 @@ uniform sampler2D weave : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D bump : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform vec3 mover_pos = vec3(1.0e6, 0.0, 1.0e6);
 uniform float mover_speed = 0.0;
+uniform float day = 1.0;
 
 void vertex() {
 	float w = UV2.x * UV2.x;
@@ -35,5 +36,5 @@ void fragment() {
 	SPECULAR = 0.25;
 	// Sunlight through thin cloth keeps the underside from going black.
 	BACKLIGHT = pow(base, vec3(2.2)) * 0.35;
-	EMISSION = ALBEDO * 0.12; // the Compatibility renderer has no backlight: keep the underside readable
+	EMISSION = ALBEDO * 0.3 * day; // the Compatibility renderer has no backlight: keep the underside readable
 }

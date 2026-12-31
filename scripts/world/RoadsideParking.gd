@@ -154,6 +154,9 @@ static func populate(chunk: Node3D, world_dir: String, key: Vector2i, ground: Ca
 			var pkey: String = PaintSwap.key_of(model_path)
 			var swap: ShaderMaterial = PaintSwap.material_for(mi.mesh.surface_get_material(0), pkey, true) if pkey != "" and mi.mesh.get_surface_count() == 1 else null
 			mm.use_custom_data = swap != null
+			# Compatibility (GL) renderer: custom data without per-instance colours shifts the vertex
+			# colours, so vertex-painted cars drew as one flat shape. White colours fix it.
+			mm.use_colors = swap != null
 			mm.mesh = mi.mesh
 			mm.instance_count = records.size()
 			var inst: MultiMeshInstance3D = MultiMeshInstance3D.new()
@@ -177,6 +180,8 @@ static func populate(chunk: Node3D, world_dir: String, key: Vector2i, ground: Ca
 				var origin: Vector3 = _spot(rec, ground)
 				var placement: Transform3D = Transform3D(Basis(Vector3.UP, yaw), origin)
 				mm.set_instance_transform(i, placement * fit_transform * relative)
+				if mm.use_colors:
+					mm.set_instance_color(i, Color.WHITE)
 				if swap != null:
 					var h: int = absi(int(origin.x * 13.0) * 31 + int(origin.z * 7.0))
 					var pc: Color = PaintSwap.NO_PAINT

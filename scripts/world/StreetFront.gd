@@ -19,8 +19,8 @@ const GRANITE: Color = Color(0.52, 0.5, 0.47)
 const WOOD: Color = Color(0.4, 0.26, 0.15)
 const STEEL: Color = Color(0.3, 0.32, 0.34)
 const BAMBOO: Color = Color(0.55, 0.45, 0.25)
-const TARP: Array[Color] = [Color(0.12, 0.3, 0.72), Color(0.12, 0.3, 0.72), Color(0.1, 0.45, 0.35), Color(0.62, 0.16, 0.12),
-	Color(0.82, 0.68, 0.45), Color(0.45, 0.2, 0.45)]
+const TARP: Array[Color] = [Color(0.2, 0.46, 0.92), Color(0.2, 0.46, 0.92), Color(0.16, 0.62, 0.48), Color(0.82, 0.26, 0.18),
+	Color(0.9, 0.76, 0.52), Color(0.66, 0.34, 0.66)]
 const GOODS: Array[Color] = [Color(0.95, 0.72, 0.1), Color(0.86, 0.2, 0.16), Color(0.95, 0.45, 0.1), Color(0.2, 0.55, 0.25),
 	Color(0.93, 0.92, 0.86), Color(0.2, 0.42, 0.75), Color(0.75, 0.25, 0.55), Color(0.72, 0.6, 0.35)]
 ## Umbrella stalls seen at the gates: world x, z, yaw of the counter.
@@ -57,7 +57,9 @@ func _process(delta: float) -> void:
 	_night_wait -= delta
 	if _night_wait <= 0.0: # boards light up with the facade windows
 		_night_wait = 1.0
-		_signs.emission_energy_multiplier = 0.6 * (1.0 - smoothstep(-0.05, 0.2, Atmosphere.sun_height(GameState.shift_minute)))
+		var night: float = 1.0 - smoothstep(-0.05, 0.2, Atmosphere.sun_height(GameState.shift_minute))
+		_signs.emission_energy_multiplier = 0.6 * night
+		_cloth.set_shader_parameter("day", 1.0 - night)
 
 static func _hash(n: int) -> int:
 	return absi((n * 2654435761) ^ (n >> 7)) & 0x7FFFFFFF

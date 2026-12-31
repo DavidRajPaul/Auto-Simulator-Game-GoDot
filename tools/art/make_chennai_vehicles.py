@@ -43,7 +43,7 @@ TYRE = (22, 22, 24)
 PLASTIC = (48, 49, 52)
 ENGINE = (92, 94, 98)
 CHROME = (176, 180, 186)
-GLASS = (38, 48, 58)
+GLASS = (128, 158, 186)
 LAMP = (246, 240, 208)
 TAIL = (176, 22, 24)
 AMBER = (232, 140, 28)
@@ -772,7 +772,7 @@ def bicycle() -> Mesh:
 def _car_wheels(m: Mesh, w_at, r: float, zs, t: float = 0.09) -> None:
     for z in zs:
         for s in (-1.0, 1.0):
-            xc = s * (w_at(z) - t - 0.012)
+            xc = s * (w_at(z) - t * 0.8 + 0.022)
             _tyre(m, z, r, t, PLASTIC, xc, 18)
             xo = xc + s * t * 0.82
             m.disc_x(min(xc - s * t * 0.8, xo), max(xc - s * t * 0.8, xo), r, z, r * 0.745, PLASTIC, 18, CHROME)
@@ -822,7 +822,10 @@ def _car(P: dict) -> Mesh:
     def w_at(z: float) -> float:
         s_f = max(0.0, min(1.0, (z - (mid + 0.3 * length)) / (0.2 * length)))
         s_r = max(0.0, min(1.0, ((mid - 0.3 * length) - z) / (0.2 * length)))
-        return hw * (1.0 - taper_f * s_f * s_f - taper_r * s_r * s_r)
+        # Rounded corners in plan: the last 0.4 m pulls in towards the bumper.
+        e_f = max(0.0, (z - (z1 - 0.4)) / 0.4) if taper_f > 0.0 else 0.0
+        e_r = max(0.0, ((z0 + 0.4) - z) / 0.4) if taper_r > 0.0 else 0.0
+        return hw * (1.0 - taper_f * s_f * s_f - taper_r * s_r * s_r) * (1.0 - 0.11 * e_f ** 3 - 0.09 * e_r ** 3)
 
     def ring(z: float, end: bool) -> list:
         w, b, t = w_at(z), beltline(z), top(z)
@@ -837,7 +840,8 @@ def _car(P: dict) -> Mesh:
             return (w - 0.015) + (wt - (w - 0.015)) * ((y - b) / max(t - b, 1e-6))
 
         c = crown * (0.4 + 0.6 * f)
-        pts = [(0.0, yb), (w * 0.8, yb), (w, yb + 0.07), (w, b - 0.05), (w - 0.015, b), (xg(y5), y5), (xg(y6), y6), (wt, t - 0.012), (wt * 0.55, t + c * 0.8), (0.0, t + c)]
+        # A tucked sill, a swelling door skin and a shoulder crease: the flank is not a flat slab.
+        pts = [(0.0, yb), (w * 0.8, yb), (w - 0.035, yb + 0.07), (w + 0.018, yb + (b - yb) * 0.55), (w + 0.004, b - 0.07), (w - 0.015, b), (xg(y5), y5), (xg(y6), y6), (wt, t - 0.012), (wt * 0.55, t + c * 0.8), (0.0, t + c)]
         if end:
             ym = (yb + t) * 0.5
             pts = [(x * 0.9, ym + (y - ym) * 0.86) for (x, y) in pts]
@@ -862,9 +866,9 @@ def _car(P: dict) -> Mesh:
         if j <= 1:
             return PLASTIC
         tall = top(zm) - beltline(zm) > 0.14
-        if j == 5 and tall and glass_rear - 0.005 <= zm <= cowl - 0.03 and not any(abs(zm - pz) < 0.04 for pz in pillars):
+        if j == 6 and tall and glass_rear - 0.005 <= zm <= cowl - 0.03 and not any(abs(zm - pz) < 0.04 for pz in pillars):
             return GLASS
-        if j >= 7 and (atop + 0.05 < zm < cowl - 0.06 or (rear_glass and rbase + 0.07 < zm < rend - 0.05)):
+        if j >= 8 and (atop + 0.05 < zm < cowl - 0.06 or (rear_glass and rbase + 0.07 < zm < rend - 0.05)):
             return GLASS
         return BODY
 
@@ -881,20 +885,27 @@ def _car(P: dict) -> Mesh:
     _car_wheels(m, w_at, r, P["wheels"])
     for wz in P["wheels"]:
         arch = [(wz + (r + 0.065) * math.cos(math.radians(a)), max(floor + 0.07, r + (r + 0.065) * math.sin(math.radians(a)))) for a in range(0, 181, 15)]
-        m.panel(arch, lambda z, _y: w_at(z), BLACK, 0.003)
+        m.panel(arch, lambda z, _y: w_at(z), BLACK, 0.022)
+        lip = [(wz + rr * math.cos(math.radians(a)), r + rr * math.sin(math.radians(a))) for rr, angles in ((r + 0.115, range(0, 181, 20)), (r + 0.06, range(180, -1, -20))) for a in angles]
+        m.panel(lip, lambda z, _y: w_at(z), BODY if P.get("body_arches", True) else PLASTIC, 0.03)
     # Door seams, handles and mirrors.
     for dz in P.get("seams", []):
-        m.panel([(dz - 0.006, floor + 0.09), (dz + 0.006, floor + 0.09), (dz + 0.006, belt - 0.05), (dz - 0.006, belt - 0.05)], lambda z, _y: w_at(z), PLASTIC, 0.003)
+        m.panel([(dz - 0.006, floor + 0.09), (dz + 0.006, floor + 0.09), (dz + 0.006, belt - 0.05), (dz - 0.006, belt - 0.05)], lambda z, _y: w_at(z), PLASTIC, 0.022)
+    # Bright trim under the windows, a dark rubbing strip low on the doors, and a glint across each window.
+    g0, g1 = P.get("glass_rear", rend) + 0.06, cowl - 0.12
+    m.panel([(g0, belt - 0.008), (g1, belt - 0.008), (g1, belt + 0.018), (g0, belt + 0.018)], lambda z, _y: w_at(z), CHROME, 0.012)
+    m.panel([(P["wheels"][-1] + r + 0.13, floor + 0.2), (P["wheels"][0] - r - 0.13, floor + 0.2), (P["wheels"][0] - r - 0.13, floor + 0.26),
+        (P["wheels"][-1] + r + 0.13, floor + 0.26)], lambda z, _y: w_at(z), PLASTIC, 0.03) if len(P["wheels"]) > 1 else None
     for hz in P.get("handles", []):
         for s in (-1.0, 1.0):
-            m.box((s * (w_at(hz) + 0.012) - 0.012, belt - 0.13, hz - 0.07), (s * (w_at(hz) + 0.012) + 0.012, belt - 0.10, hz + 0.07), PLASTIC)
+            m.box((s * (w_at(hz) + 0.022) - 0.012, belt - 0.13, hz - 0.07), (s * (w_at(hz) + 0.022) + 0.012, belt - 0.10, hz + 0.07), PLASTIC)
     for s in (-1.0, 1.0):
         mx, my, mz = s * (w_at(cowl) + 0.085), belt + 0.06, cowl - 0.20
         m.blob([(mx, my, mz - 0.05, 0.03, 0.03), (mx, my, mz, 0.075, 0.055), (mx, my, mz + 0.04, 0.06, 0.045)], BODY if P.get("body_mirrors", True) else PLASTIC, 8)
         m.box((min(mx, s * w_at(cowl)), my - 0.02, mz - 0.02), (max(mx, s * w_at(cowl)), my, mz + 0.02), PLASTIC)
     # Nose: lamps, grille, lower intake, plate.  Tail: lamps, plate, reflector strip.
     nose, tail = rings[-1], rings[0]
-    nw, n_top, n_bot = nose[3][0], nose[7][1], nose[0][1]
+    nw, n_top, n_bot = nose[4][0], nose[8][1], nose[0][1]
     zf, zr = z1 + 0.004, z0 - 0.004
     lamp_lo, lamp_hi = n_top - P.get("lamp_drop", 0.2), n_top - 0.06
     for s in (-1.0, 1.0):
@@ -904,7 +915,7 @@ def _car(P: dict) -> Mesh:
     m.quad((-nw * 0.34, (lamp_lo + lamp_hi) * 0.5 - 0.012, zf + 0.002), (nw * 0.34, (lamp_lo + lamp_hi) * 0.5 - 0.012, zf + 0.002), (nw * 0.34, (lamp_lo + lamp_hi) * 0.5 + 0.004, zf + 0.002), (-nw * 0.34, (lamp_lo + lamp_hi) * 0.5 + 0.004, zf + 0.002), CHROME, (0, 0, 1))
     m.quad((-nw * 0.72, n_bot + 0.05, zf), (nw * 0.72, n_bot + 0.05, zf), (nw * 0.62, n_bot + 0.19, zf), (-nw * 0.62, n_bot + 0.19, zf), BLACK, (0, 0, 1))
     m.box((-0.24, n_bot + 0.215, zf - 0.004), (0.24, n_bot + 0.315, zf + 0.004), PLATE)
-    tw, t_top, t_bot = tail[3][0], tail[4][1], tail[0][1]
+    tw, t_top, t_bot = tail[4][0], tail[5][1], tail[0][1]
     for s in (-1.0, 1.0):
         m.quad((s * tw * 0.62, t_top - 0.30, zr), (s * tw * 0.95, t_top - 0.30, zr), (s * tw * 0.95, t_top - 0.07, zr), (s * tw * 0.62, t_top - 0.10, zr), TAIL, (0, 0, -1))
         m.quad((s * tw * 0.62, t_top - 0.30, zr - 0.002), (s * tw * 0.95, t_top - 0.30, zr - 0.002), (s * tw * 0.95, t_top - 0.25, zr - 0.002), (s * tw * 0.62, t_top - 0.25, zr - 0.002), LAMP, (0, 0, -1))

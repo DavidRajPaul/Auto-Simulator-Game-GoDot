@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Parked vehicles round Parthasarathy Temple, as on the real streets (owner request, 31 Dec).
+"""Parked vehicles, police barricades and kolams round Parthasarathy Temple (owner requests, 31 Dec).
 
 Two-wheelers in rows along the temple's north and south walls (kind 0), and cars (1) and share
 autos (2) along the kerbs of the streets round it. A parked car or auto keeps LANE_M clear on
@@ -21,6 +21,10 @@ LANE_M = 2.4   # nearest any parked car or auto comes to a road centre line
 HALF = {1: (1.9, 0.85), 2: (1.45, 0.7)}  # half length, half width
 SIZE = 250.0
 MARK = 1231
+# Police barricades flanking the east gate (x, z), in a line north-south; the way in stays open.
+BARRICADES = ((1949.5, -557.0), (1949.5, -554.8), (1949.5, -545.2), (1949.5, -543.0))
+MAX_KOLAMS = 45
+KOLAM_Y = -98.0  # below -50: take the drawn ground
 
 
 def seg_dist(p, a, b) -> float:
@@ -45,25 +49,59 @@ def chunk_of(x, z):
 def main() -> int:
     rng = random.Random(MARK)
     roads = []
-    for e in json.loads((WORLD / "road_graph.json").read_text())["edges"]:
+    graph = json.loads((WORLD / "road_graph.json").read_text())
+    degree: dict = {}
+    for e in graph["edges"]:
+        for n in (e["a"], e["b"]):
+            degree[n] = degree.get(n, 0) + 1
+    junctions = [graph["nodes"][n] for n, k in degree.items() if k >= 3]
+    for e in graph["edges"]:
         pts = e["pts"]
         for a, b in zip(pts, pts[1:]):
             roads.append((tuple(a), tuple(b), e["w"] * 0.5))
     x0, z0, x1, z1 = BOX
     keys = {chunk_of(x, z) for x in (x0 - 20, x1 + 20) for z in (z0 - 20, z1 + 20)}
     keys |= {chunk_of(x, z) for x, z, *_ in ((1830.0, -531.0), (1940.0, -574.0))}
-    dress, blds = {}, []
+    dress, blds, homes = {}, [], []
     for i, j in keys:
         f = WORLD / "dress" / f"c_{i}_{j}.json"
         if f.exists():
             d = json.loads(f.read_text())
-            d["parking"] = [p for p in d.get("parking", []) if not (len(p) > 4 and p[4] == MARK)]
+            for key, n in (("parking", 4), ("barricades", 4)):
+                if key in d:
+                    d[key] = [p for p in d[key] if not (len(p) > n and p[n] == MARK)]
+            if "kolams" in d:  # these records take no extra field: the height marks ours
+                d["kolams"] = [k for k in d["kolams"] if k[4] != KOLAM_Y]
             dress[(i, j)] = d
         c = WORLD / "chunks" / f"c_{i}_{j}.json"
         if c.exists():
             for b in json.loads(c.read_text()).get("blds", []):
                 p = b["p"]
                 blds.append(list(zip(p[0::2], p[1::2])))
+                if b.get("t") in ("ah", "hs", "ih", "tn", "ap") and b.get("fw"):
+                    homes.append((blds[-1], b["fw"][0][0]))
+    for x, z in BARRICADES:
+        d = dress.get(chunk_of(x, z))
+        if d is not None:
+            d.setdefault("barricades", []).append([x, z, 0.0, 0, MARK])
+    kolams = 0
+    for poly, wall in sorted(homes, key=lambda h: h[0][0]):
+        (ax, az), (bx, bz) = poly[wall - 1], poly[wall]
+        ln = math.hypot(bx - ax, bz - az)
+        mx, mz = (ax + bx) * 0.5, (az + bz) * 0.5
+        if not (x0 <= mx <= x1 and z0 <= mz <= z1) or ln < 2.4 or kolams >= MAX_KOLAMS:
+            continue
+        nx, nz = (bz - az) / ln, -(bx - ax) / ln
+        if in_poly((mx + nx * 0.3, mz + nz * 0.3), poly):
+            nx, nz = -nx, -nz
+        x, z = mx + nx * 0.95, mz + nz * 0.95
+        d = dress.get(chunk_of(x, z))
+        near_road = any(seg_dist((x, z), a, b) < h + 0.15 for a, b, h in roads)
+        if d is None or near_road or any(in_poly((x, z), q) for q in blds) \
+                or any(math.hypot(x - k[0], z - k[1]) < 2.0 for k in d.get("kolams", [])):
+            continue
+        d.setdefault("kolams", []).append([round(x, 2), round(z, 2), round(math.atan2(nx, nz), 3), rng.randrange(4), KOLAM_Y])
+        kolams += 1
     busy = []  # (x, z, radius)
     for d in dress.values():
         for key, r in (("trees", 0.6), ("poles", 0.4), ("lamps", 0.4), ("stalls", 1.6), ("barricades", 1.4), ("xfmr", 1.8),
@@ -121,11 +159,14 @@ def main() -> int:
                     continue
                 if any(in_poly(c, poly) for c in corners for poly in blds):
                     continue
+                if any(math.hypot(x - jx, z - jz) < 9.0 + hl for jx, jz in junctions):
+                    continue
                 if free(x, z, hl):
                     put(x, z, math.atan2(ux * side, uz * side), kind)
 
     for (i, j), d in dress.items():
         (WORLD / "dress" / f"c_{i}_{j}.json").write_text(json.dumps(d, separators=(",", ":")))
+    print(f"temple barricades: {len(BARRICADES)}, kolams: {kolams}")
     print(f"temple parking: {added[0]} two-wheelers, {added[1]} cars, {added[2]} autos")
     return 0
 

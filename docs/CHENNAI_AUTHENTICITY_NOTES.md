@@ -54,5 +54,6 @@ Check both renderers: the Mobile renderer on phones and GL Compatibility.
   (a shader look, not a cloth solver; other vehicles do not disturb it).
 - Shop names are invented (`tools/art/make_street_front.py`). Never copy a real business name.
 - Parked cars and share autos: `tools/osm/place_temple_parking.py` (lanes stay open); extra overhead cables are drawn by StreetFront.
-- Still missing compared with the real streets: police barricades at the east gate,
-  more kolams, autos parked along the temple wall.
+- East gate police barricades and doorstep kolams: same script.
+- Render checks must use the Mobile renderer (`--rendering-method mobile`, needs mesa-vulkan-drivers here):
+  the Compatibility renderer drew parked vertex-painted cars as flat shapes (fixed in RoadsideParking).

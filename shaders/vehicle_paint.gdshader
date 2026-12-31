@@ -37,6 +37,6 @@ void fragment() {
 	ALBEDO = c;
 	// Paint is a soft gloss, glass a dark mirror, everything else matte.
 	ROUGHNESS = mix(mix(0.7, 0.36, body), 0.08, glass);
-	METALLIC = 0.0;
+	METALLIC = 0.55 * glass; // the windows pick up the sky instead of reading as black holes
 	SPECULAR = mix(mix(0.5, 0.6, body), 0.9, glass);
 }
