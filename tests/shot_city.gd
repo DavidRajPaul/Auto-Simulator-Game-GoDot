@@ -154,12 +154,13 @@ func _run() -> void:
 		tea_cam.look_at(shop.to_global(Vector3(0.245, 1.45, -0.5)))
 		(city.get_node("AutoRickshaw") as Node3D).visible = false
 		tea.set_process(false)
-		tea.call("select_near", tea_cam.global_position)
-		if int(tea.get("active")) < 0:
+		tea.call("reconcile_at", tea_cam.global_position)
+		var master: TeaMasterActor = tea.get("master") as TeaMasterActor
+		if master == null or master.activity_id.is_empty():
 			printerr("SHOT_TEA: no active master")
 			get_tree().quit(1)
 			return
-		tea.call("pose", 1.1)
+		master.pose(1.1)
 		var shot_minute: float = float(OS.get_environment("SHOT_MIN")) if OS.has_environment("SHOT_MIN") else 720.0
 		GameState.shift_minute = shot_minute
 		var tea_atmosphere: Atmosphere = city.get_node("Atmosphere") as Atmosphere

@@ -1,9 +1,9 @@
 # Ambient activity engine — foundation (1.1)
  
 The world-local `AmbientActivityManager` is a reusable scheduler for visual ambient actors:
-tea masters, flower sellers, parotta cooks, mechanics, and other everyday activities. This
-PR intentionally **does not wire it into gameplay**, migrate TeaService, or add new art.
-Static shops and existing pedestrians continue operating exactly as before. PR #185 is merged; do not run both independent schedulers for the same activity.
+tea masters, flower sellers, parotta cooks, mechanics, and other everyday activities. PR #186 merged the unwired foundation. The tea kadai integration makes the first real actor
+an opt-in client: one `TeaMasterActor` serving the city-wide baked tea stalls. No new art.
+Static shops and existing pedestrians continue operating as before; there is no second tea scheduler.
 
 ## Lifecycle
 
@@ -18,7 +18,7 @@ Static shops and existing pedestrians continue operating exactly as before. PR #
    `register_site(id, kind, chunk, world_transform, radius_m, Vector2(open_hour, close_hour))`.
    Use a stable ID derived from world data; the chunk ID is a stable string. Duplicate IDs,
    unknown types, invalid inputs and registry overflow return false; retain the existing static
-   representation on failure. Registry is for streamed sites only, not all 63k shop people.
+   representation on failure. Use streamed registration for dynamic chunks; the bounded baked city-prop registry is also supported (186 tea stalls at integration time). Do not register all 63k shop people.
 4. Once per frame, host calls `advance(delta, player_position, shift_hour, graphics_tier, camera)`.
    The world owner obtains inputs from the existing SignalBus/GameState, not fragile node paths.
    The scheduler scans at 4 Hz, immediately on first call / graphics tier change, and never
@@ -61,7 +61,7 @@ duplicate vendors. Activation budget is not a substitute for visual LOD or a mea
 
 - A new site starts only once it is in view, one per pass, so a quick turn can show actors
   appearing. Sites need a static idle representation before a visible kind ships.
-- No per-kind hysteresis or "camera is behind the booth" rule yet; TeaService has both.
+- Per-kind opt-in policy can override distance hysteresis, switching margin and frustum checks. Optional site anchor and rear plane preserve the tea stall rule. Actual occlusion is not implemented.
 - `tests/probe_ambient_scale.tscn` is a synthetic benchmark with empty actors.
 
 ## Tests and rollout
@@ -76,10 +76,18 @@ recycling, visibility grace, distance hysteresis, overnight hours, chunk detach,
 cadence and immediate tier reduction. It is added to the existing Android Build suite.
 Run the scale probe with `res://tests/probe_ambient_scale.tscn`.
 
-Before migrating the tea shop, measure base and feature builds on Moto G40 and OnePlus Pad
+Before shipping the migrated tea shop, measure base and feature builds on Moto G40 and OnePlus Pad
 on the same route, settings, thermal conditions and camera. Compare FrameGuard averages,
 1% lows, worst frame, hitches, pipeline compiles, draw calls and RAM. Include multiple
 visible activities, rapid turns, repeated chunk churn, pause/resume and day/night transitions.
 Check actual camera-facing visuals and ensure no duplicate vendors, disappearing props,
 audio leakage or start-up shader compilation. The existing 150-draw-call limit still applies.
 Do not claim zero regression, Android export acceptance or production readiness without evidence.
+
+## Tea migration
+
+- TeaService owns the permanent furnishings, stable stall indices and one world-local manager. It prewarms one tea master (2 provisional credits) and seals the pool at loading. Future kinds must be prepared before seal; the host can move to a shared world owner when the next adapter is introduced, without changing the scheduler.
+- The existing 5 Hz host scan drives exactly one manager reconciliation. Site selection uses the booth transform, not the actor offset; 45 m strict enter, 52 m strict exit, 10 m active preference and a rear plane at 2.5 m. Frustum scheduling is disabled for this kind to preserve the existing offscreen representation; pose updates remain 30 Hz only when facing the camera. This is not an occlusion test.
+- Stable variant is the original stall index. A monotonic accumulated gameplay clock continues while parked. Ground-snap changes update the selection anchor and actor placement together. City props are built once, not streamed by chunk; invalid stalls are unregistered.
+- ShopPeople's dress-derived building-front people and procedural stall vendors are separate sources from baked city props; the baked tea crowd only creates customers and parked scooters. Coincidental overlap still needs visual checking.
+- No geometry, grip, stream, texture, light or sign changes. Existing visual test thresholds are retained; CI captures merged-baseline and migrated screenshots. Credits are not draw calls. Device measurements remain unverified.
