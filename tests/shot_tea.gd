@@ -3,6 +3,7 @@ extends Node3D
 ## SHOT_OUT=dir, SHOT_SET=views|grip|stages|lip|variants|night|video (comma list). Run under xvfb, not headless.
 
 var _service: Node3D
+var _master: TeaMasterActor
 var _cam: Camera3D
 var _sun: DirectionalLight3D
 var _env: Environment
@@ -36,6 +37,7 @@ func _run() -> void:
 	_service = (load("res://scripts/world/TeaService.gd") as GDScript).new() as Node3D
 	add_child(_service)
 	_service.set_process(false)
+	_master = _service.get("master") as TeaMasterActor
 	_service.call("set_tube_light", 720.0)
 	for i: int in 4:
 		var stall: Node3D = (load("res://assets/models/city/shops/tea_stall_%s.glb" % "abcd"[i]) as PackedScene).instantiate() as Node3D
@@ -60,13 +62,13 @@ func _light(night: bool) -> void:
 		_service.call("set_tube_light", 1200.0 if night else 720.0)
 
 func _select(style: int) -> void:
-	_service.call("select_near", _stalls[style].to_global(Vector3(0, 1.5, -5.0)))
+	_service.call("reconcile_at", _stalls[style].to_global(Vector3(0, 1.5, -5.0)))
 
 ## Camera and target are in the service's space (+Z is the street).
 func _shot(name_: String, eye: Vector3, at: Vector3, fov: float) -> void:
 	_cam.fov = fov
-	_cam.global_position = _service.to_global(eye)
-	_cam.look_at(_service.to_global(at))
+	_cam.global_position = _master.to_global(eye)
+	_cam.look_at(_master.to_global(at))
 	for i: int in 4:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
@@ -77,17 +79,17 @@ func _capture(which: String) -> void:
 	_select(0)
 	if which == "views":
 		for v: Array in views:
-			_service.call("pose", 1.1)
+			_master.pose( 1.1)
 			await _shot(v[0], v[1], Vector3(0, 1.25, 0.2), v[2])
 		await _shot("street", Vector3(1.0, 1.7, 5.5), Vector3(0, 1.3, 0), 50.0)
 	elif which == "stages":
 		for t: float in [0.0, 0.45, 0.75, 1.1, 1.5, 1.95, 2.35, 3.45]:
-			_service.call("pose", t)
+			_master.pose( t)
 			await _shot("stage_%03d" % int(t * 100.0), Vector3(0.25, 1.55, 1.9), Vector3(0, 1.32, 0.4), 40.0)
 	elif which == "grip":
 		for t: float in [0.0, 1.1, 2.0]:
-			_service.call("pose", t)
-			var cups: Array = _service.get("cups")
+			_master.pose( t)
+			var cups: Array = _master.cups
 			for j: int in 2:
 				var c: Vector3 = (cups[j] as Node3D).position + Vector3(0, 0, -0.07)
 				var sx: float = -1.0 if j == 0 else 1.0
@@ -95,8 +97,8 @@ func _capture(which: String) -> void:
 				await _shot("grip%d_%03d_front" % [j, int(t * 100.0)], c + Vector3(sx * 0.12, 0.16, 0.45), c, 28.0)
 	elif which == "lip":
 		for t: float in [0.72, 1.1, 1.62]:
-			_service.call("pose", t)
-			var mugs: Array = _service.get("cups")
+			_master.pose( t)
+			var mugs: Array = _master.cups
 			var src: Vector3 = (mugs[0] as Node3D).position
 			var dst: Vector3 = (mugs[1] as Node3D).position
 			await _shot("lip_%03d" % int(t * 100.0), src + Vector3(0.05, 0.08, 0.55), src, 24.0)
@@ -106,16 +108,16 @@ func _capture(which: String) -> void:
 	elif which == "variants":
 		for style: int in 4:
 			_select(style)
-			_service.call("pose", 1.1)
+			_master.pose( 1.1)
 			await _shot("style_%d" % style, Vector3(1.0, 1.8, 4.2), Vector3(0, 1.45, 0), 50.0)
 	elif which == "video":
 		# One full two-way pour at 30 fps: ffmpeg -framerate 30 -i pour_%03d.png pour.mp4
 		for f: int in 141:
-			_service.call("pose", f / 30.0)
+			_master.pose( f / 30.0)
 			await _shot("pour_%03d" % f, Vector3(0.5, 1.6, 2.2), Vector3(0, 1.3, 0.3), 40.0)
 	elif which == "night":
 		_light(true)
-		_service.call("pose", 1.1)
+		_master.pose( 1.1)
 		await _shot("night_front", Vector3(1.0, 1.7, 4.2), Vector3(0, 1.4, 0), 50.0)
 		await _shot("night_close", Vector3(0.6, 1.6, 2.0), Vector3(0, 1.3, 0.3), 45.0)
 		_light(false)
