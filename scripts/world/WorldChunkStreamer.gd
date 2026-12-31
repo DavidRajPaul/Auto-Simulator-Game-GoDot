@@ -2811,9 +2811,11 @@ const HAZARD_YELLOW: Color = Color(0.96, 0.78, 0.10)
 const HAZARD_BLACK: Color = Color(0.10, 0.10, 0.10)
 
 ## A water preset, ready to use: its own copy (weather changes it), still on the Low graphics preset.
+## The editor has no game settings (autoloads are inactive there), so its map preview shows moving water.
 static func water_material(path: String) -> ShaderMaterial:
 	var mat: ShaderMaterial = (load(path) as ShaderMaterial).duplicate() as ShaderMaterial
-	mat.set_shader_parameter("still", int(GameState.settings.get("graphics", 1)) == 0)
+	var still: bool = false if Engine.is_editor_hint() else int(GameState.settings.get("graphics", 1)) == 0
+	mat.set_shader_parameter("still", still)
 	return mat
 
 func _build_water() -> bool:
