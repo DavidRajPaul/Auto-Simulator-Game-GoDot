@@ -1,3 +1,4 @@
+@tool
 class_name StreetStallKit
 extends RefCounted
 ## Chennai kerb stalls as plain triangles, merged into each chunk's building mesh. +Z faces the

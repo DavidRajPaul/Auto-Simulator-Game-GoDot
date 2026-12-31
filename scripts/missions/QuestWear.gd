@@ -132,6 +132,17 @@ static func _towel(st: SurfaceTool) -> void:
 		line.append(Vector3(0.02, sin(a) * top, lerpf(front, -back, (1.0 - cos(a)) * 0.5)))
 	for i: int in 5:
 		line.append(Vector3(0.016 - 0.003 * i, -0.055 * i, -back - 0.004 * i))
+	_cloth_strip(st, line, half_w)
+
+## The same towel laid along a path measured on one particular body (the player's driver).
+static func draped_towel(line: PackedVector3Array) -> ArrayMesh:
+	var st: SurfaceTool = MeshKit.begin()
+	_cloth_strip(st, line, 0.048)
+	return MeshKit.finish(st, LandmarkKit.material())
+
+static func _cloth_strip(st: SurfaceTool, line: PackedVector3Array, half_w: float) -> void:
+	var cloth: Color = Color(0.9, 0.88, 0.8)
+	var check: Color = Color(0.7, 0.17, 0.15)
 	for i: int in line.size() - 1:
 		var a: Vector3 = line[i]
 		var b: Vector3 = line[i + 1]

@@ -46,6 +46,12 @@ const MODELS: PackedStringArray = [
 	"res://assets/models/people/girl_pavadai_3.glb",
 	"res://assets/models/people/quest/meena.glb",
 	"res://assets/models/police/traffic_constable.glb",
+	"res://assets/models/police/officer_cap.glb",
+	"res://assets/models/police/officer_cap_2.glb",
+	"res://assets/models/police/officer_cap_3.glb",
+	"res://assets/models/police/officer_bare.glb",
+	"res://assets/models/police/officer_bare_2.glb",
+	"res://assets/models/police/officer_bare_3.glb",
 	"res://assets/models/police/traffic_woman.glb",
 	"res://assets/models/police/khaki_woman.glb",
 	"res://assets/models/police/singappen_woman.glb",
@@ -108,7 +114,7 @@ func _run() -> void:
 		_check(length == 2.2, tag + " recites a line with no recording")
 		_check(await _widest(lips, 110) > 0.35, tag + " opens while reciting")
 		model.queue_free()
-	var plain: Node3D = (load("res://assets/models/people/police_m_ips.glb") as PackedScene).instantiate() as Node3D
+	var plain: Node3D = (load("res://assets/models/city/eb_transformer.glb") as PackedScene).instantiate() as Node3D
 	add_child(plain)
 	_check(LipSync.attach(plain) == null, "a model without a mouth is left alone")
 	_check(LipSync.recite(plain, null, 1.0) == 0.0, "and reciting on it says so")

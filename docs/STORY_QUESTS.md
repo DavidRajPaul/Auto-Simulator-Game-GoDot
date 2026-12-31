@@ -226,7 +226,7 @@ ambulance from `MissionDirector`), 170 Rs + 20 XP.
 
 | Who | Model | Wears (QuestWear) | Where |
 |---|---|---|---|
-| Constable Pandian, 22 years with a whistle that has stopped nothing | `police_m_ips` | whistle | the start, Royapettah High Road |
+| Constable Pandian, 22 years with a whistle that has stopped nothing | `police/officer_cap` | whistle | the start, Royapettah High Road |
 | Kanagu akka, vegetable seller | `woman_saree_maroon` | basket, jasmine | stop 1, Westcott Road |
 | Sundar, retired ambulance driver now in an auto | `old_man_veshti` | towel, spectacles | stop 2, Peters Road |
 | Sister Kavitha, the nurse | `woman_coat` | stethoscope, clipboard | stop 3, the hospital gate |

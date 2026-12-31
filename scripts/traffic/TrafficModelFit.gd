@@ -68,15 +68,33 @@ static func lowest_world_y(node: Node3D) -> float:
 		if mi.mesh == null:
 			continue
 		var b: AABB = mi.get_aabb()
+		var mxf: Transform3D = world_xf(mi)
 		for i: int in 8:
-			lo = minf(lo, (mi.global_transform * b.get_endpoint(i)).y)
-	return lo if lo != INF else node.global_position.y
+			lo = minf(lo, (mxf * b.get_endpoint(i)).y)
+	return lo if lo != INF else world_xf(node).origin.y
 
 ## Stands `node` on world height `ground_y` whatever its parents' transforms are.
 static func stand_on_world(node: Node3D, ground_y: float) -> void:
+	if not node.is_inside_tree():
+		# Built off the tree (the editor's map preview builds landmarks that way): the same sum
+		# over the parents' transforms that global_position would give.
+		node.position.y += ground_y - lowest_world_y(node)
+		return
 	var gp: Vector3 = node.global_position
 	gp.y += ground_y - lowest_world_y(node)
 	node.global_position = gp
+
+## A node's world transform; off the tree, its parents' transforms multiplied up to the top.
+static func world_xf(node: Node3D) -> Transform3D:
+	if node.is_inside_tree():
+		return node.global_transform
+	var xf: Transform3D = node.transform
+	var p: Node = node.get_parent()
+	while p != null:
+		if p is Node3D:
+			xf = (p as Node3D).transform * xf
+		p = p.get_parent()
+	return xf
 
 ## Bounding box of every mesh under `model`, expressed in `space` (which must be untransformed).
 static func _bounds(model: Node3D, space: Node3D) -> AABB:

@@ -37,5 +37,11 @@ Nov 20: the saree, churidar and pavadai women were rebuilt with faces and hands 
 | `assets/models/people/school_girl_blue.glb` | school children (owner-supplied, Dec 29) | Owner-generated with Tripo AI; uniform, small marks and proportions varied (`tools/assets/add_school_children.py`) |
 | `assets/models/people/school_girl_mustard.glb` | school children (owner-supplied, Dec 29) | Owner-generated with Tripo AI; uniform, small marks and proportions varied (`tools/assets/add_school_children.py`) |
 | `assets/models/police/traffic_constable.glb` | police_src.glb (owner-supplied, Dec 28) | Owner-generated with Tripo AI |
+| `assets/models/police/officer_cap.glb` | police_officer/cap.glb (owner-supplied, Dec 30) | Owner-generated with Tripo AI |
+| `assets/models/police/officer_cap_2.glb` | police_officer/cap.glb (owner-supplied, Dec 30) | Owner-generated with Tripo AI; skin, face and build varied |
+| `assets/models/police/officer_cap_3.glb` | police_officer/cap.glb (owner-supplied, Dec 30) | Owner-generated with Tripo AI; skin, face and build varied |
+| `assets/models/police/officer_bare.glb` | police_officer/bare.glb (owner-supplied, Dec 30) | Owner-generated with Tripo AI |
+| `assets/models/police/officer_bare_2.glb` | police_officer/bare.glb (owner-supplied, Dec 30) | Owner-generated with Tripo AI; skin, face and build varied |
+| `assets/models/police/officer_bare_3.glb` | police_officer/bare.glb (owner-supplied, Dec 30) | Owner-generated with Tripo AI; skin, face and build varied |
 
 `old_man_veshti*`, `young_man*`, `man_casual*`, `man_lungi*`, `girl_churidar*`, `woman_coat*`, `girl_pavadai*` and `quest/meena.glb`: the owner's own Tripo characters (`tools/assets/add_street_people.py`).
