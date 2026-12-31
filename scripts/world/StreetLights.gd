@@ -26,8 +26,8 @@ extends Node3D
 const REC: int = 7 # x, y, z, road dir x, road dir z, kind, ground y
 const HEIGHT: PackedFloat32Array = [9.0, 10.0, 6.5] # kerb, median, EB bracket (fitting height)
 const INTENSITY: PackedFloat32Array = [1.0, 1.15, 0.6]
-## Fitting colour (linear): cool-white LED retrofits on the main roads, warmer brackets.
-const TINT: Array[Color] = [Color(0.93, 0.96, 1.0), Color(0.9, 0.95, 1.0), Color(1.0, 0.9, 0.74)]
+## Fitting colour (linear): warm-white LED on the main roads, amber brackets on side streets.
+const TINT: Array[Color] = [Color(1.0, 0.87, 0.68), Color(1.0, 0.85, 0.65), Color(1.0, 0.72, 0.45)]
 const POOL_M: float = 170.0
 const LENS_M: float = 520.0
 const MAX_POOLS: int = 220
