@@ -24,6 +24,7 @@ import json
 import math
 import random
 import re
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -50,15 +51,38 @@ FIXTURES = {"booths": 3.5, "poles": 0.9, "lamps": 0.9, "xfmr": 3.5, "barricades"
 FIXTURE_FILES = ("signal_posts.json", "street_signs.json", "police_booths.json", "carts.json", "road_works.json",
                  "roundabouts.json", "sound_spots.json")
 ZONE = "anna_salai"
+# Dec 31 owner report: round Parthasarathy Temple the real streets (Triplicane) are unbroken
+# fronts of narrow 1-4 floor houses with shops below. Same pass, narrower and lower lots, only
+# inside this box, flagged "f": 5 so each pass replaces only its own lots.
+PASSES = (
+    {"flag": 4, "roads": FRONTAGE_ROADS, "box": None, "zone": ZONE, "widths": WIDTHS, "depths": DEPTHS,
+     "min_depth": MIN_DEPTH, "floors": ((0.6, 3, 3), (0.9, 6, 3), (1.01, 9, 3))},
+    {"flag": 5, "roads": None, "box": (1740.0, -640.0, 2080.0, -460.0), "zone": "mylapore", "widths": (4.0, 8.0),
+     "depths": (7.0, 13.0), "min_depth": 4.0, "floors": ((0.18, 1, 1), (0.5, 2, 1), (0.85, 3, 1), (1.01, 4, 1))},
+)
 
 
 def load(path: Path):
     return json.loads(path.read_text())
 
 
+def inside(box, x: float, z: float) -> bool:
+    return box is None or (box[0] <= x <= box[2] and box[1] <= z <= box[3])
+
+
 def main() -> int:
+    only = {int(a.split("=")[1]) for a in sys.argv[1:] if a.startswith("--flag=")}
+    for cfg in PASSES:
+        if not only or cfg["flag"] in only:
+            frontage(cfg)
+    return 0
+
+
+def frontage(cfg: dict) -> None:
+    flag, zone = cfg["flag"], cfg["zone"]
     graph = load(WORLD / "road_graph.json")
-    edges = [e for e in graph["edges"] if e.get("n") in FRONTAGE_ROADS and len(e["pts"]) >= 2]
+    edges = [e for e in graph["edges"] if (cfg["roads"] is None or e.get("n") in cfg["roads"]) and len(e["pts"]) >= 2
+             and any(inside(cfg["box"], p[0], p[1]) for p in e["pts"])]
     xs = [p[0] for e in edges for p in e["pts"]]
     zs = [p[1] for e in edges for p in e["pts"]]
     ox, oz = min(xs) - 80.0, min(zs) - 80.0
@@ -80,7 +104,7 @@ def main() -> int:
                 continue
             d = load(f)
             before = len(d.get("blds", []))
-            d["blds"] = [b for b in d.get("blds", []) if b.get("f") != 4]
+            d["blds"] = [b for b in d.get("blds", []) if b.get("f") != flag]
             removed_prev += before - len(d["blds"])
             chunks[f] = d
             for kind, part in d.get("surf", {}).items():
@@ -189,13 +213,14 @@ def main() -> int:
             ux, uz = (b[0] - a[0]) / seg, (b[1] - a[1]) / seg
             for k in range(int(seg / STEP)):
                 t = k * STEP
-                stations.append((a[0] + ux * t, a[1] + uz * t, ux, uz))
+                x, z = a[0] + ux * t, a[1] + uz * t
+                stations.append((x, z, ux, uz) if inside(cfg["box"], x, z) else (math.inf, math.inf, ux, uz))
         for side in (-1.0, 1.0):
             front = []
             for x, z, ux, uz in stations:
                 nx, nz = -uz * side, ux * side
                 d = None
-                if is_street(x, z) or is_street(x + nx * 2.0, z + nz * 2.0):
+                if not math.isinf(x) and (is_street(x, z) or is_street(x + nx * 2.0, z + nz * 2.0)):
                     t = 0.5
                     while t < MAX_REACH:
                         if not is_street(x + nx * t, z + nz * t):
@@ -210,7 +235,7 @@ def main() -> int:
                 if front[k] is None:
                     k += 1
                     continue
-                width = rng.uniform(*WIDTHS)
+                width = rng.uniform(*cfg["widths"])
                 n_st = max(2, int(width / STEP))
                 j = min(k + n_st, len(front) - 1)
                 # The lot ends early at a gap (side road) or a jump in the street edge.
@@ -218,7 +243,7 @@ def main() -> int:
                 while end + 1 <= j and front[end + 1] is not None and \
                         math.dist(front[end + 1][:2], front[end][:2]) < STEP * 3.0:
                     end += 1
-                if (end - k) * STEP < 4.0:
+                if (end - k) * STEP < min(4.0, cfg["widths"][0] - 0.5):
                     k = end + 1
                     continue
                 a, b = front[k], front[end]
@@ -228,8 +253,8 @@ def main() -> int:
                 nl = math.hypot(nx, nz) or 1.0
                 nx, nz = nx / nl, nz / nl
                 placed = False
-                depth = rng.uniform(*DEPTHS)
-                while depth >= MIN_DEPTH:
+                depth = rng.uniform(*cfg["depths"])
+                while depth >= cfg["min_depth"]:
                     q = [(a[0], a[1]), (b[0], b[1]), (b[0] + nx * depth, b[1] + nz * depth), (a[0] + nx * depth, a[1] + nz * depth)]
                     rs, cs, mask = quad_cells(q)
                     if not (mask & blocked[rs, cs]).any():
@@ -276,9 +301,9 @@ def main() -> int:
         cx = sum(p[0] for p in q) / 4
         cz = sum(p[1] for p in q) / 4
         r = heights_rng.random()
-        floors = 3 + int(heights_rng.random() * 3) if r < 0.6 else (6 + int(heights_rng.random() * 3) if r < 0.9 else 9 + int(heights_rng.random() * 3))
+        floors = next(base + int(heights_rng.random() * spread) for limit, base, spread in cfg["floors"] if r < limit)
         bld = {"p": [round(v, 2) for p in q for v in p], "h": round(floors * 3.2 + heights_rng.uniform(0.2, 1.2), 2), "k": "",
-               "z": ZONE, "s": heights_rng.randrange(9973), "f": 4}
+               "z": zone, "s": heights_rng.randrange(9973), "f": flag}
         f = WORLD / "chunks" / f"c_{int(math.floor(cx / size))}_{int(math.floor(cz / size))}.json"
         if f not in chunks:
             continue
@@ -402,7 +427,6 @@ def main() -> int:
     print(f"Street frontage: {keepers} shop people at the new fronts")
     print(f"Street frontage: {added} lots (replacing {len(gone_fill)} infill blocks, {removed_prev} old lots); "
           f"cleared {dress_gone} dress points, {walls_gone} walls, {boards_gone} name boards")
-    return 0
 
 
 if __name__ == "__main__":

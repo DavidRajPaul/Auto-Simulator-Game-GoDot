@@ -365,6 +365,8 @@ func _ready() -> void:
 	SignalBus.street_spots_provider = street_spots
 	SignalBus.ground_snap_requested.connect(request_ground_snap)
 	_build_landmarks()
+	if dressing_enabled:
+		add_child(StreetFront.new()) # shop fronts and cloth round Parthasarathy Temple
 	_spawn_player()
 	update_streaming(true)
 
@@ -1364,14 +1366,11 @@ func _front_wall(m: MeshBuf, a: Vector2, c: Vector2, n2: Vector2, h: float, tint
 	for k: int in nb:
 		var p0: Vector2 = a.lerp(c, float(k) / float(nb))
 		var p1: Vector2 = a.lerp(c, float(k + 1) / float(nb))
-		var gcell: Vector2 = BuildingStyles.pick(ground, seed_i + k * 13, 51)
-		if shops and BuildingStyles.h01(seed_i + k * 13, 52) < 0.07:
-			gcell = BuildingStyles.SHUTTER
-		elif st["entrance"] != null and k == floori(float(nb) * 0.5):
-			gcell = st["entrance"]   # the door, gate or portico: once per street front
+		var gcell: Vector2 = ground_cell(st, seed_i, k, nb)
 		_quad(m, p0, p1, 0.0, ground_top, n, tint, Vector2(0.0, 0.0), Vector2(1.0, ground_top / FLOOR_M), gcell)
 		var is_shop: bool = BuildingStyles.SHOPS.has(gcell)
-		if rich and is_shop and bay_w >= 2.6:
+		# Round the temple, StreetFront.gd hangs cloth awnings instead of this flat one.
+		if rich and is_shop and bay_w >= 2.6 and not (dressing_enabled and StreetFront.REGION.has_point(p0)):
 			if BuildingStyles.h01(seed_i + k * 5, 53) < 0.6:
 				var col: Color = AWNING_COLOURS[int(BuildingStyles.h01(seed_i + k * 11, 54) * float(AWNING_COLOURS.size())) % AWNING_COLOURS.size()]
 				_awning(m, p0 + along * 0.12, p1 - along * 0.12, n2, 2.95, 2.5, 1.35, col)
@@ -1419,6 +1418,14 @@ func _front_wall(m: MeshBuf, a: Vector2, c: Vector2, n2: Vector2, h: float, tint
 			_v3(mid - along * sw * 0.5, y0 + sh), BuildingStyles.FULL_CELL, Vector2(float(sign_cell), BuildingStyles.HOARDING_ROW), Color.WHITE, n)
 	if int(st["hoarding"]) >= 0 and length >= 5.0:
 		_roof_hoarding(m, (a + c) * 0.5 - n2 * 0.35, along, n2, h, minf(length * 0.85, 9.0), int(st["hoarding"]))
+
+## The ground-floor atlas cell of one street-front bay (also read by StreetFront.gd).
+static func ground_cell(st: Dictionary, seed_i: int, k: int, nb: int) -> Vector2:
+	if bool(st["shops"]) and BuildingStyles.h01(seed_i + k * 13, 52) < 0.07:
+		return BuildingStyles.SHUTTER
+	if st["entrance"] != null and k == floori(float(nb) * 0.5):
+		return st["entrance"]   # the door, gate or portico: once per street front
+	return BuildingStyles.pick(st["front_ground"] as Array, seed_i + k * 13, 51)
 
 ## Textured quad v0→v1 (bottom) → v2→v3 (top) showing `uv` (x, y bottom, w, h in bay/floor UVs)
 ## of one atlas cell, wound to face `want_n`.

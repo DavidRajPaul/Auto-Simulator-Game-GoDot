@@ -46,3 +46,12 @@ one step at a time, each with before/after shots and a perf probe on a phone:
 4. Longer sun shadows than the current 40 m, only if the frame time allows.
 5. Haze by distance and time of day (humid Chennai mornings, orange evenings).
 Check both renderers: the Mobile renderer on phones and GL Compatibility.
+
+## Street fronts round Parthasarathy Temple (31 Dec 2026)
+- Road-facing gaps are filled with buildings (`tools/osm/build_frontage.py --flag=5`).
+- `scripts/world/StreetFront.gd` adds name boards, cloth awnings, goods, ledges, umbrella stalls and the
+  east gate pandal; `shaders/street_cloth.gdshader` moves the cloth with the wind and the auto's wake
+  (a shader look, not a cloth solver; other vehicles do not disturb it).
+- Shop names are invented (`tools/art/make_street_front.py`). Never copy a real business name.
+- Still missing compared with the real streets: parked cars, police barricades at the east gate,
+  denser overhead wires, kolams, parked autos along the temple wall.
