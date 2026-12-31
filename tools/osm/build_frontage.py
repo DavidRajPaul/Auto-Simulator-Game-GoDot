@@ -171,7 +171,9 @@ def frontage(cfg: dict) -> None:
     for isl in load(WORLD / "roundabouts.json")["islands"]:
         p = isl["poly"]
         db.polygon([px(p[k], p[k + 1]) for k in range(0, len(p), 2)], fill=1)
-    for deck in load(WORLD / "flyovers.json")["decks"]:
+    decks = load(WORLD / "flyovers.json")["decks"]
+    db.polygon([px(q[0], q[2]) for q in decks[-1]["pts"]], fill=1)  # the lawn inside the loop ramp
+    for deck in decks:
         db.line([px(q[0], q[2]) for q in deck["pts"]], fill=1, width=int((deck["w"] + 2.0) / CELL))
 
     manifest = load(WORLD / "manifest.json")

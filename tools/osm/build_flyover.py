@@ -9,9 +9,11 @@ Edges are picked by their end points, so a rebuild that renumbers edges still fi
 import heapq
 import json
 import math
+import random
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 WORLD = Path(__file__).resolve().parents[2] / "data" / "world"
 HEIGHT_M, RAMP_M, STEP_M = 5.8, 110.0, 4.0
 # Anna (Gemini) Flyover: (from, to) end points in game metres. OSM maps only the middle spans as
@@ -64,7 +66,7 @@ def beside(x: float, z: float, decks: list, margin: float, low: float, high: flo
 
 def clear_dressing(decks: list) -> dict:
     """Take out the trees, poles, lamps and ramp-height parking that would stick through a deck."""
-    rules = {"trees": (3.5, 0.3, 99.0), "poles": (0.9, 0.3, 99.0), "lamps": (0.9, 0.3, 99.0),
+    rules = {"trees": (3.5, 0.3, 99.0), "poles": (0.9, 0.3, 99.0), "lamps": (4.5, 0.3, 99.0),
              "parking": (0.9, 0.1, 3.5), "kolams": (0.3, 0.05, 2.0), "shop_people": (0.6, 0.3, 3.0)}
     count = {k: 0 for k in rules}
     for path in sorted((WORLD / "dress").glob("*.json")):
@@ -82,6 +84,118 @@ def clear_dressing(decks: list) -> dict:
             data["wires"] = [w for w in wires if not (beside(w[0], w[1], decks, 0.9, 0.3) or beside(w[2], w[3], decks, 0.9, 0.3))]
             path.write_text(json.dumps(data, separators=(",", ":")))
     return count
+
+
+# The junction's two landmark buildings (features from the owner's notes, our own design): the
+# beige arched block on the north-west corner and the white tower with a sloped crown beyond it.
+ARCHED_AT, CROWN_AT = (-949.0, -393.0), (-871.0, -473.0)
+PARK_AT = (-835.0, -183.0)  # Semmozhi Poonga, beside the junction
+MAST_NEAR = ((-858.0, -345.0), (-760.0, -455.0), (-975.0, -215.0))
+TREE_MARK = 4177
+
+
+def seg_gap(x: float, z: float, ax: float, az: float, bx: float, bz: float) -> float:
+    dx, dz = bx - ax, bz - az
+    t = max(0.0, min(1.0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz or 1.0)))
+    return math.hypot(x - ax - t * dx, z - az - t * dz)
+
+
+def road_gap(graph: dict, x: float, z: float) -> float:
+    """Metres from (x, z) to the nearest road edge (negative on the road)."""
+    best = 99.0
+    for e in graph["edges"]:
+        for a, b in zip(e["pts"], e["pts"][1:]):
+            if abs(a[0] - x) < 120 and abs(a[1] - z) < 120:
+                best = min(best, seg_gap(x, z, a[0], a[1], b[0], b[1]) - e["w"] / 2)
+    return best
+
+
+def centre(b: dict) -> tuple:
+    p = b["p"]
+    return sum(p[0::2]) / (len(p) / 2), sum(p[1::2]) / (len(p) / 2)
+
+
+def scenery(graph: dict, decks: list) -> dict:
+    """Masts, rooftop hoardings, the two landmark blocks and the park's trees."""
+    from build_roundabouts import inside
+    rng = random.Random(TREE_MARK)
+    old = json.loads((WORLD / "flyovers.json").read_text()) if (WORLD / "flyovers.json").exists() else {}
+    out: dict = {"arched": old.get("arched"), "crown": old.get("crown"), "masts": [], "hoardings": []}
+    chunks = {p: json.loads(p.read_text()) for p in (WORLD / "chunks").glob("c_-*_-*.json")}
+    # The loop ramp wraps a lawn (owner's photos): nothing is built or left inside it.
+    loop = [(p[0], p[2]) for p in decks[-1]["pts"]]
+    for path, data in chunks.items():
+        keep = [b for b in data.get("blds", []) if not inside(*centre(b), loop)]
+        if len(keep) != len(data.get("blds", [])):
+            data["blds"] = keep
+            path.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False))
+    for path in (WORLD / "dress").glob("c_-*_-*.json"):
+        data = json.loads(path.read_text())
+        changed = False
+        for key in ("shop_people", "booths", "stalls", "carts", "parking", "trees", "poles", "lamps", "kolams"):
+            rows = data.get(key, [])
+            keep = [r for r in rows if not (isinstance(r[0], (int, float)) and inside(r[0], r[1], loop))]
+            if len(keep) != len(rows):
+                data[key] = keep
+                changed = True
+        if changed:
+            path.write_text(json.dumps(data, separators=(",", ":")))
+    for path, data in chunks.items():
+        for b in list(data.get("blds", [])):
+            if math.dist(centre(b), ARCHED_AT) < 3.0:  # drawn by Flyover.gd instead
+                out["arched"] = {"p": b["p"], "h": 30.0}
+                data["blds"].remove(b)
+                path.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False))
+            elif math.dist(centre(b), CROWN_AT) < 3.0:
+                out["crown"] = {"p": b["p"], "h": b["h"]}
+    for target in MAST_NEAR:
+        spots = [(target[0] + dx, target[1] + dz) for dx in range(-30, 31, 3) for dz in range(-30, 31, 3)]
+        spots.sort(key=lambda p: math.dist(p, target))
+        for x, z in spots:
+            if road_gap(graph, x, z) > 1.5 and not beside(x, z, decks, 2.0, -1.0):
+                out["masts"].append([round(x, 1), round(z, 1)])
+                break
+    # Hoardings on rooftops that look at the decks.
+    roofs = []
+    for data in chunks.values():
+        for b in data.get("blds", []):
+            x, z = centre(b)
+            if abs(x + 880) > 320 or abs(z + 330) > 260 or not 6.0 <= b["h"] <= 22.0:
+                continue
+            near = min(((math.dist((x, z), (q[0], q[2])), q) for d in decks for q in d["pts"] if q[1] > 2.0))
+            if 11.0 < near[0] < 42.0:
+                roofs.append((near[0], x, z, b["h"], near[1]))
+    for _, x, z, h, q in sorted(roofs, key=lambda r: r[0]):
+        if len(out["hoardings"]) >= 16 or any(math.dist((x, z), (o[0], o[2])) < 34 for o in out["hoardings"]):
+            continue
+        yaw = round(math.atan2(q[0] - x, q[2] - z), 3)
+        out["hoardings"].append([round(x, 1), round(max(h + 1.6, 9.0), 2), round(z, 1), yaw, 12.0, 3.0, rng.randrange(8), h])
+    # A thick canopy in the park, clear of roads, water and decks.
+    areas = json.loads((WORLD / "areas.json").read_text())
+    park = next(p for p in areas["park"] if inside(PARK_AT[0], PARK_AT[1], p))
+    xs, zs = [p[0] for p in park], [p[1] for p in park]
+    trees: dict = {}
+    z = min(zs)
+    while z < max(zs):
+        x = min(xs)
+        while x < max(xs):
+            tx, tz = x + rng.uniform(-2.5, 2.5), z + rng.uniform(-2.5, 2.5)
+            x += 9.0
+            if not inside(tx, tz, park) or any(inside(tx, tz, w) for w in areas["water"]) \
+                    or road_gap(graph, tx, tz) < 2.0 or beside(tx, tz, decks, 4.0, -1.0):
+                continue
+            kind = 1 if rng.random() < 0.12 else rng.choice((0, 0, 2, 3, 4))
+            key = f"c_{math.floor(tx / 250)}_{math.floor(tz / 250)}"
+            trees.setdefault(key, []).append([round(tx, 2), round(tz, 2), kind, round(rng.uniform(0.9, 1.3), 2), TREE_MARK])
+        z += 9.0
+    for key, rows in trees.items():
+        path = WORLD / "dress" / f"{key}.json"
+        data = json.loads(path.read_text())
+        data["trees"] = [t for t in data.get("trees", []) if t[4] != TREE_MARK] + rows
+        path.write_text(json.dumps(data, separators=(",", ":")))
+    print(f"scenery: {len(out['masts'])} masts, {len(out['hoardings'])} hoardings, "
+          f"{sum(map(len, trees.values()))} park trees, arched {bool(out['arched'])}, crown {bool(out['crown'])}")
+    return out
 
 
 def main() -> int:
@@ -122,8 +236,10 @@ def main() -> int:
                 d = min(dist[e["a"]] + s, dist[e["b"]] + total - s)
                 rows.append([round(p[0], 2), round(HEIGHT_M * smooth(d / RAMP_M), 3), round(p[1], 2)])
             decks.append({"flyover": fly["name"], "edge": i, "w": e["w"], "pts": rows})
-    (WORLD / "flyovers.json").write_text(json.dumps({"_note": "made by tools/osm/build_flyover.py", "decks": decks}, separators=(",", ":")) + "\n")
     print("cleared from the decks:", clear_dressing(decks))
+    extras = scenery(graph, decks)
+    extras.update({"_note": "made by tools/osm/build_flyover.py", "decks": decks})
+    (WORLD / "flyovers.json").write_text(json.dumps(extras, separators=(",", ":")) + "\n")
     # Report ground roads that pass under a deck where there is no room for them.
     deck_ids = {d["edge"] for d in decks}
     bad = set()

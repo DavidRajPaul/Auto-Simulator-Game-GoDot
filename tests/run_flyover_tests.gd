@@ -33,6 +33,7 @@ func _ready() -> void:
 	add_child(fly)
 	fly.build("res://data/world/flyovers.json", graph, StandardMaterial3D.new())
 	_check("piers hold it up", fly.pier_count >= 8, str(fly.pier_count))
+	_check("the two directions share a deck, divided by posts", fly.post_count > 100, str(fly.post_count))
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	var space: PhysicsDirectSpaceState3D = fly.get_world_3d().direct_space_state
@@ -42,7 +43,8 @@ func _ready() -> void:
 		var pts: PackedVector3Array = d["pts"]
 		for k: int in range(1, pts.size() - 1):
 			var p: Vector3 = pts[k]
-			var down: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.6, p - Vector3.UP * 0.6)
+			var at: Vector3 = p.lerp(pts[k + 1], 0.02) # just off the seam between two quads
+			var down: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.6, at - Vector3.UP * 0.6)
 			var hit: Dictionary = space.intersect_ray(down)
 			if p.y > 0.05 and (hit.is_empty() or absf((hit["position"] as Vector3).y - p.y) > 0.25):
 				gaps.append(str(Vector3i(p)))

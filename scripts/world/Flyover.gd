@@ -1,7 +1,9 @@
 class_name Flyover
 extends Node3D
 ## Raised flyover decks from data/world/flyovers.json (tools/osm/build_flyover.py): road surface,
-## lane paint, parapets, ramp walls, piers and collision. Two meshes, always loaded.
+## lane paint, slotted parapets, ramp walls, columns and collision, and the junction's scenery:
+## high masts, rooftop hoardings, chevrons, the loop's lawn and two landmark blocks. Side-by-side
+## carriageways are one deck, divided by flexible posts (owner's notes, 31 Dec).
 
 const DRAW_LIFT: float = 0.075 ## Drawn surface above the collision deck (ground asphalt is 0.06).
 const SLAB_M: float = 0.7
@@ -12,13 +14,27 @@ const PIER_EVERY_M: float = 24.0
 const ASPHALT: Color = Color(0.31, 0.31, 0.32)
 const PAINT: Color = Color(0.88, 0.88, 0.86)
 const CONCRETE: Color = Color(0.66, 0.64, 0.6)
-const BAND: Color = Color(0.85, 0.68, 0.18)
+const MERGE_WITHIN_M: float = 13.0 ## Opposite carriageways closer than this share one deck.
+const POST_EVERY_M: float = 2.0
+const WALL_TILE_M: float = 4.0
+const COLUMN: Color = Color(0.58, 0.57, 0.54)
+const POST: Color = Color(0.2, 0.13, 0.11)
+const POST_RED: Color = Color(0.72, 0.28, 0.12)
+const ARCH_WALL: Color = Color(0.8, 0.68, 0.47)
+const GLASS: Color = Color(0.2, 0.24, 0.3)
 const DARK: Color = Color(0.16, 0.16, 0.17)
 
 var _decks: Array[Dictionary] = [] # {pts: PackedVector3Array, half: float}
 var _graph: RoadGraph
 var _faces: PackedVector3Array = PackedVector3Array()
 var pier_count: int = 0
+var post_count: int = 0
+var _walls: SurfaceTool
+var _ads: SurfaceTool
+var _lamps: SurfaceTool
+var _ad_mat: StandardMaterial3D
+var _lamp_mat: StandardMaterial3D
+var _wait: float = 0.0
 
 ## Decks as {edge, w, pts}; empty when the world has no flyover file.
 static func read(path: String) -> Array[Dictionary]:
@@ -43,14 +59,37 @@ func build(path: String, graph: RoadGraph, road_material: Material) -> void:
 	road.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var body: SurfaceTool = SurfaceTool.new()
 	body.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_walls = SurfaceTool.new()
+	_walls.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_ads = SurfaceTool.new()
+	_ads.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_lamps = SurfaceTool.new()
+	_lamps.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i: int in _decks.size():
 		_deck(i, road, body)
+	_scenery(JSON.parse_string(FileAccess.get_file_as_string(path)) as Dictionary, body)
 	_add_mesh("Deck", road, road_material)
 	var concrete: StandardMaterial3D = StandardMaterial3D.new()
 	concrete.vertex_color_use_as_albedo = true
+	concrete.vertex_color_is_srgb = true
 	concrete.roughness = 0.9
 	concrete.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_add_mesh("Structure", body, concrete)
+	var wall: StandardMaterial3D = StandardMaterial3D.new()
+	wall.albedo_texture = load("res://assets/textures/flyover_wall.png") as Texture2D
+	wall.roughness = 0.9
+	wall.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_add_mesh("Parapets", _walls, wall)
+	_ad_mat = StandardMaterial3D.new()
+	_ad_mat.albedo_texture = load("res://assets/textures/hoardings.png") as Texture2D
+	SignGlow.material(_ad_mat, _ad_mat.albedo_texture)
+	_add_mesh("Hoardings", _ads, _ad_mat)
+	_lamp_mat = StandardMaterial3D.new()
+	_lamp_mat.albedo_color = Color(0.92, 0.9, 0.82)
+	_lamp_mat.emission_enabled = true
+	_lamp_mat.emission = Color(1.0, 0.9, 0.68)
+	_lamp_mat.emission_energy_multiplier = 0.0
+	_add_mesh("MastLamps", _lamps, _lamp_mat)
 	var holder: StaticBody3D = StaticBody3D.new()
 	var shape: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
 	shape.backface_collision = true
@@ -59,6 +98,13 @@ func build(path: String, graph: RoadGraph, road_material: Material) -> void:
 	col.shape = shape
 	holder.add_child(col)
 	add_child(holder)
+
+func _process(delta: float) -> void:
+	_wait -= delta
+	if _wait <= 0.0 and _ad_mat != null:
+		_wait = 1.0
+		_ad_mat.emission_energy_multiplier = SignGlow.energy(GameState.shift_minute, GameState.is_raining)
+		_lamp_mat.emission_energy_multiplier = 2.2 * SignGlow.amount(GameState.shift_minute, GameState.is_raining)
 
 func _add_mesh(mesh_name: String, st: SurfaceTool, material: Material) -> void:
 	st.generate_normals()
@@ -80,15 +126,37 @@ func _deck(index: int, road: SurfaceTool, body: SurfaceTool) -> void:
 		var la: Vector3 = _left(pts, k - 1)
 		var lb: Vector3 = _left(pts, k)
 		var seg: float = Vector2(b.x - a.x, b.z - a.z).length()
-		_quad(road, a + la * half + lift, b + lb * half + lift, b - lb * half + lift, a - la * half + lift, ASPHALT, 0.0)
-		_face_quad(a + la * half, b + lb * half, b - lb * half, a - la * half)
+		# Where the other direction runs alongside, the deck reaches to the line between them.
+		var ma: float = _median(index, k - 1)
+		var mb: float = _median(index, k)
+		var al: float = absf(ma) * 0.5 if ma > 0.0 and mb > 0.0 else half
+		var bl: float = absf(mb) * 0.5 if ma > 0.0 and mb > 0.0 else half
+		var ar: float = absf(ma) * 0.5 if ma < 0.0 and mb < 0.0 else half
+		var br: float = absf(mb) * 0.5 if ma < 0.0 and mb < 0.0 else half
+		_quad(road, a + la * al + lift, b + lb * bl + lift, b - lb * br + lift, a - la * ar + lift, ASPHALT, 0.0)
+		_face_quad(a + la * al, b + lb * bl, b - lb * br, a - la * ar)
 		var paint_lift: Vector3 = lift + Vector3.UP * 0.012
+		var divided: float = signf(ma) if signf(ma) == signf(mb) else 0.0
 		for side: float in [-1.0, 1.0]:
-			_strip(road, a, b, la, lb, side * (half - 0.25), 0.12, paint_lift)
+			if side != divided:
+				_strip(road, a, b, la, lb, side * (half - 0.25), 0.12, paint_lift)
+		if divided != 0.0:
+			# A double white line each side of the posts (this carriageway paints its own).
+			for gap: float in [0.3, 0.55]:
+				_strip(road, a, b, la, lb, divided * (absf(ma + mb) * 0.25 - gap), 0.1, paint_lift)
 		if fposmod(run, 8.0) < 4.0:
 			_strip(road, a, b, la, lb, 0.0, 0.12, paint_lift)
-		run += seg
+		var lower: int = _median_partner(index, k)
+		if divided != 0.0 and lower > index:
+			var along: float = POST_EVERY_M - fposmod(run, POST_EVERY_M)
+			while along <= seg:
+				var t: float = along / maxf(seg, 0.01)
+				var off: Vector3 = la.lerp(lb, t) * (divided * absf(lerpf(ma, mb, t)) * 0.5)
+				_post(body, a.lerp(b, t) + off + lift)
+				along += POST_EVERY_M
 		for side: float in [-1.0, 1.0]:
+			if side == divided:
+				continue
 			var ea: Vector3 = a + la * (side * half)
 			var eb: Vector3 = b + lb * (side * half)
 			var oa: Vector3 = a + la * (side * (half + PARAPET_W))
@@ -97,25 +165,85 @@ func _deck(index: int, road: SurfaceTool, body: SurfaceTool) -> void:
 			if maxf(a.y, b.y) < 0.25 or _on_other_deck(index, (ea + eb) * 0.5):
 				continue
 			var up: Vector3 = Vector3.UP * PARAPET_H
-			var band: Vector3 = Vector3.UP * 0.18
-			_quad(body, ea, eb, eb + up, ea + up, CONCRETE)
-			_quad(body, oa, ob, ob + up - band, oa + up - band, CONCRETE)
-			_quad(body, oa + up - band, ob + up - band, ob + up, oa + up, BAND if k % 2 == 0 else DARK)
-			_quad(body, ea + up, eb + up, ob + up, oa + up, CONCRETE)
+			var u0: float = run / WALL_TILE_M
+			var u1: float = (run + seg) / WALL_TILE_M
+			_textured(_walls, ea + up, eb + up, eb, ea, u0, u1, 0.0, 0.7)
+			_textured(_walls, oa + up, ob + up, ob, oa, u0, u1, 0.0, 0.7)
+			_textured(_walls, ea + up, eb + up, ob + up, oa + up, u0, u1, 0.02, 0.04)
+			# The black-and-white kerb at its foot.
+			var ka: Vector3 = a + la * (side * (half - 0.22))
+			var kb: Vector3 = b + lb * (side * (half - 0.22))
+			var ky: Vector3 = Vector3.UP * (DRAW_LIFT + 0.2)
+			_textured(_walls, ka + ky, kb + ky, kb, ka, u0, u1, 0.72, 0.99)
+			_textured(_walls, ka + ky, kb + ky, eb + ky, ea + ky, u0, u1, 0.72, 0.99)
 			_face_quad(ea, eb, eb + up, ea + up)
 			var down_a: float = a.y if minf(a.y, b.y) < SOLID_BELOW_M else SLAB_M
 			var down_b: float = b.y if minf(a.y, b.y) < SOLID_BELOW_M else SLAB_M
 			_quad(body, oa - Vector3.UP * down_a, ob - Vector3.UP * down_b, ob, oa, CONCRETE.darkened(0.12))
 			if minf(a.y, b.y) < SOLID_BELOW_M:
 				_face_quad(oa - Vector3.UP * down_a, ob - Vector3.UP * down_b, ob, oa)
+				_poster(oa, ob, b.y, lb * side, k)
 		if minf(a.y, b.y) >= SOLID_BELOW_M:
 			var drop: Vector3 = Vector3.UP * SLAB_M
-			_quad(body, a + la * (half + PARAPET_W) - drop, b + lb * (half + PARAPET_W) - drop,
-				b - lb * (half + PARAPET_W) - drop, a - la * (half + PARAPET_W) - drop, CONCRETE.darkened(0.3))
+			_quad(body, a + la * (al + PARAPET_W) - drop, b + lb * (bl + PARAPET_W) - drop,
+				b - lb * (br + PARAPET_W) - drop, a - la * (ar + PARAPET_W) - drop, CONCRETE.darkened(0.3))
+		run += seg
 		since_pier += seg
 		if since_pier >= PIER_EVERY_M and b.y > 3.5 and pier_clear(Vector2(b.x, b.z)):
 			since_pier = 0.0
 			_pier(body, b, lb, b.y - SLAB_M)
+
+## Signed distance (+ = left) to a carriageway running the other way alongside point k, or 0.
+func _median(index: int, k: int) -> float:
+	return float(_alongside(index, k)[0])
+
+func _median_partner(index: int, k: int) -> int:
+	return int(_alongside(index, k)[1])
+
+func _alongside(index: int, k: int) -> Array:
+	var pts: PackedVector3Array = _decks[index]["pts"]
+	var half: float = _decks[index]["half"]
+	var p: Vector3 = pts[k]
+	var left: Vector3 = _left(pts, k)
+	var best: Array = [0.0, -1]
+	for j: int in _decks.size():
+		if j == index:
+			continue
+		var other: PackedVector3Array = _decks[j]["pts"]
+		for m: int in range(1, other.size()):
+			var q: Vector3 = Geometry3D.get_closest_point_to_segment(p, other[m - 1], other[m])
+			var across: Vector3 = Vector3(q.x - p.x, 0.0, q.z - p.z)
+			var d: float = across.length()
+			if d < half + float(_decks[j]["half"]) - 0.5 or d > MERGE_WITHIN_M or absf(q.y - p.y) > 0.6:
+				continue
+			if absf(across.dot(left)) < d * 0.95:
+				continue
+			if int(best[1]) < 0 or d < absf(float(best[0])):
+				best = [d * signf(across.dot(left)), j]
+	return best
+
+func _post(st: SurfaceTool, at: Vector3) -> void:
+	post_count += 1
+	var col: Color = POST_RED if post_count % 9 == 0 else POST
+	var rx: Vector3 = Vector3(0.05, 0.0, 0.0)
+	var rz: Vector3 = Vector3(0.0, 0.0, 0.05)
+	var ring: Array[Vector3] = [at + rx, at + rz, at - rx, at - rz]
+	for i: int in 4:
+		var p: Vector3 = ring[i]
+		var q: Vector3 = ring[(i + 1) % 4]
+		_quad(st, p, q, q + Vector3.UP * 0.75, p + Vector3.UP * 0.75, col)
+
+## A film-poster patch on an outer ramp wall, one bay in five.
+func _poster(oa: Vector3, ob: Vector3, height: float, out: Vector3, k: int) -> void:
+	if k % 5 != 0 or height < 1.8:
+		return
+	var push: Vector3 = out * 0.03
+	var up: Vector3 = Vector3.UP
+	var base: Vector3 = Vector3.UP * (height - 1.5)
+	_ad(oa - Vector3.UP * oa.y + base + up * 1.1 + push, ob - Vector3.UP * ob.y + base + up * 1.1 + push,
+		ob - Vector3.UP * ob.y + base + push, oa - Vector3.UP * oa.y + base + push, k / 5 % 8) if (ob - oa).dot(up.cross(out)) > 0.0 else \
+		_ad(ob - Vector3.UP * ob.y + base + up * 1.1 + push, oa - Vector3.UP * oa.y + base + up * 1.1 + push,
+		oa - Vector3.UP * oa.y + base + push, ob - Vector3.UP * ob.y + base + push, k / 5 % 8)
 
 ## Piers stay off every road that runs on the ground.
 func pier_clear(p: Vector2) -> bool:
@@ -132,13 +260,213 @@ func pier_clear(p: Vector2) -> bool:
 				return false
 	return true
 
+## A round column with a wider cap; between two carriageways it stands under the divider.
 func _pier(st: SurfaceTool, at: Vector3, left: Vector3, top: float) -> void:
 	pier_count += 1
 	var fwd: Vector3 = Vector3(-left.z, 0.0, left.x)
 	var base: Vector3 = Vector3(at.x, 0.0, at.z)
-	_box(st, base, left * 0.7, fwd * 0.55, 0.0, top - 0.6, CONCRETE.darkened(0.08))
-	_box(st, base, left * 2.4, fwd * 0.65, top - 0.6, top, CONCRETE)
-	_box(st, base, left * 0.73, fwd * 0.58, 0.0, 0.9, BAND)
+	_round(st, base, 0.75, 0.0, top - 0.55, COLUMN)
+	_box(st, base, left * 2.6, fwd * 0.6, top - 0.55, top, CONCRETE)
+	_round(st, base, 0.78, 0.0, 0.35, DARK)
+	_round(st, base, 0.78, 0.35, 0.7, PAINT)
+
+func _round(st: SurfaceTool, c: Vector3, r: float, y0: float, y1: float, col: Color, sides: int = 8) -> void:
+	for i: int in sides:
+		var p: Vector3 = c + Vector3(cos(TAU * i / sides), 0.0, sin(TAU * i / sides)) * r
+		var q: Vector3 = c + Vector3(cos(TAU * (i + 1) / sides), 0.0, sin(TAU * (i + 1) / sides)) * r
+		_quad(st, p + Vector3.UP * y0, q + Vector3.UP * y0, q + Vector3.UP * y1, p + Vector3.UP * y1, col)
+		_face_quad(p + Vector3.UP * y0, q + Vector3.UP * y0, q + Vector3.UP * y1, p + Vector3.UP * y1)
+
+func _textured(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, u0: float, u1: float, v0: float, v1: float) -> void:
+	var uv: Array[Vector2] = [Vector2(u0, v0), Vector2(u1, v0), Vector2(u1, v1), Vector2(u0, v1)]
+	var v: Array[Vector3] = [a, b, c, d]
+	for i: int in [0, 1, 2, 0, 2, 3]:
+		st.set_uv(uv[i])
+		st.add_vertex(v[i])
+
+## Advertisement `cell` of hoardings.png on a quad given top-left, top-right, bottom-right, bottom-left.
+func _ad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, cell: int) -> void:
+	var u0: float = float(cell % 2) * 0.5
+	var v0: float = float(cell / 2) * 0.25
+	_textured(_ads, a, b, c, d, u0, u0 + 0.5, v0, v0 + 0.25)
+
+func _scenery(data: Dictionary, body: SurfaceTool) -> void:
+	for m: Array in data.get("masts", []):
+		_mast(body, Vector3(float(m[0]), 0.0, float(m[1])))
+	for h: Array in data.get("hoardings", []):
+		_hoarding(body, h)
+	_chevrons(body)
+	_lawn(body)
+	if data.get("arched") != null:
+		_arched_block(body, data["arched"] as Dictionary)
+	if data.get("crown") != null:
+		_crown(body, data["crown"] as Dictionary)
+
+## A high mast: a 30 m tapering pole with a ring of floodlights.
+func _mast(st: SurfaceTool, base: Vector3) -> void:
+	_round(st, base, 0.32, 0.0, 12.0, COLUMN.lightened(0.15), 6)
+	_round(st, base, 0.24, 12.0, 30.0, COLUMN.lightened(0.15), 6)
+	_round(st, base, 1.3, 29.6, 29.85, DARK)
+	for i: int in 8:
+		var out: Vector3 = Vector3(cos(TAU * i / 8), 0.0, sin(TAU * i / 8))
+		var side: Vector3 = Vector3(-out.z, 0.0, out.x) * 0.28
+		var c: Vector3 = base + out * 1.45
+		_textured(_lamps, c - side + Vector3.UP * 29.9, c + side + Vector3.UP * 29.9,
+			c + side + out * 0.2 + Vector3.UP * 29.35, c - side + out * 0.2 + Vector3.UP * 29.35, 0.0, 1.0, 0.0, 1.0)
+
+## [x, bottom, z, yaw, width, height, advertisement, roof height]: a board on a steel frame.
+func _hoarding(st: SurfaceTool, h: Array) -> void:
+	var yaw: float = float(h[3])
+	var fwd: Vector3 = Vector3(sin(yaw), 0.0, cos(yaw))
+	var right: Vector3 = Vector3(fwd.z, 0.0, -fwd.x)
+	var c: Vector3 = Vector3(float(h[0]), 0.0, float(h[2]))
+	var half: Vector3 = right * (float(h[4]) * 0.6) # as large as the real ones
+	var bottom: float = float(h[1])
+	var tall: float = float(h[5]) * 1.4
+	var stacked: bool = int(h[6]) % 3 == 0
+	var top: float = bottom + tall * (2.1 if stacked else 1.0)
+	for x: float in [-0.8, 0.0, 0.8]:
+		_box(st, c + half * x, right * 0.12, fwd * 0.12, float(h[7]), top, DARK)
+	for tier: int in (2 if stacked else 1):
+		var y: Vector3 = Vector3.UP * (bottom + tall * 1.1 * tier)
+		var face: Vector3 = c + fwd * 0.14 + y
+		# Seen from the deck (fwd), the picture's left edge is on the viewer's left.
+		var back: Vector3 = face - fwd * 0.04 # a plain sheet behind: no mirrored lettering
+		_quad(st, back - half, back + half, back + half + Vector3.UP * tall, back - half + Vector3.UP * tall, COLUMN.darkened(0.2))
+		_ad(face - half + Vector3.UP * tall, face + half + Vector3.UP * tall, face + half, face - half,
+			(int(h[6]) + tier * 3) % 8)
+	for x: float in [-0.6, 0.0, 0.6]:
+		var at: Vector3 = c + half * x + fwd * 0.5 + Vector3.UP * (top + 0.25)
+		_textured(_lamps, at - right * 0.2, at + right * 0.2, at + right * 0.2 - Vector3.UP * 0.18,
+			at - right * 0.2 - Vector3.UP * 0.18, 0.0, 1.0, 0.0, 1.0)
+
+## Orange chevron boards on the outer wall wherever a deck turns sharply.
+func _chevrons(st: SurfaceTool) -> void:
+	for d: Dictionary in _decks:
+		var pts: PackedVector3Array = d["pts"]
+		for k: int in range(2, pts.size() - 2, 3):
+			var before: Vector2 = Vector2(pts[k].x - pts[k - 2].x, pts[k].z - pts[k - 2].z)
+			var after: Vector2 = Vector2(pts[k + 2].x - pts[k].x, pts[k + 2].z - pts[k].z)
+			var turn: float = before.angle_to(after)
+			if absf(turn) < 0.22 or pts[k].y < 0.6:
+				continue
+			var left: Vector3 = _left(pts, k)
+			# Turning right in x/z (a positive angle) puts the outside on the left.
+			var at: Vector3 = pts[k] + left * (signf(turn) * (float(d["half"]) + 0.05)) + Vector3.UP * (PARAPET_H + 0.55)
+			var fwd: Vector3 = Vector3(-left.z, 0.0, left.x)
+			var w: Vector3 = fwd * 0.35
+			var tall: Vector3 = Vector3.UP * 0.45
+			_quad(st, at - w - tall, at + w - tall, at + w + tall, at - w + tall, Color(0.95, 0.55, 0.05))
+			var tip: Vector3 = at + fwd * (signf(turn) * -0.18) - left * (signf(turn) * 0.02)
+			var back: Vector3 = at + fwd * (signf(turn) * 0.14) - left * (signf(turn) * 0.02)
+			_quad(st, back + tall * 0.75, tip, back - tall * 0.75, tip + fwd * (signf(turn) * 0.16), DARK)
+
+## Grass and shrubs inside the loop ramp (the deck edge that ends back at the junction).
+func _lawn(st: SurfaceTool) -> void:
+	var loop: PackedVector3Array = _decks[_decks.size() - 1]["pts"]
+	var ring: PackedVector2Array = PackedVector2Array()
+	for p: Vector3 in loop:
+		ring.append(Vector2(p.x, p.z))
+	_flat(st, ring, 0.045, Color(0.3, 0.46, 0.2))
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 5821
+	var placed: int = 0
+	for n: int in 600:
+		var box: Vector2 = ring[rng.randi() % ring.size()].lerp(ring[rng.randi() % ring.size()], rng.randf())
+		if placed >= 110 or not Geometry2D.is_point_in_polygon(box, ring) or not pier_clear(box):
+			continue
+		placed += 1
+		var r: float = rng.randf_range(0.6, 1.5)
+		_shrub(st, Vector3(box.x, 0.04, box.y), r, Color(0.26, 0.45, 0.15).lightened(rng.randf() * 0.2))
+
+## A rounded clump: a skirt and a pointed cap, six sides.
+func _shrub(st: SurfaceTool, c: Vector3, r: float, col: Color) -> void:
+	var apex: Vector3 = c + Vector3.UP * r * 1.05
+	for i: int in 6:
+		var p: Vector3 = Vector3(cos(TAU * i / 6), 0.0, sin(TAU * i / 6))
+		var q: Vector3 = Vector3(cos(TAU * (i + 1) / 6), 0.0, sin(TAU * (i + 1) / 6))
+		var high: Vector3 = Vector3.UP * r * 0.7
+		_quad(st, c + p * r * 0.8, c + q * r * 0.8, c + q * r + high * 0.55, c + p * r + high * 0.55, col.darkened(0.2))
+		_quad(st, c + p * r + high * 0.55, c + q * r + high * 0.55, apex, apex, col.lightened(0.05 * (i % 3)))
+
+static func _ring(p: Array) -> PackedVector2Array:
+	var out: PackedVector2Array = PackedVector2Array()
+	for i: int in range(0, p.size(), 2):
+		out.append(Vector2(float(p[i]), float(p[i + 1])))
+	return out
+
+func _prism(st: SurfaceTool, ring: PackedVector2Array, y0: float, y1: float, col: Color) -> void:
+	for i: int in ring.size():
+		var p: Vector2 = ring[i]
+		var q: Vector2 = ring[(i + 1) % ring.size()]
+		var a: Vector3 = Vector3(p.x, y0, p.y)
+		var b: Vector3 = Vector3(q.x, y0, q.y)
+		var up: Vector3 = Vector3.UP * (y1 - y0)
+		_quad(st, a, b, b + up, a + up, col.darkened(0.1 * float(i % 2)))
+		_face_quad(a, b, b + up, a + up)
+	_flat(st, ring, y1, col.darkened(0.25))
+
+## A level polygon that faces up (clockwise from above is the front face).
+func _flat(st: SurfaceTool, ring: PackedVector2Array, y: float, col: Color) -> void:
+	var tris: PackedInt32Array = Geometry2D.triangulate_polygon(ring)
+	for i: int in range(0, tris.size(), 3):
+		var a: Vector2 = ring[tris[i]]
+		var b: Vector2 = ring[tris[i + 1]]
+		var c: Vector2 = ring[tris[i + 2]]
+		for p: Vector2 in ([a, b, c] if (b - a).cross(c - a) > 0.0 else [a, c, b]):
+			st.set_color(col)
+			st.set_uv(Vector2.ZERO)
+			st.add_vertex(Vector3(p.x, y, p.y))
+
+## The beige office block at the junction: eight floors, deep piers and arched top windows.
+func _arched_block(st: SurfaceTool, info: Dictionary) -> void:
+	var ring: PackedVector2Array = _ring(info["p"] as Array)
+	var h: float = float(info["h"])
+	_prism(st, ring, 0.0, h, ARCH_WALL)
+	var floor_h: float = (h - 4.5) / 7.0
+	var clockwise: bool = Geometry2D.is_polygon_clockwise(ring)
+	for i: int in ring.size():
+		var p: Vector3 = Vector3(ring[i].x, 0.0, ring[i].y)
+		var q: Vector3 = Vector3(ring[(i + 1) % ring.size()].x, 0.0, ring[(i + 1) % ring.size()].y)
+		var length: float = p.distance_to(q)
+		if length < 3.0:
+			continue
+		var along: Vector3 = (q - p) / length
+		var out: Vector3 = Vector3(along.z, 0.0, -along.x) * (-1.0 if clockwise else 1.0)
+		var bays: int = maxi(1, int(length / 3.4))
+		var bay: float = length / bays
+		for b: int in bays:
+			var mid: Vector3 = p + along * (bay * (b + 0.5)) + out * 0.04
+			var w: Vector3 = along * (bay * 0.32)
+			for level: int in 7:
+				var y: Vector3 = Vector3.UP * (4.8 + floor_h * level)
+				var top: Vector3 = Vector3.UP * (floor_h * 0.62)
+				_quad(st, mid - w + y, mid + w + y, mid + w + y + top, mid - w + y + top, GLASS)
+				if level == 6: # the arched heads
+					var springing: Vector3 = mid + y + top
+					for n: int in 6:
+						var a0: float = PI * n / 6.0
+						var a1: float = PI * (n + 1) / 6.0
+						_quad(st, springing, springing - w * cos(a0) + Vector3.UP * (w.length() * sin(a0)),
+							springing - w * cos(a1) + Vector3.UP * (w.length() * sin(a1)), springing, GLASS)
+			var fin: Vector3 = p + along * (bay * b) + out * 0.3
+			_box(st, fin, along * 0.18, out * 0.3, 4.2, h + 0.4, ARCH_WALL.lightened(0.12))
+		_quad(st, p + out * 1.1 + Vector3.UP * 3.9, q + out * 1.1 + Vector3.UP * 3.9, q + Vector3.UP * 4.3, p + Vector3.UP * 4.3, ARCH_WALL.lightened(0.18))
+		_quad(st, p + out * 0.05 + Vector3.UP * 0.3, q + out * 0.05 + Vector3.UP * 0.3, q + out * 0.05 + Vector3.UP * 3.6, p + out * 0.05 + Vector3.UP * 3.6, GLASS.darkened(0.3))
+
+## A white tower top with a sloped crown.
+func _crown(st: SurfaceTool, info: Dictionary) -> void:
+	var ring: PackedVector2Array = _ring(info["p"] as Array)
+	var h: float = float(info["h"])
+	var mid: Vector2 = Vector2.ZERO
+	for p: Vector2 in ring:
+		mid += p / ring.size()
+	for step: int in 4:
+		var shrink: float = 0.8 - 0.14 * step
+		var tier: PackedVector2Array = PackedVector2Array()
+		for p: Vector2 in ring:
+			tier.append(mid + (p - mid) * shrink + Vector2(1.2 * step, 0.0))
+		_prism(st, tier, h + 2.8 * step, h + 2.8 * (step + 1), Color(0.9, 0.91, 0.92))
 
 func _box(st: SurfaceTool, c: Vector3, rx: Vector3, rz: Vector3, y0: float, y1: float, col: Color) -> void:
 	var ring: Array[Vector3] = [c + rx + rz, c + rx - rz, c - rx - rz, c - rx + rz]
