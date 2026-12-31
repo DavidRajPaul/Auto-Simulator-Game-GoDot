@@ -154,7 +154,7 @@ jobs:
   # Review-only artifact for the audited tea-kadai branch. No publishing or APK changes.
   tea_visual_review:
     name: Tea visual evidence (audit baseline vs candidate)
-    if: github.event_name == 'pull_request' && github.head_ref == 'feature/chennai-tea-kadai-realism'
+    if: github.event_name == 'pull_request' && (github.head_ref == 'feature/chennai-tea-kadai-realism' || github.head_ref == 'feature/tea-kadai-ambient-integration')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -182,8 +182,14 @@ jobs:
         run: |
           set -euo pipefail
           AUDIT=a0af44d9f6fc621297f4ed6516f62ead88934b79
+          if [[ "$GITHUB_HEAD_REF" == feature/tea-kadai-ambient-integration ]]; then
+            AUDIT=0f448638f8f1437ab2f3310584b149f95285e347
+          fi
           git fetch --no-tags --depth=1 origin "$AUDIT"
           files=(scripts/world/TeaGrip.gd scripts/world/TeaService.gd scripts/world/TeaCounter.gd scripts/world/TeaMetal.gdshader tests/shot_tea.gd)
+          if [[ "$GITHUB_HEAD_REF" == feature/tea-kadai-ambient-integration ]]; then
+            files+=(tests/shot_city.gd)
+          fi
           trap 'git restore --source=HEAD --staged --worktree -- "${files[@]}"' EXIT
           mkdir -p tea-evidence/before tea-evidence/after
           for stage in before after; do
