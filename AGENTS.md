@@ -385,6 +385,10 @@ res://
 
 ---
 
+> **Chennai look (31 Dec 2026):** tester feedback, the Parthasarathy Temple follow-ups, side
+> quests to verify in that area, birds and the lighting plan are in
+> `docs/CHENNAI_AUTHENTICITY_NOTES.md`. Read it before landmark, bird or lighting work.
+
 ## 4. Closed-Loop Verification Protocol (Run After Every Task)
 1. **Import & scene load check:**
    ```bash
