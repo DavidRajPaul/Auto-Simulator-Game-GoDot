@@ -2,16 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://casrt28s713u5"
-path="res://.godot/imported/namma_auto_hero_seated_0.png-d7bcb1b36536efa274ddddf2395ff238.ctex"
+uid="uid://bwpxn8pyullaj"
+path="res://.godot/imported/officer_bare_0.jpg-97f5fc2812bab1a54a426a686ad13ccb.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "6779230a03698dfcd76847893477a7e8"
 }
 
 [deps]
 
-source_file="res://assets/models/hero/namma_auto_hero_seated_0.png"
-dest_files=["res://.godot/imported/namma_auto_hero_seated_0.png-d7bcb1b36536efa274ddddf2395ff238.ctex"]
+source_file="res://assets/models/police/officer_bare_0.jpg"
+dest_files=["res://.godot/imported/officer_bare_0.jpg-97f5fc2812bab1a54a426a686ad13ccb.ctex"]
 
 [params]
 
@@ -23,7 +26,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

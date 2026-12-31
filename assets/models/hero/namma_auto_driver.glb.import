@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b176xid1rbfk3"
-path="res://.godot/imported/namma_auto_hero_seated.glb-02599d52fb3c27620c7aecb0f00286ea.scn"
+uid="uid://dq4y3c6vcosii"
+path="res://.godot/imported/namma_auto_driver.glb-14504b283ac269122ebd9c3e011126ae.scn"
 
 [deps]
 
-source_file="res://assets/models/hero/namma_auto_hero_seated.glb"
-dest_files=["res://.godot/imported/namma_auto_hero_seated.glb-02599d52fb3c27620c7aecb0f00286ea.scn"]
+source_file="res://assets/models/hero/namma_auto_driver.glb"
+dest_files=["res://.godot/imported/namma_auto_driver.glb-14504b283ac269122ebd9c3e011126ae.scn"]
 
 [params]
 

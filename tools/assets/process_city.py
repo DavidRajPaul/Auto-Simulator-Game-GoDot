@@ -56,10 +56,6 @@ EXTRA = [
     {"id": "svc_police_car", "src": "generic_civil_service_vehicles_pack/scene.gltf", "out": "traffic", "align": True, "under": "police_sedan", "yaw": 3.14159265, "size_m": 4.6, "budget": 2000, "atlas": 512, "credit": CIVIL},
     {"id": "svc_school_bus", "src": "generic_civil_service_vehicles_pack/scene.gltf", "out": "traffic", "align": True, "under": "school_bus", "size_m": 9.5, "budget": 2400, "atlas": 512, "credit": CIVIL},
     {"id": "svc_tow_truck", "src": "generic_civil_service_vehicles_pack/scene.gltf", "out": "traffic", "align": True, "under": "towtruck", "size_m": 6.4, "budget": 2400, "atlas": 512, "credit": CIVIL},
-    # Traffic police (static, arms out = directing traffic). Each uniform is its own model.
-    # police_f_khaki (Umar's female officer) was removed on Nov 27: the game never used it.
-    {"id": "police_m_ips", "src": "indian_ipsofficer/scene.gltf", "out": "people", "height_m": 1.76, "budget": 4000, "atlas": 512, "paint": "police_khaki", "scan": True, "no_cluster": True,
-     "credit": '"Indian ipsOfficer" by @MgsGamer5 (Sketchfab), CC BY 4.0 — uniform painted (texture missing from the upload)'},
     # LPG autogas station, frontage scaled to a city lot. The real brand's logo texture is redrawn
     # first as the fictional "NAMMA GAS" (tools/art/make_station_brand.py; original kept as .orig.png).
     {"id": "gas_station", "src": "gas_station/scene.gltf", "out": "city", "size_m": 34.0, "budget": 9000, "atlas": 1024,

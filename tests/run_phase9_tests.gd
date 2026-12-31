@@ -970,13 +970,41 @@ func _test_surface_heights(world: WorldChunkStreamer) -> void:
 		seen[snappedf(h, 0.001)] = true
 	_check("Surface raster has sidewalk, road and bare-ground cells", seen.has(0.08) and seen.has(0.06) and seen.has(snappedf(WorldChunkStreamer.GROUND_VISUAL_Y, 0.001)), str(seen.keys()))
 
-## The player's auto is never driverless: the owner's hero, baked seated (one mesh, one draw
+## The mesh's vertices as the posed skeleton draws them, in the auto model's space.
+func _posed_vertices(mi: MeshInstance3D, model: Node3D) -> PackedVector3Array:
+	var skel: Skeleton3D = mi.get_node(mi.skeleton) as Skeleton3D
+	var skin: Skin = mi.skin
+	var binds: Array[Transform3D] = []
+	for i: int in skin.get_bind_count():
+		var bone: int = skin.get_bind_bone(i)
+		if bone < 0:
+			bone = skel.find_bone(skin.get_bind_name(i))
+		binds.append(skel.get_bone_global_pose(bone) * skin.get_bind_pose(i))
+	var arrays: Array = mi.mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var per: int = bones.size() / points.size()
+	var to_model: Transform3D = model.global_transform.affine_inverse() * skel.global_transform
+	var out: PackedVector3Array = PackedVector3Array()
+	for v: int in points.size():
+		var p: Vector3 = Vector3.ZERO
+		var total: float = 0.0
+		for k: int in per:
+			var w: float = weights[v * per + k]
+			p += (binds[bones[v * per + k]] * points[v]) * w
+			total += w
+		out.append(to_model * (p / maxf(total, 0.0001)))
+	return out
+
+## The player's auto is never driverless: the owner's hero, seated (one mesh, one draw
 ## call), rides at the handlebar; he hides only in the cockpit view. No on-foot mode in release 1.
 func _test_seated_driver(city: Node) -> void:
 	var auto: AutoRickshawController = city.get_node("AutoRickshaw") as AutoRickshawController
 	var model: AutoRickshawModel = auto.get_node("Model") as AutoRickshawModel
 	_check("The seated driver is the hero model (not the placeholder)", model.driver != null and model.driver_is_hero())
 	var meshes: Array[Node] = model.driver.find_children("*", "MeshInstance3D", true, false) if model.driver != null else []
+	meshes = meshes.filter(func(n: Node) -> bool: return n.name != &"Towel")
 	var surfaces: int = 0
 	for n: Node in meshes:
 		surfaces += (n as MeshInstance3D).mesh.get_surface_count()
@@ -984,7 +1012,10 @@ func _test_seated_driver(city: Node) -> void:
 	var hb: AABB = AABB()
 	if meshes.size() == 1:
 		var mi: MeshInstance3D = meshes[0] as MeshInstance3D
-		hb = (model.global_transform.affine_inverse() * mi.global_transform) * mi.get_aabb()
+		var posed: PackedVector3Array = _posed_vertices(mi, model)
+		hb = AABB(posed[0], Vector3.ZERO)
+		for v: Vector3 in posed:
+			hb = hb.expand(v)
 	# Seated: head ~0.8 m above the hip, within the canopy; hands reach toward the handlebar (-Z).
 	_check("Seated hero fits under the canopy and faces forward", hb.end.y < AutoRickshawModel.GROUND_Y + 1.75 and hb.position.z < model.driver.position.z - 0.4,
 		str(hb))
@@ -994,9 +1025,7 @@ func _test_seated_driver(city: Node) -> void:
 	var feet_front: float = 99.0
 	if meshes.size() == 1:
 		var mi: MeshInstance3D = meshes[0] as MeshInstance3D
-		var xf: Transform3D = model.global_transform.affine_inverse() * mi.global_transform
-		for v: Vector3 in mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array:
-			var p: Vector3 = xf * v
+		for p: Vector3 in _posed_vertices(mi, model):
 			if p.y < AutoRickshawModel.GROUND_Y + 0.5:
 				feet_lo = minf(feet_lo, p.y)
 				feet_front = minf(feet_front, p.z)
@@ -1008,9 +1037,7 @@ func _test_seated_driver(city: Node) -> void:
 	var wrap: Array[int] = [0, 0, 0, 0] # per side: hand vertices round the grip, above it, below it
 	if meshes.size() == 1:
 		var mi: MeshInstance3D = meshes[0] as MeshInstance3D
-		var xf: Transform3D = model.global_transform.affine_inverse() * mi.global_transform
-		for v: Vector3 in mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array:
-			var p: Vector3 = xf * v
+		for p: Vector3 in _posed_vertices(mi, model):
 			for side: int in 2:
 				var grip: Vector3 = AutoRickshawModel.GRIP_R if side == 0 else AutoRickshawModel.GRIP_L
 				var r: Vector2 = Vector2(p.y - grip.y, p.z - grip.z)
@@ -1020,6 +1047,16 @@ func _test_seated_driver(city: Node) -> void:
 					elif r.x < -0.015:
 						wrap[side * 2 + 1] += 1
 	_check("Both fists close round the handlebar grips (hand above AND below each grip)", wrap[0] > 20 and wrap[1] > 5 and wrap[2] > 20 and wrap[3] > 5, str(wrap))
+	var hero: Node3D = model.driver.get_node("Hero") as Node3D
+	var skel: Skeleton3D = hero.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	_check("The driver keeps a full skeleton with fingers", skel.get_bone_count() >= 65 and skel.find_bone("mixamorig_RightHandIndex3") >= 0, str(skel.get_bone_count()))
+	_check("The driver's mouth can lip sync", LipSync.attach(model.driver) != null)
+	var towel: Node3D = hero.get_node_or_null("Towel") as Node3D
+	_check("The towel is a separate accessory, off unless chosen", towel != null and not towel.visible)
+	GameState.set_setting("driver_towel", true)
+	_check("Choosing the towel puts it on the driver", towel != null and towel.visible)
+	GameState.set_setting("driver_towel", false)
+	_check("Taking it off hides it again", towel != null and not towel.visible)
 	_check("No on-foot mode in this release (HeroFreeRoam removed)", city.get_node_or_null("HeroFreeRoam") == null)
 	SignalBus.camera_mode_changed.emit("Chase")
 	_check("Driver is visible in the chase camera", model.driver.visible)

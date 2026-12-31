@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://lmyfvcbybv4g"
-path="res://.godot/imported/police_m_ips.glb-b0e20f68c496e07ed6fe7e971f2414ba.scn"
+uid="uid://bl6uuwy7snfk8"
+path="res://.godot/imported/officer_bare.glb-75471672921b1c9fed922de6792683ff.scn"
 
 [deps]
 
-source_file="res://assets/models/people/police_m_ips.glb"
-dest_files=["res://.godot/imported/police_m_ips.glb-b0e20f68c496e07ed6fe7e971f2414ba.scn"]
+source_file="res://assets/models/police/officer_bare.glb"
+dest_files=["res://.godot/imported/officer_bare.glb-75471672921b1c9fed922de6792683ff.scn"]
 
 [params]
 
@@ -38,5 +38,5 @@ materials/extract=0
 materials/extract_format=0
 materials/extract_path=""
 _subresources={}
-gltf/naming_version=1
+gltf/naming_version=2
 gltf/embedded_image_handling=1
