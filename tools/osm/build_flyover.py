@@ -188,6 +188,21 @@ def scenery(graph: dict, decks: list) -> dict:
             key = f"c_{math.floor(tx / 250)}_{math.floor(tz / 250)}"
             trees.setdefault(key, []).append([round(tx, 2), round(tz, 2), kind, round(rng.uniform(0.9, 1.3), 2), TREE_MARK])
         z += 9.0
+    # The loop's lawn, planted with the same models: full trees apart, small ones as shrubs.
+    taken: list = []
+    lx, lz = [p[0] for p in loop], [p[1] for p in loop]
+    for count, gap, clear, sizes in ((14, 9.0, 6.0, (0.65, 0.95)), (40, 3.0, 2.0, (0.18, 0.3))):
+        placed = 0
+        for _ in range(3000):
+            tx, tz = rng.uniform(min(lx), max(lx)), rng.uniform(min(lz), max(lz))
+            if placed >= count or not inside(tx, tz, loop) or road_gap(graph, tx, tz) < clear \
+                    or beside(tx, tz, decks, clear, -1.0) or any(math.dist((tx, tz), t) < gap for t in taken):
+                continue
+            placed += 1
+            taken.append((tx, tz))
+            key = f"c_{math.floor(tx / 250)}_{math.floor(tz / 250)}"
+            trees.setdefault(key, []).append([round(tx, 2), round(tz, 2), rng.choice((0, 2, 3, 4)),
+                                              round(rng.uniform(*sizes), 2), TREE_MARK])
     for key, rows in trees.items():
         path = WORLD / "dress" / f"{key}.json"
         data = json.loads(path.read_text())

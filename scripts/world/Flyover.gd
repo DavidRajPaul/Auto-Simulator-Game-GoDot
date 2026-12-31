@@ -361,33 +361,13 @@ func _chevrons(st: SurfaceTool) -> void:
 			var back: Vector3 = at + fwd * (signf(turn) * 0.14) - left * (signf(turn) * 0.02)
 			_quad(st, back + tall * 0.75, tip, back - tall * 0.75, tip + fwd * (signf(turn) * 0.16), DARK)
 
-## Grass and shrubs inside the loop ramp (the deck edge that ends back at the junction).
+## Grass inside the loop ramp (the last deck edge); build_flyover.py plants it with StreetTrees.
 func _lawn(st: SurfaceTool) -> void:
 	var loop: PackedVector3Array = _decks[_decks.size() - 1]["pts"]
 	var ring: PackedVector2Array = PackedVector2Array()
 	for p: Vector3 in loop:
 		ring.append(Vector2(p.x, p.z))
 	_flat(st, ring, 0.045, Color(0.3, 0.46, 0.2))
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 5821
-	var placed: int = 0
-	for n: int in 600:
-		var box: Vector2 = ring[rng.randi() % ring.size()].lerp(ring[rng.randi() % ring.size()], rng.randf())
-		if placed >= 110 or not Geometry2D.is_point_in_polygon(box, ring) or not pier_clear(box):
-			continue
-		placed += 1
-		var r: float = rng.randf_range(0.6, 1.5)
-		_shrub(st, Vector3(box.x, 0.04, box.y), r, Color(0.26, 0.45, 0.15).lightened(rng.randf() * 0.2))
-
-## A rounded clump: a skirt and a pointed cap, six sides.
-func _shrub(st: SurfaceTool, c: Vector3, r: float, col: Color) -> void:
-	var apex: Vector3 = c + Vector3.UP * r * 1.05
-	for i: int in 6:
-		var p: Vector3 = Vector3(cos(TAU * i / 6), 0.0, sin(TAU * i / 6))
-		var q: Vector3 = Vector3(cos(TAU * (i + 1) / 6), 0.0, sin(TAU * (i + 1) / 6))
-		var high: Vector3 = Vector3.UP * r * 0.7
-		_quad(st, c + p * r * 0.8, c + q * r * 0.8, c + q * r + high * 0.55, c + p * r + high * 0.55, col.darkened(0.2))
-		_quad(st, c + p * r + high * 0.55, c + q * r + high * 0.55, apex, apex, col.lightened(0.05 * (i % 3)))
 
 static func _ring(p: Array) -> PackedVector2Array:
 	var out: PackedVector2Array = PackedVector2Array()
