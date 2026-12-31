@@ -36,6 +36,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from landmark_geo import LM, arch, circle, offset, shade  # noqa: E402
+import temple_parthasarathy as parthasarathy_temple  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "assets" / "models" / "landmarks"
@@ -1823,6 +1824,8 @@ BUILDERS = {
     "santhome_basilica": (santhome, SANTHOME_ORIGIN, SANTHOME_AXIS_DEG, lambda: SANTHOME_FOOTPRINT),
     "kapaleeshwarar_temple": (kapaleeshwarar, KAPALI_ORIGIN, KAPALI_ROT_DEG, kapali_clear),
     "kapaleeshwarar_tank_mandapam": (tank_mandapam, TANK_CENTRE, TANK_AXIS_DEG, lambda: []),
+    "parthasarathy_temple": (parthasarathy_temple.parthasarathy, parthasarathy_temple.ORIGIN, 0.0,
+                             parthasarathy_temple.clear_outline),
     "senate_house": (senate, SENATE_ORIGIN, SENATE_AXIS_DEG, lambda: SENATE_FOOTPRINT),
     "chepauk_humayun_mahal": (chepauk_humayun, _centroid(HUMAYUN_FOOTPRINT), 0.0, lambda: HUMAYUN_FOOTPRINT),
     "chepauk_kalas_mahal": (chepauk_kalas, _centroid(KALAS_FOOTPRINT), 0.0, lambda: KALAS_FOOTPRINT),
