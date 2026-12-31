@@ -18,6 +18,8 @@ var people: Array[Node3D] = []
 var rigs: Array[Skeleton3D] = []
 var hands: Array = []
 var clothes: Array[StandardMaterial3D] = []
+var cloth_roles: Array[int] = []
+const COSTUME_TINTS: Array[Color] = [Color(1.0,1.0,1.0), Color(0.83,0.94,1.0), Color(1.0,0.89,0.78), Color(0.86,1.0,0.85), Color(0.95,0.83,0.90)]
 var utensils: Array[MeshInstance3D] = []
 var plate: MeshInstance3D
 var dough: MeshInstance3D
@@ -59,6 +61,7 @@ func _ready() -> void:
 				cloth.emission = Color(0.88, 0.94, 1.0)
 				cloth.emission_energy_multiplier = 0.0
 				clothes.append(cloth)
+				cloth_roles.append(people.size()-1)
 				body.material_override = cloth
 		hands.append(grip)
 	var steel: StandardMaterial3D = _food_mat()
@@ -169,6 +172,9 @@ func _on_activate() -> void:
 	elapsed = 0.0
 	prior_strike = -1
 	contact_count = 0
+	var site_seed: int = absi(activity_id.hash())
+	for i: int in clothes.size():
+		clothes[i].albedo_color = COSTUME_TINTS[(site_seed + cloth_roles[i]*2) % COSTUME_TINTS.size()]
 	shop_light.position = Vector3(0.0, [2.22, 2.02, 2.44][variant], -0.15)
 	set_night(night_strength)
 	clock = fposmod(world_time + float(variant)*2.3,CYCLE)
