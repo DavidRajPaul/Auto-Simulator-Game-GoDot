@@ -141,6 +141,7 @@ func _run() -> void:
 	_test_invalid_input()
 	_test_robustness()
 	_test_churn_and_determinism()
+	_test_kind_policy()
 	print("=== %d passed, %d failed ===" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
 
@@ -310,4 +311,33 @@ func _test_churn_and_determinism() -> void:
 			m.unregister_chunk("c%d" % c)
 	_check("5000 register / unload cycles leave nothing behind", m.registered_count() == 0 and m.active_ids().is_empty() \
 		and m.get_child_count() == 3 and int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)) == nodes)
+	m.free()
+
+func _test_kind_policy() -> void:
+	var m: AmbientActivityManager = AmbientActivityManager.new()
+	add_child(m)
+	_check("two policy pools", m.prepare_pool("custom", _make_actor, 1, 2) and m.prepare_pool("default", _make_actor, 1, 1))
+	_check("configure custom kind before seal", m.configure_pool("custom", 7.0, 10.0, false, true))
+	m.seal()
+	_check("policy immutable after seal", not m.configure_pool("custom", 0.0, 0.0))
+	_check("site with independent anchor registers", m.register_site("custom", "custom", "c", _spot(10.0), 45.0, Vector2(0, 24), 0, _spot(0.0), 2.5))
+	_check("invalid anchor refused", not m.register_site("bad", "custom", "c", _spot(0.0), 45.0, Vector2(0, 24), 0, "invalid"))
+	m.register_site("default", "default", "c", _spot(0.0), 45.0)
+	_visible = false
+	m.reconcile(Vector3(45, 0, 0), 12.0, 2, 0.25, _can_see)
+	_check("strict entry at anchor, not placement", m.active_ids().is_empty())
+	m.reconcile(Vector3(44, 0, 0), 12.0, 2, 0.25, _can_see)
+	_check("custom offscreen activation, default still culled", m.active_ids() == ["custom"] and is_equal_approx(m.actor_for("custom").global_position.x, 10.0))
+	for i: int in 6:
+		m.reconcile(Vector3(51, 0, 0), 12.0, 2, 0.25, _can_see)
+	_check("custom offscreen retention at exit margin", m.active_ids() == ["custom"])
+	m.reconcile(Vector3(52, 0, 0), 12.0, 2, 0.25, _can_see)
+	_check("strict exit boundary", m.active_ids().is_empty())
+	m.reconcile(Vector3(0, 0, 3), 12.0, 2, 0.25, _can_see)
+	_check("rear plane excludes site", m.active_ids().is_empty())
+	m.reconcile(Vector3(0, 0, -3), 12.0, 2, 0.25, _can_see)
+	_check("front plane allows site", m.active_ids() == ["custom"])
+	m.move_site("custom", _spot(110.0), _spot(100.0))
+	m.reconcile(Vector3(0, 0, -3), 12.0, 2, 0.25, _can_see)
+	_check("move updates selection anchor too", m.active_ids().is_empty())
 	m.free()

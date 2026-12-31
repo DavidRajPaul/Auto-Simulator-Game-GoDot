@@ -11,6 +11,8 @@ class Site:
 	var kind: String
 	var chunk: String
 	var placement: Transform3D
+	var anchor: Transform3D
+	var rear_limit_m: float = INF
 	var range_m: float
 	var hours: Vector2
 	var variant: int = 0
@@ -24,6 +26,10 @@ class Pool:
 	var size: int  ## actors still alive, idle or active
 	var view_height: float
 	var view_radius: float
+	var exit_margin_m: float = -1.0
+	var switch_margin_m: float = -1.0
+	var use_frustum: bool = true
+	var strict_range: bool = false
 	var idle: Array[AmbientActivityActor] = []
 
 @export var budget: AmbientActivityBudget = DEFAULT_BUDGET
@@ -80,6 +86,18 @@ func prepare_pool(kind: String, factory: Callable, capacity: int, credits: int =
 	_pool_size += capacity
 	return true
 
+## Optional kind-specific selection policy, set during loading only.
+func configure_pool(kind: String, exit_margin_m: float, switch_margin_m: float,
+		use_frustum: bool = true, strict_range: bool = false) -> bool:
+	if _busy or _sealed or not _pools.has(kind) or not is_finite(exit_margin_m) or not is_finite(switch_margin_m) or exit_margin_m < 0.0 or switch_margin_m < 0.0:
+		return false
+	var pool: Pool = _pools[kind]
+	pool.exit_margin_m = exit_margin_m
+	pool.switch_margin_m = switch_margin_m
+	pool.use_frustum = use_frustum
+	pool.strict_range = strict_range
+	return true
+
 ## No actor creation after this point.
 func seal() -> void:
 	_sealed = true
@@ -88,18 +106,23 @@ func seal() -> void:
 ## (0, 24) is always open; equal endpoints mean closed. IDs must be stable and unique.
 ## variant is handed to whichever actor serves the site, so a shop keeps its look.
 func register_site(id: String, kind: String, chunk: String, placement: Transform3D,
-		range_m: float, hours: Vector2 = Vector2(0.0, 24.0), variant: int = 0) -> bool:
+		range_m: float, hours: Vector2 = Vector2(0.0, 24.0), variant: int = 0,
+		anchor: Variant = null, rear_limit_m: float = INF) -> bool:
 	if _busy or not _sealed or id.is_empty() or chunk.is_empty() or _sites.has(id) or not _pools.has(kind):
 		return false
 	if _sites.size() >= budget.site_limit or not placement.is_finite() or not is_finite(range_m) or range_m <= 0.0:
 		return false
 	if not hours.is_finite() or hours.x < 0.0 or hours.x >= 24.0 or hours.y < 0.0 or hours.y > 24.0:
 		return false
+	if (anchor != null and (not anchor is Transform3D or not (anchor as Transform3D).is_finite())) or is_nan(rear_limit_m) or rear_limit_m < 0.0:
+		return false
 	var site: Site = Site.new()
 	site.id = id
 	site.kind = kind
 	site.chunk = chunk
 	site.placement = placement
+	site.anchor = placement if anchor == null else anchor as Transform3D
+	site.rear_limit_m = rear_limit_m
 	site.range_m = range_m
 	site.hours = hours
 	site.variant = variant
@@ -107,11 +130,12 @@ func register_site(id: String, kind: String, chunk: String, placement: Transform
 	return true
 
 ## For the streamer's late ground snap: moves the site and any actor serving it.
-func move_site(id: String, placement: Transform3D) -> bool:
+func move_site(id: String, placement: Transform3D, anchor: Variant = null) -> bool:
 	var site: Site = _sites.get(id) as Site
-	if _busy or site == null or not placement.is_finite():
+	if _busy or site == null or not placement.is_finite() or (anchor != null and (not anchor is Transform3D or not (anchor as Transform3D).is_finite())):
 		return false
 	site.placement = placement
+	site.anchor = placement if anchor == null else anchor as Transform3D
 	if is_instance_valid(site.actor):
 		site.actor.global_transform = placement
 		site.actor.reset_physics_interpolation()
@@ -185,12 +209,16 @@ func _candidates(player: Vector3, hour: float, dt: float, visibility: Callable) 
 	for id: String in _sites:
 		var site: Site = _sites[id]
 		var active: bool = site.actor != null
-		var distance_sq: float = player.distance_squared_to(site.placement.origin)
-		var radius: float = site.range_m + (margin if active else 0.0)
-		if distance_sq > radius * radius or not _is_open(site.hours, hour):
+		var pool: Pool = _pools[site.kind]
+		var offset: Vector3 = player - site.anchor.origin
+		var distance_sq: float = offset.length_squared()
+		var exit_margin: float = pool.exit_margin_m if pool.exit_margin_m >= 0.0 else margin
+		var radius: float = site.range_m + (exit_margin if active else 0.0)
+		if distance_sq > radius * radius or (pool.strict_range and distance_sq >= radius * radius) or not _is_open(site.hours, hour):
 			continue
-		if visibility.is_valid():
-			var pool: Pool = _pools[site.kind]
+		if site.rear_limit_m != INF and offset.dot(site.anchor.basis.z) >= site.rear_limit_m:
+			continue
+		if pool.use_frustum and visibility.is_valid():
 			var scale_y: float = site.placement.basis.get_scale().y
 			var centre: Vector3 = site.placement.origin + Vector3.UP * pool.view_height * scale_y
 			if bool(visibility.call(centre, pool.view_radius * scale_y)):
@@ -201,7 +229,11 @@ func _candidates(player: Vector3, hour: float, dt: float, visibility: Callable) 
 				site.hidden_s += dt
 				if site.hidden_s >= maxf(0.0, budget.offscreen_grace_seconds):
 					continue
-		site.score = distance_sq * (held if active else 1.0)
+		if active and pool.switch_margin_m >= 0.0:
+			var biased: float = maxf(0.0, sqrt(distance_sq) - pool.switch_margin_m)
+			site.score = biased * biased
+		else:
+			site.score = distance_sq * (held if active else 1.0)
 		result.append(site)
 	return result
 
