@@ -339,6 +339,7 @@ func _ready() -> void:
 	_bld_mat.set_shader_parameter("glow", load("res://assets/textures/facade_glow.png") as Texture2D)
 	var pbr: Texture2D = load("res://assets/textures/pbr_detail.png") as Texture2D
 	_bld_mat.set_shader_parameter("pbr", pbr)
+	_bld_mat.set_shader_parameter("names", load("res://assets/textures/shop_names.png") as Texture2D)
 	_bld_mat.set_shader_parameter("rich", int(GameState.settings.get("graphics", 1)) > 0)
 	trees = StreetTrees.new()
 	trees.name = "StreetTrees"
@@ -1378,7 +1379,9 @@ func _front_wall(m: MeshBuf, a: Vector2, c: Vector2, n2: Vector2, h: float, tint
 		var p0: Vector2 = a.lerp(c, float(k) / float(nb))
 		var p1: Vector2 = a.lerp(c, float(k + 1) / float(nb))
 		var gcell: Vector2 = ground_cell(st, seed_i, k, nb)
-		_quad(m, p0, p1, 0.0, ground_top, n, tint, Vector2(0.0, 0.0), Vector2(1.0, ground_top / FLOOR_M), gcell)
+		# Which shop name this bay's boards carry (building_facade.gdshader reads COLOR.a).
+		var named: Color = Color(tint.r, tint.g, tint.b, float(int(BuildingStyles.h01(seed_i + k * 17, 58) * 255.0)) / 255.0)
+		_quad(m, p0, p1, 0.0, ground_top, n, named, Vector2(0.0, 0.0), Vector2(1.0, ground_top / FLOOR_M), gcell)
 		var is_shop: bool = BuildingStyles.SHOPS.has(gcell)
 		# Round the temple, StreetFront.gd hangs cloth awnings instead of this flat one.
 		if rich and is_shop and bay_w >= 2.6 and not st.has("open") and not (dressing_enabled and StreetFront.REGION.has_point(p0)):
@@ -1400,7 +1403,7 @@ func _front_wall(m: MeshBuf, a: Vector2, c: Vector2, n2: Vector2, h: float, tint
 			var q1: Vector2 = p1 - along * 0.1 + n2 * 0.14
 			var by: float = FLOOR_M + 0.25
 			var bh: float = minf(0.95, (bay_w - 0.2) * 0.23)
-			_tquad(m, _v3(q0, by), _v3(q1, by), _v3(q1, by + bh), _v3(q0, by + bh), r, gcell, Color.WHITE, n)
+			_tquad(m, _v3(q0, by), _v3(q1, by), _v3(q1, by + bh), _v3(q0, by + bh), r, gcell, Color(1.0, 1.0, 1.0, named.a), n)
 		elif (ucell == BuildingStyles.BALCONY or ucell == BuildingStyles.BALCONY_WASH) and bay_w >= 2.6 \
 				and BuildingStyles.h01(seed_i + k * 3, 57) < float(st["balcony"]):
 			for f: int in range(1, mini(floors, LEDGE_MAX_FLOORS + 1)):

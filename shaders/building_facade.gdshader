@@ -11,6 +11,13 @@ uniform float night : hint_range(0.0, 1.0) = 0.0;
 // Procedural plaster normals (tools/art/make_pbr_detail.py, RG), sampled in world metres.
 uniform sampler2D pbr : filter_linear_mipmap, repeat_enable;
 uniform bool rich = false;
+// Invented shop names (tools/art/make_shop_names.py, white = lettering). Which name a board gets
+// rides in COLOR.a, set per shop bay by WorldChunkStreamer.
+uniform sampler2D names : filter_linear_mipmap, repeat_disable;
+uniform float name_count = 120.0;
+varying flat float name_seed;
+const vec3 BOARD[6] = vec3[](vec3(0.55, 0.012, 0.01), vec3(0.008, 0.07, 0.36), vec3(0.89, 0.52, 0.007),
+	vec3(0.012, 0.22, 0.05), vec3(0.18, 0.01, 0.15), vec3(0.95, 0.92, 0.84));
 varying vec3 wpos;
 varying vec3 wnormal;
 uniform vec2 cells = vec2(8.0, 8.0);
@@ -34,6 +41,7 @@ vec3 srgb_to_linear(vec3 c) {
 
 void vertex() {
 	cell = UV2;
+	name_seed = floor(COLOR.a * 255.0 + 0.5);
 	if (UV2.y > 50.0) {
 		float gate = floor(UV2.y / 100.0);
 		cell.y = UV2.y - gate * 100.0;
@@ -69,6 +77,45 @@ void fragment() {
 	ROUGHNESS = mix(0.35, 0.92, t.a);
 	SPECULAR = 0.3;
 	EMISSION = textureGrad(glow, auv, dx, dy).rgb * night * 0.85;
+	// Shop boards: every one carries its own name (Tamil, then English) above the trade.
+	int cx = int(cell.x + 0.5);
+	int cy = int(cell.y + 0.5);
+	int trade = -1;
+	if (cy == 1 && cx >= 2) {
+		trade = cx == 2 ? 13 : cx - 3;
+	} else if (cy == 2) {
+		trade = 5 + cx;
+	}
+	vec2 b = vec2((fract(UV.x) - 0.012) / 0.976, (fract(UV.y) - 0.758) / 0.222);
+	if (trade >= 0 && b == clamp(b, 0.0, 1.0)) {
+		float who = mod(name_seed, name_count);
+		int colour = int(mod(name_seed * 7.0 + float(trade), 6.0));
+		bool light = colour == 2 || colour == 5;
+		float t = 1.0 - b.y; // from the top: name 0..0.72, trade below
+		vec2 at;
+		vec2 size;
+		if (t < 0.72) {
+			at = vec2(mod(who, 4.0) * 512.0, floor(who / 4.0) * 96.0);
+			size = vec2(512.0, 96.0);
+			t /= 0.72;
+		} else {
+			at = vec2(float(trade % 4) * 512.0, 3744.0 + float(trade / 4) * 32.0);
+			size = vec2(512.0, 32.0);
+			t = (t - 0.72) / 0.28;
+		}
+		vec2 sheet = vec2(2048.0, 4096.0);
+		vec2 nuv = (at + vec2(b.x, clamp(t, 0.02, 0.98)) * size) / sheet;
+		vec2 per_uv = vec2(512.0 / 0.976, -512.0) / sheet; // about one board per bay
+		float ink = textureGrad(names, nuv, dFdx(UV) * per_uv, dFdy(UV) * per_uv).r;
+		vec3 lettering = light ? vec3(0.02, 0.02, 0.05) : vec3(0.98, 0.94, 0.8);
+		vec3 face = mix(BOARD[colour], lettering, ink);
+		if (b.x < 0.018 || b.x > 0.982) {
+			face = light ? vec3(0.55, 0.012, 0.01) : vec3(0.95, 0.6, 0.02);
+		}
+		ALBEDO = face;
+		ROUGHNESS = 0.5;
+		EMISSION = face * night * 0.75;
+	}
 	vec3 wn = normalize(wnormal);
 	// Painted plaster only (atlas alpha): grain, uneven roughness and rain stains.
 	if (rich && abs(wn.y) < 0.5) {

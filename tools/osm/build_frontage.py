@@ -51,6 +51,7 @@ FIXTURES = {"booths": 3.5, "poles": 0.9, "lamps": 0.9, "xfmr": 3.5, "barricades"
 FIXTURE_FILES = ("signal_posts.json", "street_signs.json", "police_booths.json", "carts.json", "road_works.json",
                  "roundabouts.json", "sound_spots.json")
 ZONE = "anna_salai"
+ZONES: list = []  # manifest zones, filled by main()
 # Dec 31 owner report: round Parthasarathy Temple the real streets (Triplicane) are unbroken
 # fronts of narrow 1-4 floor houses with shops below. Same pass, narrower and lower lots, only
 # inside this box, flagged "f": 5 so each pass replaces only its own lots.
@@ -71,7 +72,20 @@ PASSES = (
     {"flag": 7, "roads": None, "box": (880.0, 1430.0, 1450.0, 2000.0), "zone": "mylapore", "widths": (4.0, 9.0),
      "depths": (6.0, 13.0), "min_depth": 3.5, "floors": ((0.25, 1, 1), (0.7, 2, 1), (1.01, 3, 1)),
      "water_margin": 10.0},
+    # Dec 31 owner: the same along every road in the map; lots take the zone they stand in.
+    {"flag": 8, "roads": None, "box": None, "zone": None, "widths": (4.5, 11.0), "depths": (7.0, 14.0),
+     "min_depth": 4.0, "floors": ((0.22, 1, 1), (0.68, 2, 1), (0.93, 3, 1), (1.01, 4, 2)), "water_margin": 4.0, "keep_greenery": True},
 )
+
+
+def zone_at(x: float, z: float) -> str:
+    """The manifest zone (marina, mylapore ...) a point is in, else ""."""
+    best, best_d = "", math.inf
+    for zn in ZONES:
+        d = math.hypot(x - zn["x"], z - zn["z"])
+        if d <= zn["r"] and d < best_d:
+            best, best_d = zn["id"], d
+    return best
 
 
 def load(path: Path):
@@ -83,6 +97,7 @@ def inside(box, x: float, z: float) -> bool:
 
 
 def main() -> int:
+    ZONES.extend(load(WORLD / "manifest.json").get("zones", []))
     only = {int(a.split("=")[1]) for a in sys.argv[1:] if a.startswith("--flag=")}
     for cfg in PASSES:
         if not only or cfg["flag"] in only:
@@ -105,6 +120,8 @@ def frontage(cfg: dict) -> None:
     c1 = (int(math.floor((ox + w * CELL) / size)), int(math.floor((oz + h * CELL) / size)))
 
     street_img = Image.new("1", (w, h), 0)
+    road_img = Image.new("1", (w, h), 0)  # the carriageway alone (no footpaths)
+    dr = ImageDraw.Draw(road_img)
     block_img = Image.new("1", (w, h), 0)
     ds, db = ImageDraw.Draw(street_img), ImageDraw.Draw(block_img)
     chunks: dict[Path, dict] = {}
@@ -124,7 +141,10 @@ def frontage(cfg: dict) -> None:
                     continue
                 v, idx = part["v"], part["i"]
                 for t in range(0, len(idx) - 2, 3):
-                    ds.polygon([px(v[2 * idx[t + k]], v[2 * idx[t + k] + 1]) for k in range(3)], fill=1)
+                    tri = [px(v[2 * idx[t + k]], v[2 * idx[t + k] + 1]) for k in range(3)]
+                    ds.polygon(tri, fill=1)
+                    if not kind.startswith("walk"):
+                        dr.polygon(tri, fill=1)
             for b in d["blds"]:
                 if b.get("f") in (1, 2):
                     continue  # infill gives way to the street front
@@ -194,6 +214,7 @@ def frontage(cfg: dict) -> None:
         for s in segs:
             db.line([px(s[1], s[2]), px(s[3], s[4])], fill=1, width=3)
     street = np.array(street_img, dtype=bool)
+    road = np.array(road_img, dtype=bool)
     blocked = np.array(block_img, dtype=bool) | street
 
     def cell(x: float, z: float):
@@ -320,7 +341,7 @@ def frontage(cfg: dict) -> None:
         r = heights_rng.random()
         floors = next(base + int(heights_rng.random() * spread) for limit, base, spread in cfg["floors"] if r < limit)
         bld = {"p": [round(v, 2) for p in q for v in p], "h": round(floors * 3.2 + heights_rng.uniform(0.2, 1.2), 2), "k": "",
-               "z": zone, "s": heights_rng.randrange(9973), "f": flag}
+               "z": zone if zone is not None else zone_at(cx, cz), "s": heights_rng.randrange(9973), "f": flag}
         if any(set(map(tuple, q)) == set(s) for s in cfg.get("set_back", [])):
             bld["sb"] = 1  # behind a street prop: no named shop goes here
         f = WORLD / "chunks" / f"c_{int(math.floor(cx / size))}_{int(math.floor(cz / size))}.json"
@@ -330,6 +351,37 @@ def frontage(cfg: dict) -> None:
         added += 1
     for f, d in chunks.items():
         f.write_text(json.dumps(d, separators=(",", ":")))
+
+    # City-wide pass: trees and dogs are not removed, they move out to the footpath edge in front
+    # of the building that took their place (Chennai keeps its street trees).
+    lot_id = None
+    if cfg.get("keep_greenery"):
+        ids = Image.new("I", (w, h), 0)
+        di = ImageDraw.Draw(ids)
+        for n_, (q, _) in enumerate(lots):
+            di.polygon([px(*p) for p in q], fill=n_ + 1)
+        lot_id = np.array(ids, dtype=np.int32)
+
+    def to_front(x: float, z: float):
+        """Just in front of the lot standing at (x, z), or None if that is not clear."""
+        c = cell(x, z)
+        n_ = int(lot_id[c]) - 1 if c is not None else -1
+        if n_ < 0:
+            return None
+        q = lots[n_][0]
+        (ax, az), (bx, bz) = q[0], q[1]
+        ln = math.hypot(bx - ax, bz - az) or 1.0
+        tx, tz = (bx - ax) / ln, (bz - az) / ln
+        u = min(max((x - ax) * tx + (z - az) * tz, 0.3), ln - 0.3)
+        nx, nz = -tz, tx
+        if (sum(p[0] for p in q) / 4 - ax) * nx + (sum(p[1] for p in q) / 4 - az) * nz > 0:
+            nx, nz = -nx, -nz
+        out = (round(ax + tx * u + nx * 0.25, 2), round(az + tz * u + nz * 0.25, 2))
+        c = cell(*out)
+        r = int(1.2 / CELL)  # trunk and root flare stay off the carriageway
+        if c is None or on_lot(*out) or road[max(0, c[0] - r):c[0] + r + 1, max(0, c[1] - r):c[1] + r + 1].any():
+            return None
+        return out
 
     # Things standing on the new lots: dress points, plot and compound walls, name boards.
     dress_gone = walls_gone = boards_gone = 0
@@ -341,7 +393,15 @@ def frontage(cfg: dict) -> None:
                 changed = False
                 for key in POINT_KEYS:
                     items = d.get(key, [])
-                    kept = [it for it in items if not on_lot(float(it[0]), float(it[1]))]
+                    kept = []
+                    for it in items:
+                        if not on_lot(float(it[0]), float(it[1])):
+                            kept.append(it)
+                        elif lot_id is not None and key in ("trees", "dogs"):
+                            moved = to_front(float(it[0]), float(it[1]))
+                            if moved is not None:
+                                kept.append([moved[0], moved[1], *it[2:]])
+                                changed = True
                     if len(kept) != len(items):
                         dress_gone += len(items) - len(kept)
                         d[key] = kept
