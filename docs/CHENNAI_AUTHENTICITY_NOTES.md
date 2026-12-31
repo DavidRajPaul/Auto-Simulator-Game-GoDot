@@ -53,5 +53,6 @@ Check both renderers: the Mobile renderer on phones and GL Compatibility.
   east gate pandal; `shaders/street_cloth.gdshader` moves the cloth with the wind and the auto's wake
   (a shader look, not a cloth solver; other vehicles do not disturb it).
 - Shop names are invented (`tools/art/make_street_front.py`). Never copy a real business name.
-- Still missing compared with the real streets: parked cars, police barricades at the east gate,
-  denser overhead wires, kolams, parked autos along the temple wall.
+- Parked cars and share autos: `tools/osm/place_temple_parking.py` (lanes stay open); extra overhead cables are drawn by StreetFront.
+- Still missing compared with the real streets: police barricades at the east gate,
+  more kolams, autos parked along the temple wall.

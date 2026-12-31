@@ -34,6 +34,8 @@ var shop_bays: int = 0
 var names_used: Dictionary = {}
 var _signs: StandardMaterial3D
 var _night_wait: float = 0.0
+var _service: PackedVector3Array = PackedVector3Array() # where a service cable meets a front
+var cables: int = 0
 var _roads: Array = [] # [a, b, half width] near REGION
 var _cells: Dictionary = {} # Vector2i -> [solid, signs, cloth] as SurfaceTool
 var _cloth: ShaderMaterial
@@ -90,6 +92,7 @@ func _build() -> void:
 	for s: Vector3 in STALLS:
 		_stall(Vector3(s.x, 0.0, s.y), s.z)
 	_pandal()
+	_cables()
 	_commit()
 
 ## The same bays the facade builds (WorldChunkStreamer._front_wall), so that every new board and
@@ -144,6 +147,7 @@ func _bay(at: Vector3, out: Vector3, width: float, height: float, seed_i: int, t
 		room = minf(room, clearance(Vector2(q.x, q.z)))
 	if room < 0.45:
 		return
+	_service.append(_w(f, half * 0.6, minf(height - 0.2, 4.6 + 0.2 * float(seed_i % 5)), 0.05))
 	_box(f, Vector3(0.0, 0.09, 0.18), Vector3(width, 0.18, 0.36), GRANITE)
 	for x: float in [-half + 0.07, half - 0.07]:
 		_box(f, Vector3(x, 1.2, 0.09), Vector3(0.14, 2.4, 0.18), paint)
@@ -220,6 +224,53 @@ func _pandal() -> void:
 	for k: int in 9:
 		var z: float = PANDAL.position.y + PANDAL.size.y * k / 8.0
 		_box(f, Vector3(PANDAL.get_center().x, y + 0.09, z), Vector3(PANDAL.size.x + 0.6, 0.09, 0.09), BAMBOO.darkened(0.15))
+
+## The tangle over an old Chennai street: more lines on every EB span (the chunk mesh already
+## draws the top two) and service cables from each pole to the fronts around it.
+func _cables() -> void:
+	var size: float = 250.0
+	for i: int in range(floori(REGION.position.x / size), floori(REGION.end.x / size) + 1):
+		for j: int in range(floori(REGION.position.y / size), floori(REGION.end.y / size) + 1):
+			var f: FileAccess = FileAccess.open("res://data/world/dress/c_%d_%d.json" % [i, j], FileAccess.READ)
+			if f == null:
+				continue
+			var dress: Dictionary = JSON.parse_string(f.get_as_text())
+			for w: Array in dress.get("wires", []):
+				var a: Vector3 = Vector3(float(w[0]), 0.0, float(w[1]))
+				var b: Vector3 = Vector3(float(w[2]), 0.0, float(w[3]))
+				if not REGION.has_point(Vector2(a.x, a.z)):
+					continue
+				var across: Vector3 = Vector3(a.z - b.z, 0.0, b.x - a.x).normalized()
+				for k: int in 5:
+					var off: Vector3 = across * (float(k % 3) - 1.0) * 0.45 + Vector3(0.0, WorldChunkStreamer.POLE_ARM_Y - 0.25 - 0.28 * k, 0.0)
+					_cable(a + off, b + off, 0.3 + 0.13 * float((k * 3) % 5))
+			for p: Array in dress.get("poles", []):
+				var top: Vector3 = Vector3(float(p[0]), WorldChunkStreamer.POLE_ARM_Y - 0.2, float(p[1]))
+				if not REGION.has_point(Vector2(top.x, top.z)):
+					continue
+				var used: int = 0
+				for n: int in _service.size():
+					var d: float = Vector2(_service[n].x - top.x, _service[n].z - top.z).length()
+					if d > 3.0 and d < 14.0 and _hash(n + int(top.x)) % 3 == 0:
+						_cable(top, _service[n], 0.15 + 0.03 * d)
+						used += 1
+						if used == 7:
+							break
+
+func _cable(a: Vector3, b: Vector3, sag: float) -> void:
+	cables += 1
+	var st: SurfaceTool = _tool((a + b) * 0.5, 0)
+	var side: Vector3 = Vector3(a.z - b.z, 0.0, b.x - a.x).normalized()
+	var col: Color = Color(0.06, 0.06, 0.06)
+	var prev: Vector3 = a
+	var uv: Array = [Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.DOWN]
+	for k: int in range(1, 6):
+		var t: float = float(k) / 5.0
+		var p: Vector3 = a.lerp(b, t) - Vector3(0.0, sag * 4.0 * t * (1.0 - t), 0.0)
+		var up: Vector3 = Vector3(0.0, 0.028, 0.0)
+		_quad(st, [prev, p, p + up, prev + up], side, col, uv)
+		_quad(st, [prev, p, p + up, prev + up], -side, col, uv)
+		prev = p
 
 # --- geometry ------------------------------------------------------------------------------------
 

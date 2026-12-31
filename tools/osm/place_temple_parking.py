@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""Two-wheelers parked along Parthasarathy Temple's north and south walls, as on the real streets.
+"""Parked vehicles round Parthasarathy Temple, as on the real streets (owner request, 31 Dec).
 
-Writes "parking" records (kind 0) into data/world/dress; idempotent (the rows are removed first).
+Two-wheelers in rows along the temple's north and south walls (kind 0), and cars (1) and share
+autos (2) along the kerbs of the streets round it. A parked car or auto keeps LANE_M clear on
+each side of the centre line, so the traffic lanes stay open. Writes "parking" records into
+data/world/dress; its own rows carry a fifth field (MARK), so a second run replaces them.
 """
 import json
 import math
@@ -12,12 +15,78 @@ WORLD = Path(__file__).resolve().parents[2] / "data" / "world"
 # Wall runs (from the OSM outline), inset from the corners and gates; the side faces the street.
 RUNS = (((1830.0, -531.6), (1940.0, -527.3), 1.0), ((1830.0, -574.4), (1938.0, -566.5), -1.0))
 OUT_M = 1.05
+BOX = (1780.0, -620.0, 2030.0, -490.0)  # x0, z0, x1, z1: streets that get parked cars and autos
+FORECOURT = (1940.0, -558.0, 1968.0, -532.0)  # the temple's open east forecourt
+LANE_M = 2.4   # nearest any parked car or auto comes to a road centre line
+HALF = {1: (1.9, 0.85), 2: (1.45, 0.7)}  # half length, half width
 SIZE = 250.0
+MARK = 1231
+
+
+def seg_dist(p, a, b) -> float:
+    dx, dz = b[0] - a[0], b[1] - a[1]
+    t = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz or 1.0)))
+    return math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dz)
+
+
+def in_poly(p, poly) -> bool:
+    inside = False
+    for i in range(len(poly)):
+        (ax, az), (bx, bz) = poly[i - 1], poly[i]
+        if (az > p[1]) != (bz > p[1]) and p[0] < (bx - ax) * (p[1] - az) / (bz - az) + ax:
+            inside = not inside
+    return inside
+
+
+def chunk_of(x, z):
+    return math.floor(x / SIZE), math.floor(z / SIZE)
 
 
 def main() -> int:
-    rng = random.Random(1231)
-    spots = []
+    rng = random.Random(MARK)
+    roads = []
+    for e in json.loads((WORLD / "road_graph.json").read_text())["edges"]:
+        pts = e["pts"]
+        for a, b in zip(pts, pts[1:]):
+            roads.append((tuple(a), tuple(b), e["w"] * 0.5))
+    x0, z0, x1, z1 = BOX
+    keys = {chunk_of(x, z) for x in (x0 - 20, x1 + 20) for z in (z0 - 20, z1 + 20)}
+    keys |= {chunk_of(x, z) for x, z, *_ in ((1830.0, -531.0), (1940.0, -574.0))}
+    dress, blds = {}, []
+    for i, j in keys:
+        f = WORLD / "dress" / f"c_{i}_{j}.json"
+        if f.exists():
+            d = json.loads(f.read_text())
+            d["parking"] = [p for p in d.get("parking", []) if not (len(p) > 4 and p[4] == MARK)]
+            dress[(i, j)] = d
+        c = WORLD / "chunks" / f"c_{i}_{j}.json"
+        if c.exists():
+            for b in json.loads(c.read_text()).get("blds", []):
+                p = b["p"]
+                blds.append(list(zip(p[0::2], p[1::2])))
+    busy = []  # (x, z, radius)
+    for d in dress.values():
+        for key, r in (("trees", 0.6), ("poles", 0.4), ("lamps", 0.4), ("stalls", 1.6), ("barricades", 1.4), ("xfmr", 1.8),
+                       ("shop_people", 0.5), ("kolams", 0.8)):
+            busy += [(float(t[0]), float(t[1]), r) for t in d.get(key, [])]
+        busy += [(p[0], p[1], 0.5 if p[3] == 0 else 2.0) for p in d["parking"]]
+    # The gates, the stalls and pandal of StreetFront.gd stay open.
+    busy += [(1946.0, -550.0, 9.0), (1826.0, -552.0, 9.0), (1954.5, -557.8, 2.0), (1961.5, -540.5, 2.0),
+             (1821.4, -560.5, 2.0), (1821.2, -543.0, 2.0)]
+
+    def free(x, z, r) -> bool:
+        return all(math.hypot(x - a, z - b) > r + br for a, b, br in busy)
+
+    added = {0: 0, 1: 0, 2: 0}
+
+    def put(x, z, yaw, kind) -> None:
+        d = dress.get(chunk_of(x, z))
+        if d is None:
+            return
+        d["parking"].append([round(x, 2), round(z, 2), round(yaw, 4), kind, MARK])
+        busy.append((x, z, 0.4 if kind == 0 else HALF[kind][0]))
+        added[kind] += 1
+
     for (ax, az), (bx, bz), side in RUNS:
         ln = math.hypot(bx - ax, bz - az)
         ux, uz = (bx - ax) / ln, (bz - az) / ln
@@ -27,25 +96,37 @@ def main() -> int:
             d += rng.choice((0.8, 0.85, 0.9, 1.0, 3.2))
             x, z = ax + ux * d + nx * OUT_M, az + uz * d + nz * OUT_M
             yaw = math.atan2(-nx, -nz) + rng.uniform(0.25, 0.55)  # nose to the wall, at a slant
-            spots.append((round(x, 2), round(z, 2), round(yaw, 4)))
+            if free(x, z, 0.3):
+                put(x, z, yaw, 0)
 
-    def in_row(p) -> bool:
-        return any(math.hypot(p[0] - s[0], p[1] - s[1]) < 0.05 for s in spots)
+    for a, b, half in roads:
+        ln = math.hypot(b[0] - a[0], b[1] - a[1])
+        if ln < 6.0:
+            continue
+        ux, uz = (b[0] - a[0]) / ln, (b[1] - a[1]) / ln
+        for side in (1.0, -1.0):  # 1: the left of travel a->b (India drives on the left)
+            nx, nz = uz * side, -ux * side
+            d = rng.uniform(2.0, 7.0)
+            while d < ln - 2.0:
+                kind = 1 if rng.random() < 0.6 else 2
+                hl, hw = HALF[kind]
+                off = max(LANE_M + hw, half + 0.1)
+                x, z = a[0] + ux * d + nx * off, a[1] + uz * d + nz * off
+                d += 2 * hl + rng.uniform(1.0, 9.0)
+                if not (x0 <= x <= x1 and z0 <= z <= z1) or (FORECOURT[0] <= x <= FORECOURT[2] and FORECOURT[1] <= z <= FORECOURT[3]):
+                    continue
+                corners = [(x + ux * s * hl + nx * t * hw, z + uz * s * hl + nz * t * hw)
+                           for s in (-1, 0, 1) for t in (-1, 1)]
+                if any(seg_dist(c, ra, rb) < LANE_M - 0.02 for c in corners for ra, rb, _ in roads):
+                    continue
+                if any(in_poly(c, poly) for c in corners for poly in blds):
+                    continue
+                if free(x, z, hl):
+                    put(x, z, math.atan2(ux * side, uz * side), kind)
 
-    by_chunk: dict = {}
-    for x, z, yaw in spots:
-        by_chunk.setdefault((math.floor(x / SIZE), math.floor(z / SIZE)), []).append((x, z, yaw))
-    total = 0
-    for (i, j), mine in by_chunk.items():
-        f = WORLD / "dress" / f"c_{i}_{j}.json"
-        d = json.loads(f.read_text())
-        keep = [p for p in d.get("parking", []) if not in_row(p)]
-        busy = [(t[0], t[1]) for key in ("trees", "poles", "lamps") for t in d.get(key, [])]
-        new = [[x, z, yaw, 0] for x, z, yaw in mine if all(math.hypot(x - a, z - b) > 0.8 for a, b in busy)]
-        d["parking"] = keep + new
-        total += len(new)
-        f.write_text(json.dumps(d, separators=(",", ":")))
-    print(f"temple parking: {total} two-wheelers")
+    for (i, j), d in dress.items():
+        (WORLD / "dress" / f"c_{i}_{j}.json").write_text(json.dumps(d, separators=(",", ":")))
+    print(f"temple parking: {added[0]} two-wheelers, {added[1]} cars, {added[2]} autos")
     return 0
 
 
