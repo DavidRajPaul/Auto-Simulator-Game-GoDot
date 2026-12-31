@@ -29,6 +29,8 @@ var world_time: float = 0.0
 var elapsed: float = 0.0
 var prior_strike: int = -1
 var contact_count: int = 0
+var shop_light: OmniLight3D
+var night_strength: float = 0.0
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -76,6 +78,13 @@ func _ready() -> void:
 	sizzle = _audio(preload("res://assets/audio/ambient/parotta_sizzle.ogg"), -22.0)
 	contact = _audio(preload("res://assets/audio/ambient/parotta_contact.ogg"), -13.0)
 	sizzle.finished.connect(_restart_sizzle)
+	shop_light = OmniLight3D.new()
+	shop_light.light_color = Color(1.0, 0.94, 0.83)
+	shop_light.omni_range = 4.5
+	shop_light.omni_attenuation = 1.4
+	shop_light.shadow_enabled = false
+	shop_light.visible = false
+	add_child(shop_light)
 
 func _audio(stream: AudioStream, db: float) -> AudioStreamPlayer3D:
 	var voice: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
@@ -160,6 +169,8 @@ func _on_activate() -> void:
 	elapsed = 0.0
 	prior_strike = -1
 	contact_count = 0
+	shop_light.position = Vector3(0.0, [2.22, 2.02, 2.44][variant], -0.15)
+	set_night(night_strength)
 	clock = fposmod(world_time + float(variant)*2.3,CYCLE)
 	pose(clock)
 	sizzle.position = Vector3(COOK_X[variant],1.0,COOK_Z[variant])
@@ -167,6 +178,7 @@ func _on_activate() -> void:
 	sizzle.play()
 
 func _on_deactivate() -> void:
+	shop_light.visible = false
 	if is_instance_valid(sizzle):
 		sizzle.stop()
 		contact.stop()
@@ -174,8 +186,11 @@ func _on_deactivate() -> void:
 	elapsed = 0.0
 
 func set_night(night: float) -> void:
+	night_strength = night
+	shop_light.light_energy = 0.85 * night
+	shop_light.visible = night > 0.001 and not activity_id.is_empty()
 	for cloth: StandardMaterial3D in clothes:
-		cloth.emission_energy_multiplier = 0.24 * night
+		cloth.emission_energy_multiplier = 0.04 * night
 
 func tick(delta: float) -> void:
 	if activity_id.is_empty():
