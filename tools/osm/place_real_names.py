@@ -24,7 +24,7 @@ from make_street_front import LATIN, STYLES, TAMIL, fitted  # noqa: E402
 
 WORLD = ROOT / "data" / "world"
 ORIGIN_LAT, ORIGIN_LON = 13.049, 80.259
-W, H, COLS, ROWS = 512, 128, 2, 8
+W, H, COLS, ROWS = 512, 128, 2, 9
 
 # Shops: map position (lat, lon); the board snaps to the nearest front wall there.
 SHOPS = [
@@ -37,8 +37,12 @@ SHOPS = [
 # Mylapore's Mada Streets, from published addresses (news and shop listings, not from a map
 # service). Door numbers give the street, not the spot: "t" (0 = west end) is an ESTIMATE to be
 # corrected by someone who knows the street. "side": +1 = south kerb, -1 = north kerb.
+# South Mada door numbers (published): Cothas 1, Ratna Cafe 37, Vasanta Bhavan 41, Hotel Karpagam 41.
+# Assumes numbering starts at the east end.
 STREETS = [
+    {"ta": "ரத்னா கஃபே", "en": "RATNA CAFE", "street": "South Mada Street", "t": 0.66, "side": 1, "style": 3},
     {"ta": "நம்ம வீடு வசந்த பவன்", "en": "NAMMA VEEDU VASANTA BHAVAN", "street": "South Mada Street", "t": 0.55, "side": 1, "style": 0},
+    {"ta": "ஹோட்டல் கற்பகம் இன்டர்நேஷனல்", "en": "HOTEL KARPAGAM INTERNATIONAL", "above": "NAMMA VEEDU VASANTA BHAVAN", "street": "South Mada Street", "t": 0.55, "side": 1, "style": 6},
     {"ta": "கோத்தாஸ் காபி", "en": "COTHAS COFFEE", "street": "South Mada Street", "t": 0.90, "side": 1, "style": 3},
     {"ta": "நியூ மயிலை ஸ்டேஷனரி", "en": "NEW MYLAI STATIONERY", "street": "South Mada Street", "t": 0.30, "side": 1, "style": 1},
     {"ta": "டப்பா செட்டி கடை", "en": "DABBA CHETTY SHOP", "street": "North Mada Street", "t": 0.25, "side": -1, "style": 2},
@@ -124,10 +128,32 @@ def on_street(name: str, t: float, side: int):
     raise SystemExit(f"no street {name}")
 
 
+def clear_trees(a, c, n) -> int:
+    """Takes out street trees standing right in front of a named wall (run again after dressing)."""
+    mid = ((a[0] + c[0]) / 2, (a[1] + c[1]) / 2)
+    ex, ez = n[1], -n[0]
+    gone = 0
+    for i in range(math.floor(mid[0] / 250) - 1, math.floor(mid[0] / 250) + 2):
+        for j in range(math.floor(mid[1] / 250) - 1, math.floor(mid[1] / 250) + 2):
+            f = WORLD / "dress" / f"c_{i}_{j}.json"
+            if not f.exists():
+                continue
+            d = json.loads(f.read_text())
+            keep = [t for t in d.get("trees", [])
+                    if not (0 < (t[0] - mid[0]) * n[0] + (t[1] - mid[1]) * n[1] < 10
+                            and abs((t[0] - mid[0]) * ex + (t[1] - mid[1]) * ez) < 5.0)]
+            if len(keep) < len(d.get("trees", [])):
+                gone += len(d["trees"]) - len(keep)
+                d["trees"] = keep
+                f.write_text(json.dumps(d, separators=(",", ":")))
+    return gone
+
+
 def main() -> None:
     models = {m["id"]: m for m in json.loads((WORLD / "landmark_models.json").read_text())["models"]}
     entries = SHOPS + BUILT + STREETS
     used: set = set()
+    walls_of: dict = {}  # street board name -> its wall
     boards = []
     for i, p in enumerate(entries):
         if "model" in p:
@@ -138,7 +164,9 @@ def main() -> None:
             yaw = m["yaw"] + p.get("face", math.pi)
             w, h = p["w"], p["h"]
         else:
-            if "street" in p:
+            if "above" in p:
+                found = [walls_of[p["above"]]]
+            elif "street" in p:
                 (cx, cz), (vx, vz) = on_street(p["street"], p["t"], p["side"])
                 # Walls on that kerb that face the road, nearest the spot first.
                 found = [f for f in walls_near(cx + vx * 8, cz + vz * 8)
@@ -154,15 +182,25 @@ def main() -> None:
                 continue
             _, a, c_, n, height = found[0]
             used.add((a, c_))
+            walls_of[p["en"]] = found[0]
             length = math.dist(a, c_)
             w = min(length - 0.3, 5.2)
             h = min(1.05, w * 0.25)
+            if "street" in p:
+                clear_trees(a, c_, n)
             # In the middle of the wall, proud of the invented board and its awning's top edge.
             x, z = (a[0] + c_[0]) / 2 + n[0] * 0.24, (a[1] + c_[1]) / 2 + n[1] * 0.24
             y = min(3.6, height - 0.6)
+            if "above" in p:
+                y = min(y + 1.15, height - 0.3)
             yaw = math.atan2(n[0], n[1])
         boards.append({"name": p["en"] or p["ta"], "x": round(x, 2), "y": round(y, 2), "z": round(z, 2),
                        "yaw": round(yaw, 4), "w": round(w, 2), "h": round(h, 2), "cell": i})
+        if "street" in p and "above" not in p:
+            # A plain band over the names painted into the facade, the whole width of the wall:
+            # [x, y, z, width, height]. It sits behind the awnings.
+            boards[-1]["band"] = [round((a[0] + c_[0]) / 2 + n[0] * 0.2, 2), 3.25,
+                                  round((a[1] + c_[1]) / 2 + n[1] * 0.2, 2), round(length - 0.1, 2), 1.74]
     atlas(entries, boards)
     (WORLD / "real_places.json").write_text(json.dumps(
         {"_note": "made by tools/osm/place_real_names.py", "cols": COLS, "rows": ROWS, "boards": boards},

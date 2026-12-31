@@ -301,6 +301,13 @@ func _real_places() -> void:
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var q: Array = [_w(f, -w, h, 0.0), _w(f, w, h, 0.0), _w(f, w, -h, 0.0), _w(f, -w, -h, 0.0)]
 		_quad(st, q, out, Color.WHITE, [u0, u0 + Vector2(cell.x, 0), u0 + cell, u0 + Vector2(0, cell.y)])
+		if b.has("band"): # in the board's own background colour, over the facade's painted names
+			var at: Vector3 = Vector3(float(b["band"][0]) - float(b["x"]), float(b["band"][1]) - float(b["y"]), float(b["band"][2]) - float(b["z"]))
+			var bw: float = float(b["band"][3]) * 0.5
+			var bh: float = float(b["band"][4]) * 0.5
+			var bg: Vector2 = u0 + cell * Vector2(0.004, 0.02)
+			_quad(st, [at + _w(f, -bw, bh, 0.0), at + _w(f, bw, bh, 0.0), at + _w(f, bw, -bh, 0.0), at + _w(f, -bw, -bh, 0.0)],
+				out, Color.WHITE, [bg, bg, bg, bg])
 		var mi: MeshInstance3D = MeshInstance3D.new()
 		mi.mesh = st.commit()
 		mi.material_override = _real
