@@ -150,6 +150,24 @@ def main():
             a.paste(Image.fromarray(np.pad(data,((PAD,PAD),(PAD,PAD),(0,0)),mode="edge")),(i%4*SIZE,i//4*SIZE))
     for name,im in zip(("albedo","orm","normal"),atlas):
         im.save(OUT/f"{name}.png", optimize=True)
+    # Additional sign sheet; original albedo/ORM/normal tiles remain byte-identical.
+    signs=Image.new("RGB",(768,384))
+    for i,(label,bg,fg,trim) in enumerate([
+        ("அண்ணன் பரோட்டா கடை",(24,65,79),(251,226,154),(232,181,77)),
+        ("முருகன் பரோட்டா கடை",(106,36,28),(255,238,204),(241,184,83)),
+        ("மணி உணவகம்",(237,201,115),(53,38,26),(110,54,29)),
+    ]):
+        sign=Image.new("RGB",(768,128),bg); draw=ImageDraw.Draw(sign)
+        draw.rounded_rectangle((7,7,760,120),radius=11 if i!=1 else 3,outline=trim,width=5)
+        if i==2: draw.rectangle((17,17,750,110),outline=trim,width=2)
+        size=66
+        while True:
+            font=ImageFont.truetype(str(args.font),size,layout_engine=ImageFont.Layout.RAQM)
+            if draw.textbbox((0,0),label,font=font)[2]<700: break
+            size-=1
+        draw.text((384,63),label,font=font,fill=fg,anchor="mm")
+        signs.paste(sign,(0,128*i))
+    signs.save(OUT/"signs.png",optimize=True)
     print("Wrote original 16-slot PBR atlas to",OUT)
 if __name__=="__main__":
     main()

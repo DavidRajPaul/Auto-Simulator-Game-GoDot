@@ -7,6 +7,10 @@ uniform sampler2D orm_atlas : filter_linear_mipmap, repeat_disable;
 uniform sampler2D normal_atlas : hint_normal, filter_linear_mipmap, repeat_disable;
 uniform float tube_strength : hint_range(0.0, 1.0) = 0.0;
 uniform bool liquid = false;
+uniform sampler2D sign_atlas : source_color, filter_linear_mipmap, repeat_disable;
+uniform int variant = 0;
+uniform vec2 footprint = vec2(3.74, 2.80);
+uniform float tube_y = 2.22;
 varying vec3 local_pos;
 
 void vertex() {
@@ -16,6 +20,15 @@ void vertex() {
 void fragment() {
 	vec3 c = texture(albedo_atlas, UV).rgb;
 	vec3 orm = texture(orm_atlas, UV).rgb;
+	ivec2 tile = ivec2(floor(UV * 4.0));
+	if (tile == ivec2(2, 3)) {
+		vec2 sign_uv = clamp((UV * 1024.0 - vec2(520.0, 776.0)) / 240.0, vec2(0.003), vec2(0.997));
+		c = texture(sign_atlas, vec2(sign_uv.x, (sign_uv.y + float(variant)) / 3.0)).rgb;
+	}
+	if (tile == ivec2(2, 0)) {
+		if (variant == 1) { c = dot(c, vec3(0.299, 0.587, 0.114)) * vec3(1.9, 0.64, 0.44); }
+		if (variant == 2) { c = dot(c, vec3(0.299, 0.587, 0.114)) * vec3(0.75, 1.40, 0.62); }
+	}
 	vec3 n = texture(normal_atlas, UV).rgb;
 	if (liquid) {
 		// Subtle ripples only on the actual liquid mesh. No displacement, no fluid simulation.
@@ -27,11 +40,12 @@ void fragment() {
 	METALLIC = orm.b;
 	NORMAL_MAP = n;
 	NORMAL_MAP_DEPTH = 0.7;
-	// Approximate a local diffuse bounce under the tube, never a global light.
-	// Local +Z is the rear wall: illuminate mainly the worktop/front interior.
-	float horizontal = 1.0 - smoothstep(0.25, 2.05, abs(local_pos.x));
-	float depth = 1.0 - smoothstep(0.2, 2.1, abs(local_pos.z + 0.6));
-	float below = smoothstep(0.30, 0.75, local_pos.y) * (1.0 - smoothstep(2.25, 2.44, local_pos.y));
-	float bounce = tube_strength * horizontal * depth * below;
-	EMISSION = c * vec3(0.84, 0.94, 1.0) * bounce * (0.36 - 0.22 * orm.b);
+	// Baked-style diffuse tube fill confined to the stall. No extra light/draw call.
+	// In particular, illuminate the worktop and back wall; the exterior roof stays dark.
+	float side = 1.0 - smoothstep(footprint.x * 0.30, footprint.x * 0.56, abs(local_pos.x));
+	float depth = 1.0 - smoothstep(footprint.y * 0.34, footprint.y * 0.62, abs(local_pos.z));
+	float below = smoothstep(0.06, 0.65, local_pos.y) * (1.0 - smoothstep(tube_y + 0.01, tube_y + 0.20, local_pos.y));
+	float bounce = tube_strength * side * depth * below;
+	float energy = mix(1.45, 0.78, orm.b);
+	EMISSION = c * vec3(0.89, 0.95, 1.0) * bounce * energy;
 }

@@ -1,7 +1,14 @@
 class_name ParottaShowcase
 extends Node3D
 ## Standalone art prototype. NOT wired into the city or an activity pool.
-const MODEL: PackedScene = preload("res://assets/models/city/shops/parotta_showcase.glb")
+const MODELS: Array[PackedScene] = [
+	preload("res://assets/models/city/shops/parotta_showcase.glb"),
+	preload("res://assets/models/city/shops/parotta_showcase_1.glb"),
+	preload("res://assets/models/city/shops/parotta_showcase_2.glb"),
+]
+const SIGNS: Texture2D = preload("res://assets/textures/parotta/signs.png")
+const FOOTPRINTS: Array[Vector2] = [Vector2(3.74, 2.80), Vector2(2.70, 2.12), Vector2(5.10, 3.30)]
+@export_range(0, 2) var variant: int = 0
 const ALBEDO: Texture2D = preload("res://assets/textures/parotta/albedo.png")
 const ORM: Texture2D = preload("res://assets/textures/parotta/orm.png")
 const NORMAL_ATLAS: Texture2D = preload("res://assets/textures/parotta/normal.png")
@@ -19,7 +26,8 @@ var steam_mesh: MeshInstance3D
 var tube_strength: float = 0.0
 
 func _ready() -> void:
-	var model: Node3D = MODEL.instantiate() as Node3D
+	variant = clampi(variant, 0, MODELS.size() - 1)
+	var model: Node3D = MODELS[variant].instantiate() as Node3D
 	add_child(model)
 	furnishing = model.find_child("Furnishing", true, false) as MeshInstance3D
 	gravy = model.find_child("Gravy", true, false) as MeshInstance3D
@@ -35,7 +43,7 @@ func _ready() -> void:
 	tube_material.albedo_color = Color(0.78, 0.81, 0.84)
 	tube_material.roughness = 0.28
 	tube_material.emission = Color(0.82, 0.91, 1.0)
-	tube_material.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	tube_material.emission_operator = BaseMaterial3D.EMISSION_OP_ADD
 	tube.material_override = tube_material
 	for part: MeshInstance3D in [furnishing, gravy, tube]:
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -49,6 +57,10 @@ func _pbr(is_liquid: bool) -> ShaderMaterial:
 	mat.set_shader_parameter("orm_atlas", ORM)
 	mat.set_shader_parameter("normal_atlas", NORMAL_ATLAS)
 	mat.set_shader_parameter("liquid", is_liquid)
+	mat.set_shader_parameter("sign_atlas", SIGNS)
+	mat.set_shader_parameter("variant", variant)
+	mat.set_shader_parameter("footprint", FOOTPRINTS[variant])
+	mat.set_shader_parameter("tube_y", [2.22, 2.02, 2.44][variant])
 	mat.set_shader_parameter("tube_strength", 0.0)
 	return mat
 
@@ -56,7 +68,12 @@ func _build_steam() -> void:
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# Three localized sources, two crossing cards each; one draw call and no particle nodes.
-	for at: Vector3 in [Vector3(-0.84, 1.08, -0.91), Vector3(-0.98, 1.20, 0.77), Vector3(0.23, 1.16, 0.77)]:
+	var sources: Array[Vector3] = [Vector3(-0.87, 1.08, -0.62), Vector3(-0.75, 1.22, 0.90), Vector3(0.47, 1.18, 0.83)]
+	if variant == 1:
+		sources = [Vector3(-0.62, 1.08, -0.39), Vector3(-0.33, 1.19, 0.56)]
+	elif variant == 2:
+		sources = [Vector3(-1.25, 1.08, -0.78), Vector3(-1.47, 1.22, 1.12), Vector3(-0.18, 1.18, 1.08)]
+	for at: Vector3 in sources:
 		for axis: Vector3 in [Vector3.RIGHT, Vector3.FORWARD]:
 			for idx: int in [0, 1, 2, 2, 1, 3]:
 				var u: float = float(idx % 2)
@@ -79,6 +96,6 @@ func set_conditions(minute: float, cooking: bool, shop_open: bool = true) -> voi
 	opaque_material.set_shader_parameter("tube_strength", tube_strength)
 	liquid_material.set_shader_parameter("tube_strength", tube_strength)
 	tube_material.emission_enabled = tube_strength > 0.001
-	tube_material.emission_energy_multiplier = 1.7 * tube_strength
+	tube_material.emission_energy_multiplier = 2.2 * tube_strength
 	steam_material.set_shader_parameter("heat", 1.0 if cooking and shop_open else 0.0)
 	steam_mesh.visible = cooking and shop_open

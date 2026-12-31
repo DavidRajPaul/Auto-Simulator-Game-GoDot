@@ -4,12 +4,14 @@ Axes: Blender +Y is street (Godot -Z). Units metres.
 Geometry uses three named groups; map textures assigned in Godot, not duplicated in GLB.
 """
 from pathlib import Path
-import math, random
+import math, random, sys
 import bpy
 from mathutils import Vector
 ROOT=Path(__file__).resolve().parents[2]
-OUT=ROOT/"assets/models/city/shops/parotta_showcase.glb"
-random.seed(187)
+VARIANT = int(sys.argv[sys.argv.index("--")+1]) if "--" in sys.argv else 0
+assert 0 <= VARIANT <= 2
+OUT=ROOT/("assets/models/city/shops/parotta_showcase"+("" if VARIANT == 0 else "_"+str(VARIANT))+".glb")
+random.seed(187 + VARIANT)
 bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
 NAMES=("steel","iron","paint","roof","plaster","wood","dough","parotta","gravy","leaf","onion","plastic","rubber","cloth","sign","egg")
 GROUPS={"Furnishing":[],"Gravy":[],"Tube":[]}
@@ -132,112 +134,133 @@ def parotta(x,y,z,r=.098,raw=False):
         uv.append([(.5+(v[k][0]-x)/(2*r),.5+(v[k][1]-y)/(2*r)) for k in q])
     mesh("folded spiral",v,f,uv,"dough" if raw else "parotta",smooth=True)
 
-# Open frontage. Separate steel supports, low back wall and asymmetric roof.
-box("raised masonry plinth",(0,0,.045),(3.74,2.80,.09),"plaster",.045)
-box("back plaster wall",(0,-1.24,1.12),(3.62,.15,2.15),"plaster",.025)
-for x0 in (-1.72,1.72):
-    box("painted side kickwall",(x0,-.65,.36),(.11,1.20,.64),"paint",.022)
-    for y0 in (-1.12,1.16):
-        rod("steel canopy upright",(x0,y0,.08),(x0,y0,2.57+.12*y0),.038,"paint",12)
-    rod("side roof rail",(x0,-1.22,2.46),(x0,1.32,2.84),.036,"paint")
-    rod("front angle brace",(x0,1.16,2.36),(x0,1.0,2.70),.023,"paint")
-rod("front fascia rail",(-1.84,1.32,2.77),(1.84,1.32,2.77),.034,"paint")
-rod("back roof rail",(-1.84,-1.3,2.43),(1.84,-1.3,2.43),.034,"paint")
-# Corrugated roof: ridges are silhouette geometry, with lower-cost texture microdetail.
+# Three authored footprint archetypes. Street is +Y; the work stations do not scale the food.
+width, depth, height = [(3.74,2.80,2.64),(2.70,2.12,2.44),(5.10,3.30,2.86)][VARIANT]
+hx,hy=width/2,depth/2
+front=hy-.22; back=-hy+.13
+box("raised masonry plinth",(0,0,.045),(width,depth,.09),"plaster",.045)
+if VARIANT!=1:
+    box("back plaster wall",(0,back,1.10),(width-.14,.15,2.08),"plaster",.025)
+else:
+    # Small kiosk has mismatched metal panels and a partly open side.
+    for i in range(3):
+        box("patched corrugated rear panel",(-hx+.46+i*.87,back,1.10),(.84,.055,2.03),"roof",.009)
+for x0 in (-hx+.13,hx-.13):
+    if VARIANT!=1:
+        box("painted side kickwall",(x0,back+.5,.36),(.11,1.00,.64),"paint",.022)
+    for y0 in (back,front):
+        rod("steel canopy upright",(x0,y0,.08),(x0,y0,height+.12*y0),.038,"paint",12)
+    rod("side roof rail",(x0,back,height-.16),(x0,front,height+.13),.036,"paint")
+    rod("front angle brace",(x0,front,height-.30),(x0,front-.13,height+.10),.023,"paint")
+rod("front fascia rail",(-hx,front,height+.10),(hx,front,height+.10),.034,"paint")
+# Corrugated silhouette and underside. Wide stall has a shallow ridge; compact kiosk a single slope.
 verts=[]; faces=[]; uv=[]
-for i in range(97):
-    xx=-1.94+i*3.88/96
+steps=80 if VARIANT==1 else (112 if VARIANT==2 else 96)
+for i in range(steps+1):
+    xx=-hx-.12+i*(width+.24)/steps
     ridge=.023*math.cos(i*math.pi/2)
-    for yy in (-1.46,1.55): verts.append((xx,yy,2.64+.13*yy+ridge))
-for i in range(96):
-    faces.append((2*i,2*i+2,2*i+3,2*i+1)); uv.append(((i/96,0),((i+1)/96,0),((i+1)/96,1),(i/96,1)))
-# Give the sheet an underside and folded edges so it cannot disappear from below.
-base=len(verts)
-top=verts[:]
-verts.extend([(a,b,c-.015) for a,b,c in top])
+    for yy in (-hy-.13,hy+.17):
+        verts.append((xx,yy,height+(.075 if VARIANT==2 else .13)*yy+ridge))
+for i in range(steps):
+    faces.append((2*i,2*i+2,2*i+3,2*i+1)); uv.append(((i/steps,0),((i+1)/steps,0),((i+1)/steps,1),(i/steps,1)))
+base=len(verts); verts.extend([(a,b,c-.015) for a,b,c in verts[:]])
 faces.extend([tuple(base+k for k in reversed(q)) for q in faces[:]])
 uv.extend([tuple(reversed(q)) for q in uv[:]])
-for i in range(96):
+for i in range(steps):
     for edge in (0,1):
         a=2*i+edge; b=2*(i+1)+edge
         faces.append((a,b,b+base,a+base) if edge==0 else (b,a,a+base,b+base))
         uv.append(((0,0),(1,0),(1,1),(0,1)))
 mesh("sloped corrugated roof",verts,faces,uv,"roof",smooth=True)
-# Curved fascia board, separate trim and sign. Road-facing Tamil only.
-box("fascia backing",(0,1.37,2.52),(3.25,.095,.43),"paint",.067)
-box("sign frame",(0,1.425,2.52),(2.98,.022,.37),"wood",.035)
-mesh("Tamil sign",[(-1.44,1.44,2.36),(1.44,1.44,2.36),(1.44,1.44,2.68),(-1.44,1.44,2.68)],[(3,2,1,0)],[((1,1),(0,1),(0,0),(1,0))],"sign")
-# Fluorescent tube and separate mount. Glass emission is assigned only in Godot after dusk.
-box("tube housing",(0,1.13,2.32),(1.48,.14,.064),"steel",.018)
-rod("wire left",(-.67,1.13,2.34),(-.67,.87,2.53),.008,"rubber")
-rod("tube holder left",(-.69,1.13,2.28),(-.65,1.13,2.28),.032,"plastic")
-rod("tube holder right",(.65,1.13,2.28),(.69,1.13,2.28),.032,"plastic")
-cyl("tube diffuser",(0,1.13,2.275),.023,1.31,"egg",20,(0,math.pi/2,0),"Tube")
-# Workstations: cook and dough.
-table(-.86,.62,1.60,.88)
-table(.91,.62,1.60,.88)
-box("burner surround",(-.87,.66,.98),(1.41,.74,.13),"iron",.065)
-for xx in (-1.54,-.20):
-    for zz in (.965,1.0):
-        cyl("fastener",(xx,1.034,zz),.014,.006,"steel",10,(math.pi/2,0,0))
-lathe("wide seasoned tawa",(-.88,.64,1.052),[(0,0),(.50,0),(.58,.015),(.594,.037),(.587,.048),(.572,.039),(.54,.025),(0,.025)],"iron",64)
-for x0,y0 in [(-1.19,.48),(-1.02,.78),(-.70,.45),(-.51,.72)]:
-    parotta(x0,y0,1.080,.101)
-# Chopped ingredients on tawa; separate irregular shapes, clustered not scattered.
-for i in range(43):
-    a=random.random()*math.tau; r=.13*math.sqrt(random.random()); xx=-.84+r*math.cos(a); yy=.91+r*math.sin(a)
+# Sign shapes and placement differ; artwork selected in the shared shader.
+sw=[3.0,2.12,3.42][VARIANT]; sx=[0,.08,-.55][VARIANT]
+sy=front+.16; sz=height-.12; sh=[.40,.32,.48][VARIANT]
+box("fascia backing",(sx,sy,sz),(sw+.13,.085,sh+.08),"paint",.04 if VARIANT!=1 else .012)
+if VARIANT!=1:
+    box("sign frame",(sx,sy+.055,sz),(sw+.05,.022,sh+.03),"wood",.025)
+mesh("Tamil sign",[(sx-sw/2,sy+.071,sz-sh/2),(sx+sw/2,sy+.071,sz-sh/2),(sx+sw/2,sy+.071,sz+sh/2),(sx-sw/2,sy+.071,sz+sh/2)],[(3,2,1,0)],[((1,1),(0,1),(0,0),(1,0))],"sign")
+# Visible tube below fascia, inside the front edge (second tube on wide stall).
+for tx in ([0] if VARIANT!=2 else [-1.0,1.0]):
+    ty=front-.12; tz=height-.42
+    box("tube housing",(tx,ty,tz+.045),(1.40,.13,.045),"steel",.012)
+    cyl("tube diffuser",(tx,ty,tz),.026,1.28,"egg",20,(0,math.pi/2,0),"Tube")
+# Commercial rectangular iron kal on a metal stand, not a household stove.
+# Compact kiosk uses a single shared counter; wide shop separates its work zones.
+cx,px,cy,py=[(-.87,.91,.62,.62),(-.62,.66,.39,.39),(-1.25,.91,.78,.61)][VARIANT]
+cw=[1.53,1.24,1.82][VARIANT]; pw=[1.60,1.16,1.72][VARIANT]
+table(cx,cy,cw,.79); table(px,py,pw,.76)
+box("fabricated commercial kal body",(cx,cy,.955),(cw-.08,.70,.10),"iron",.022)
+box("thick seasoned rectangular cooking plate",(cx,cy,1.025),(cw-.04,.73,.050),"iron",.020)
+# Rim on three sides and grease edge; surface remains flat.
+box("rear splash lip",(cx,cy-.345,1.062),(cw-.07,.030,.064),"iron",.006)
+for xx in (cx-cw/2+.06,cx+cw/2-.06):
+    box("side grease lip",(xx,cy,1.054),(.025,.64,.035),"iron",.006)
+for dx,dy in [(-.39,-.17),(-.13,.10),(.16,-.15),(.40,.095)][:3 if VARIANT==1 else 4]:
+    parotta(cx+dx,cy+dy,1.053,.101)
+# Chopped kothu ingredients clustered toward a spare corner of the kal.
+for i in range(38):
+    a=random.random()*math.tau; r=.104*math.sqrt(random.random())
+    xx=cx+.13+r*math.cos(a); yy=cy+.23+r*math.sin(a)
     mat=random.choices(("parotta","onion","leaf","egg"),(6,2,1,2))[0]
-    o=ellipsoid("chopped food",(xx,yy,1.085+random.uniform(0,.022)),(random.uniform(.012,.032),random.uniform(.009,.021),random.uniform(.004,.012)),mat,8,5)
-    if mat in ("parotta","egg"):
-        for vert in o.data.vertices:
-            vert.co.x *= random.uniform(.65,1.2)
-            vert.co.y *= random.uniform(.65,1.2)
-            vert.co.z *= random.uniform(.55,1.3)
+    o=ellipsoid("chopped food",(xx,yy,1.054+random.uniform(0,.018)),(random.uniform(.012,.030),random.uniform(.009,.019),random.uniform(.004,.011)),mat,8,5)
     o.rotation_euler.z=a
-# Dough balls, rolled raw rounds and layered cooked stack on a real steel plate.
-for row in range(2):
-    for i in range(4):
-        xx=.45+i*.23; yy=.45+row*.22
-        ellipsoid("resting dough ball",(xx,yy,.952),(.076,.069,.044),"dough")
-parotta(1.25,.88,.92,.115,True)
-lathe("serving plate",(.47,.94,.921),[(0,0),(.13,0),(.15,.012),(.152,.017),(.139,.01),(0,.005)],"steel",32)
-for i in range(5):
-    parotta(.47+random.uniform(-.014,.014),.94+random.uniform(-.014,.014),.938+i*.018,.108+random.uniform(-.009,.006))
-# Spatulas: thin blade with distinct edge and long gripping shaft.
-for xx,yy,ang in [(-.34,.97,.35),(.11,.36,-.45)]:
-    box("bevelled spatula blade",(xx,yy,.936),(.095,.14,.008),"steel",.003,ang)
-    d=Vector((-math.sin(ang),math.cos(ang),0))
-    a=Vector((xx,yy,.94))+d*.06;b=a+d*.16
-    rod("spatula shaft",a,b,.009)
-    rod("spatula grip",b,b+d*.075,.02,"wood")
-# Rear shelf with gravy vessels, serving cups, plate stacks and storage.
-table(0,-.76,2.75,.69,.88)
-pot(-.98,-.77,.92,.23,.32,True); pot(-.34,-.77,.92,.19,.29,False); pot(.23,-.77,.92,.19,.28,True)
-for i in range(5):
-    lathe("nested plates",(.80,-.73,.923+i*.019),[(0,0),(.115,0),(.145,.025),(.147,.029),(.132,.023),(0,.006)],"steel",24)
-for xx in (1.09,1.24):
-    lathe("steel tumbler",(xx,-.75,.92),[(0,0),(.035,0),(.047,.113),(.049,.119),(.044,.120),(.039,.013),(0,.010)],"steel",24)
-box("wall shelf",(0,-1.11,1.62),(2.85,.22,.05),"wood",.012)
-for xx in (-1.2,-.58,.04,.66,1.22):
-    rod("shelf brace",(xx,-1.24,1.40),(xx,-1.04,1.59),.014,"steel")
-for i in range(4):
-    pot(-1.10+.43*i,-1.08,1.65,.10,.135,False)
-# Bumpy egg tray, eggs and folded tea towel.
-box("moulded egg tray",(1.12,-1.06,1.65),(.36,.19,.035),"wood",.017)
-for i in range(4):
-    for j in range(2): ellipsoid("egg",(.99+i*.085,-1.12+j*.096,1.705),(.034,.034,.048),"egg",12,7)
-box("folded cloth",(1.28,.95,.931),(.24,.15,.026),"cloth",.012)
-# LPG cylinder with curved top/base and guard, and visible burner pipe.
-lathe("LPG bottle",(-1.19,-.25,.09),[(0,0),(.13,0),(.16,.05),(.168,.12),(.168,.46),(.155,.54),(.10,.58),(.05,.60),(0,.60)],"plastic",32)
-cyl("brass valve",(-1.19,-.25,.718),.025,.06,"iron",12)
+# Separate cool dough bench. Vary density and arrangement instead of a perfectly ordered grid.
+for i in range([7,5,9][VARIANT]):
+    xx=px-.39+(i%4)*.205+random.uniform(-.038,.038)
+    yy=py-.15+(i//4)*.19+random.uniform(-.04,.04)
+    ellipsoid("resting dough ball",(xx,yy,.952),(.070,.066,.044),"dough")
+parotta(px+.33,py+.22,.92,.112,True)
+lathe("serving plate",(px-.32,py+.23,.921),[(0,0),(.13,0),(.15,.012),(.152,.017),(.139,.01),(0,.005)],"steel",24)
+for i in range([4,3,5][VARIANT]):
+    parotta(px-.32+random.uniform(-.016,.016),py+.23+random.uniform(-.016,.016),.938+i*.018,.108+random.uniform(-.009,.006))
+for xx,yy,ang in [(cx+.35,cy-.22,.63),(px-.06,py+.29,-.62)]:
+    z=1.055 if xx<0 else .925
+    box("bevelled spatula blade",(xx,yy,z),(.095,.14,.008),"steel",.003,ang)
+    d=Vector((-math.sin(ang),math.cos(ang),0)); a=Vector((xx,yy,z+.012))+d*.06;b=a+d*.16
+    rod("spatula shaft",a,b,.009); rod("spatula grip",b,b+d*.075,.02,"wood")
+# Rear/side serving furniture: deliberately asymmetrical, with different storage styles.
+ry=back+.37
+if VARIANT==0:
+    table(.16,ry,2.62,.65)
+    pot(-.75,ry+.035,.92,.23,.32,True); pot(-.12,ry-.08,.92,.19,.29,False); pot(.47,ry+.07,.92,.19,.28,True)
+elif VARIANT==1:
+    table(.13,ry,1.92,.45)
+    pot(-.33,ry,.92,.19,.29,True); pot(.24,ry-.02,.92,.17,.25,False)
+else:
+    table(-.57,ry,2.85,.62)
+    pot(-1.47,ry+.03,.92,.23,.32,True); pot(-.76,ry-.02,.92,.19,.29,False); pot(-.18,ry+.07,.92,.19,.28,True)
+    table(1.53,ry,1.10,.64)
+    # Small auxiliary round tawa on separate station, for omelettes/other dishes.
+    box("auxiliary burner base",(1.53,ry,.976),(.56,.51,.11),"iron",.035)
+    lathe("small auxiliary tawa",(1.53,ry,1.045),[(0,0),(.22,0),(.25,.015),(.25,.027),(.23,.017),(0,.017)],"iron",32)
+    ellipsoid("egg on auxiliary pan",(1.56,ry,1.068),(.105,.087,.009),"egg",14,6)
+# Shelf is not a perfect line of identical pots.
+box("wall shelf",(-.15,back+.13,1.63),(width*.68,.20,.05),"wood",.012)
+for xx in (-width*.24,width*.21):
+    rod("shelf brace",(xx,back,1.40),(xx,back+.21,1.60),.014,"steel")
+for i in range([2,1,3][VARIANT]):
+    pot(-width*.24+i*.39,back+.13,1.66,.09,.13,i==0 and VARIANT==2)
+for i in range(3):
+    lathe("nested plates",(min(hx-.30,px+.12),ry,.923+i*.019),[(0,0),(.105,0),(.13,.025),(.133,.029),(.12,.022),(0,.006)],"steel",20)
+for xx in (px-.10,px+.08):
+    lathe("steel tumbler",(xx,ry+.10,.92),[(0,0),(.035,0),(.047,.113),(.049,.119),(.044,.120),(.039,.013),(0,.010)],"steel",20)
+box("folded cloth",(px+.10,py-.29,.934),(.25,.15,.028),"cloth",.010,.43)
+# Visible cylinder at open side, not blocking work aisle. Wide variant hides cylinder behind a low side panel.
+gx,gy=[(-hx+.30,cy-.49),(hx-.23,py-.44),(-hx+.32,ry+.48)][VARIANT]
+lathe("LPG bottle",(gx,gy,.09),[(0,0),(.13,0),(.16,.05),(.168,.12),(.168,.46),(.155,.54),(.10,.58),(.05,.60),(0,.60)],"plastic",24)
+cyl("brass valve",(gx,gy,.718),.025,.06,"iron",12)
 for a in (0,2.094,4.189):
-    xx=-1.19+.065*math.cos(a); yy=-.25+.065*math.sin(a)
+    xx=gx+.065*math.cos(a); yy=gy+.065*math.sin(a)
     rod("valve guard",(xx,yy,.68),(xx,yy,.77),.011,"steel")
-# Rounded stool, separate legs and footrest.
-lathe("round stool seat",(1.44,-.13,.49),[(0,0),(.16,0),(.19,.014),(.195,.035),(.183,.052),(0,.057)],"plastic",28)
-for a in range(4):
-    angle=math.tau*a/4
-    rod("splayed stool leg",(1.44+.21*math.cos(angle),-.13+.21*math.sin(angle),.10),(1.44+.12*math.cos(angle),-.13+.12*math.sin(angle),.49),.022,"plastic")
+# Irregular utilitarian clutter within footprint: crate, bucket, stool, loose towels.
+if VARIANT!=1:
+    x=hx-.32; y=.02
+    lathe("stool seat",(x,y,.49),[(0,0),(.16,0),(.19,.014),(.195,.035),(.183,.052),(0,.057)],"plastic",20)
+    for j in range(4):
+        a=math.tau*j/4
+        rod("splayed stool leg",(x+.18*math.cos(a),y+.18*math.sin(a),.10),(x+.12*math.cos(a),y+.12*math.sin(a),.49),.02,"plastic")
+    box("uneven supply crate",(px,ry+.10,.17),(.33,.27,.24),"wood",.014,.13)
+lathe("water bucket",(hx-.30,back+.24,.10),[(0,0),(.10,0),(.14,.24),(.145,.25),(.135,.25),(.095,.01),(0,.01)],"plastic",20)
 # Join by render group: no hundreds of per-prop nodes/draw calls.
 for name,objects in GROUPS.items():
     bpy.ops.object.select_all(action="DESELECT")

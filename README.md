@@ -712,4 +712,4 @@ See [Ambient Activity Engine](docs/AMBIENT_ACTIVITY_ENGINE.md) for the opt-in po
 
 ### Parotta kadai PBR showcase (art prototype)
 
-See [Parotta Showcase](docs/PAROTTA_SHOWCASE.md) for the original procedural PBR atlas and static furnished test scene. No map placement, master animation, or audio integration yet. Visual and device acceptance remain pending.
+See [Parotta Showcase](docs/PAROTTA_SHOWCASE.md) for the original procedural PBR atlas and three static furnished footprint variants. No map placement, master animation, or audio integration yet. Visual and device acceptance remain pending.

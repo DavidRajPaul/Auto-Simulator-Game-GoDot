@@ -9,8 +9,6 @@ func _run() -> void:
 		get_tree().quit(1)
 		return
 	DirAccess.make_dir_recursive_absolute(out)
-	var shop: ParottaShowcase = ParottaShowcase.new()
-	add_child(shop)
 	var env: Environment = Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -34,22 +32,30 @@ func _run() -> void:
 	camera.current = true
 	camera.near = 0.04
 	camera.fov = 47.0
-	for minute: float in [720.0, 1095.0, 1200.0]:
-		var dusk: float = smoothstep(1050.0, 1140.0, minute)
-		env.background_color = Color(0.62, 0.74, 0.86).lerp(Color(0.035, 0.047, 0.085), dusk)
-		env.ambient_light_color = Color(0.87, 0.91, 1.0).lerp(Color(0.42, 0.48, 0.64), dusk)
-		env.ambient_light_energy = lerpf(0.85, 0.45, dusk)
-		sun.light_energy = lerpf(1.2, 0.08, dusk)
-		shop.set_conditions(minute, true)
-		camera.global_position = Vector3(3.9, 2.45, -5.5)
-		camera.look_at(Vector3(0, 1.34, 0))
-		await _save(out.path_join("shop_%d.png" % int(minute)))
-		camera.global_position = Vector3(0.6, 2.16, -2.12)
-		camera.look_at(Vector3(-0.10, 0.91, -0.48))
-		await _save(out.path_join("food_%d.png" % int(minute)))
-		camera.global_position = Vector3(-1.7, 1.98, -1.18)
-		camera.look_at(Vector3(-0.55, 1.10, 0.65))
-		await _save(out.path_join("vessels_%d.png" % int(minute)))
+	for variant: int in range(3):
+		var shop: ParottaShowcase = ParottaShowcase.new()
+		shop.variant = variant
+		add_child(shop)
+		for minute: float in [720.0, 1095.0, 1200.0]:
+			var dusk: float = smoothstep(1050.0, 1140.0, minute)
+			env.background_color = Color(0.62, 0.74, 0.86).lerp(Color(0.035, 0.047, 0.085), dusk)
+			env.ambient_light_color = Color(0.87, 0.91, 1.0).lerp(Color(0.42, 0.48, 0.64), dusk)
+			env.ambient_light_energy = lerpf(0.85, 0.45, dusk)
+			sun.light_energy = lerpf(1.2, 0.08, dusk)
+			shop.set_conditions(minute, true)
+			camera.global_position = Vector3(3.9, 2.45, -5.5) * (ParottaShowcase.FOOTPRINTS[variant].x / 3.74)
+			camera.look_at(Vector3(0, 1.34, 0))
+			await _save(out.path_join("variant_%d_shop_%d.png" % [variant, int(minute)]))
+			if variant != 0 and minute != 720.0:
+				continue
+			camera.global_position = Vector3(0.6, 2.16, -2.12)
+			camera.look_at(Vector3(-0.10, 0.91, -0.48))
+			await _save(out.path_join("variant_%d_food_%d.png" % [variant, int(minute)]))
+			camera.global_position = Vector3(-1.7, 1.98, -1.18)
+			camera.look_at(Vector3(-0.55, 1.10, 0.65))
+			await _save(out.path_join("variant_%d_vessels_%d.png" % [variant, int(minute)]))
+		shop.queue_free()
+		await get_tree().process_frame
 	get_tree().quit()
 
 func _save(path: String) -> void:

@@ -11,12 +11,22 @@ func _check(ok: bool, label: String) -> void:
 		failed += 1
 		printerr("FAIL: ", label)
 func _run() -> void:
+	for variant: int in range(3):
+		_test_variant(variant)
+	print("Parotta showcase: %d passed, %d failed" % [passed, failed])
+	get_tree().quit(1 if failed > 0 else 0)
+
+func _test_variant(variant: int) -> void:
 	var shop: ParottaShowcase = ParottaShowcase.new()
+	shop.variant = variant
 	add_child(shop)
 	_check(shop.furnishing != null and shop.gravy != null and shop.tube != null, "three named mesh groups")
 	if shop.furnishing == null or shop.gravy == null or shop.tube == null:
-		get_tree().quit(1)
 		return
+	_check(int(shop.opaque_material.get_shader_parameter("variant")) == variant, "variant shader selection")
+	var bounds: AABB = shop.furnishing.get_aabb()
+	var size: Vector2 = ParottaShowcase.FOOTPRINTS[variant]
+	_check(absf(bounds.size.x - size.x) <= 0.32 and absf(bounds.size.z - size.y) <= 0.40, "authored footprint %d" % variant)
 	var tris: int = 0
 	for part: MeshInstance3D in [shop.furnishing, shop.gravy, shop.tube, shop.steam_mesh]:
 		_check(part.mesh.get_surface_count() == 1, "one surface: " + str(part.name))
@@ -50,5 +60,4 @@ func _run() -> void:
 	for i: int in 100:
 		shop.set_conditions(float(i * 25), i % 2 == 0)
 	_check(shop.get_child_count() == count and shop.furnishing.material_override == mat, "no allocation of scene nodes/materials on condition changes")
-	print("Parotta showcase: %d passed, %d failed" % [passed, failed])
-	get_tree().quit(1 if failed > 0 else 0)
+	shop.queue_free()

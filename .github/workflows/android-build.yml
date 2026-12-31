@@ -249,8 +249,12 @@ jobs:
           ${GODOT_BIN} --headless --path . --import
           mkdir -p parotta-evidence
           SHOT_OUT="$PWD/parotta-evidence" timeout 240 xvfb-run -a -s "-screen 0 1280x720x24" ${GODOT_BIN} --path . --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 --fixed-fps 60 res://tests/shot_parotta.tscn 2>&1 | tee parotta-evidence/render.log
-          for minute in 720 1095 1200; do
-            for view in shop food vessels; do test -s "parotta-evidence/${view}_${minute}.png"; done
+          for variant in 0 1 2; do
+            for minute in 720 1095 1200; do test -s "parotta-evidence/variant_${variant}_shop_${minute}.png"; done
+            for view in food vessels; do test -s "parotta-evidence/variant_${variant}_${view}_720.png"; done
+          done
+          for minute in 1095 1200; do
+            for view in food vessels; do test -s "parotta-evidence/variant_0_${view}_${minute}.png"; done
           done
           if grep -E 'SCRIPT ERROR|Parse Error|Shader compilation failed|draw call limit exceeded|Could not save' parotta-evidence/render.log; then exit 1; fi
       - name: Upload Godot visual evidence
