@@ -164,6 +164,16 @@ static func paint(t: String, zone: String, seed_i: int) -> Color:
 ##   sign:      hoarding cell stretched across the main front (-1 = none)
 ##   hoarding:  hoarding cell on a rooftop frame over the main front (-1 = none)
 ##   advert:    a side wall may carry the painted wall advert
+## A building with a real shop name (tools/osm/place_real_names.py): b["o"] lists the SHOPS cells
+## that suit its trade. Every street bay is one of those, never a closed "To Let" shutter.
+static func named_front(st: Dictionary, b: Dictionary) -> void:
+	if not b.has("o"):
+		return
+	var cells: Array = []
+	for i: Variant in b["o"]:
+		cells.append(SHOPS[int(i)])
+	st.merge({"shops": true, "front_ground": cells, "entrance": null, "open": true}, true)
+
 static func style(t: String, zone: String, h: float, seed_i: int, rank: int) -> Dictionary:
 	var s: Dictionary = {
 		"entrance": null, "front_ground": [HOUSE_DOOR], "front_upper": [WIN_GRILLE, WIN_TWIN], "side_ground": [PLAIN],

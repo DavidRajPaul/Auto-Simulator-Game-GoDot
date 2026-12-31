@@ -121,6 +121,7 @@ func _building(b: Dictionary) -> void:
 	if walls.is_empty():
 		return
 	var st: Dictionary = BuildingStyles.style(str(b["t"]), str(b.get("z", "")), h, seed_i, int(walls[0][1]))
+	BuildingStyles.named_front(st, b)
 	for w: Array in walls:
 		var i: int = int(w[0])
 		var a: Vector2 = pts[i - 1]

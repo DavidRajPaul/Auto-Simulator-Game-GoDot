@@ -940,6 +940,7 @@ func _typed_building(m: MeshBuf, faces: PackedVector3Array, b: Dictionary, pts: 
 			main_wall = int(w[0])
 			rank = int(w[1])
 	var st: Dictionary = BuildingStyles.style(t, zone, h, seed_i, rank)
+	BuildingStyles.named_front(st, b)
 	var colour: Color = BuildingStyles.paint(t, zone, seed_i)
 	var rich: bool = details_enabled and h <= DETAIL_MAX_H
 	var floors: float = h / FLOOR_M
@@ -1421,7 +1422,7 @@ func _front_wall(m: MeshBuf, a: Vector2, c: Vector2, n2: Vector2, h: float, tint
 
 ## The ground-floor atlas cell of one street-front bay (also read by StreetFront.gd).
 static func ground_cell(st: Dictionary, seed_i: int, k: int, nb: int) -> Vector2:
-	if bool(st["shops"]) and BuildingStyles.h01(seed_i + k * 13, 52) < 0.07:
+	if bool(st["shops"]) and not st.has("open") and BuildingStyles.h01(seed_i + k * 13, 52) < 0.07:
 		return BuildingStyles.SHUTTER
 	if st["entrance"] != null and k == floori(float(nb) * 0.5):
 		return st["entrance"]   # the door, gate or portico: once per street front

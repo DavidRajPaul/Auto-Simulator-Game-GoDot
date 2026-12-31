@@ -28,11 +28,11 @@ W, H, COLS, ROWS = 512, 128, 2, 9
 
 # Shops: map position (lat, lon); the board snaps to the nearest front wall there.
 SHOPS = [
-    {"ta": "ரத்னா கஃபே", "en": "RATNA CAFE", "since": "1948", "lat": 13.05900, "lon": 80.27404, "style": 3},
-    {"ta": "தென்மணி ஸ்டோர்ஸ்", "en": "THENMANI STORES", "lat": 13.054772, "lon": 80.277919, "style": 1},
-    {"ta": "சரவணா காபி ஒர்க்ஸ்", "en": "SARAVANA COFFEE WORKS", "lat": 13.055396, "lon": 80.278215, "style": 0},
-    {"ta": "சுதா ஸ்டோர்", "en": "SUDHAA STORE", "lat": 13.056128, "lon": 80.275218, "style": 2},
-    {"ta": "பாஷா அல்வாவாலா", "en": "BASHA HALWAWALA", "lat": 13.059637, "lon": 80.271597, "style": 5},
+    {"ta": "ரத்னா கஃபே", "en": "RATNA CAFE", "front": [4, 0], "since": "1948", "lat": 13.05900, "lon": 80.27404, "style": 3},
+    {"ta": "தென்மணி ஸ்டோர்ஸ்", "en": "THENMANI STORES", "front": [1], "lat": 13.054772, "lon": 80.277919, "style": 1},
+    {"ta": "சரவணா காபி ஒர்க்ஸ்", "en": "SARAVANA COFFEE WORKS", "front": [0, 1], "lat": 13.055396, "lon": 80.278215, "style": 0},
+    {"ta": "சுதா ஸ்டோர்", "en": "SUDHAA STORE", "front": [1, 12], "lat": 13.056128, "lon": 80.275218, "style": 2},
+    {"ta": "பாஷா அல்வாவாலா", "en": "BASHA HALWAWALA", "front": [6], "lat": 13.059637, "lon": 80.271597, "style": 5},
 ]
 # Mylapore's Mada Streets, from published addresses (news and shop listings, not from a map
 # service). Door numbers give the street, not the spot: "t" (0 = west end) is an ESTIMATE to be
@@ -41,13 +41,13 @@ SHOPS = [
 # Assumes numbering starts at the east end.
 STREETS = [
     # East Mada: t counts from the south end. Cothas moved here from South Mada in March 2026.
-    {"ta": "காளத்தி ரோஸ் மில்க் கடை", "en": "KALATHI ROSE MILK SHOP", "street": "East Mada Street", "t": 0.12, "side": 1, "style": 0},
-    {"ta": "ரத்னா கஃபே", "en": "RATNA CAFE", "street": "South Mada Street", "t": 0.66, "side": 1, "style": 3},
-    {"ta": "கோத்தாஸ் காபி", "en": "COTHAS COFFEE", "street": "East Mada Street", "t": 0.55, "side": 1, "style": 3},
-    {"ta": "நியூ மயிலை ஸ்டேஷனரி", "en": "NEW MYLAI STATIONERY", "street": "South Mada Street", "t": 0.30, "side": 1, "style": 1},
-    {"ta": "டப்பா செட்டி கடை", "en": "DABBA CHETTY SHOP", "street": "North Mada Street", "t": 0.25, "side": -1, "style": 2},
-    {"ta": "செல்வி ஸ்டோர்ஸ்", "en": "SELVI STORES", "street": "North Mada Street", "t": 0.50, "side": -1, "style": 5},
-    {"ta": "ஸ்ரீ லட்சுமி நாட்டு மருந்து கடை", "en": "SRI LAKSHMI NATTU MARUNDHU KADAI", "street": "North Mada Street", "t": 0.75, "side": -1, "style": 4},
+    {"ta": "காளத்தி ரோஸ் மில்க் கடை", "en": "KALATHI ROSE MILK SHOP", "front": [9], "street": "East Mada Street", "t": 0.12, "side": 1, "style": 0},
+    {"ta": "ரத்னா கஃபே", "en": "RATNA CAFE", "front": [4, 0], "street": "South Mada Street", "t": 0.66, "side": 1, "style": 3},
+    {"ta": "கோத்தாஸ் காபி", "en": "COTHAS COFFEE", "front": [0, 4], "street": "East Mada Street", "t": 0.55, "side": 1, "style": 3},
+    {"ta": "நியூ மயிலை ஸ்டேஷனரி", "en": "NEW MYLAI STATIONERY", "front": [7, 12], "street": "South Mada Street", "t": 0.30, "side": 1, "style": 1},
+    {"ta": "டப்பா செட்டி கடை", "en": "DABBA CHETTY SHOP", "front": [1, 3], "street": "North Mada Street", "t": 0.25, "side": -1, "style": 2},
+    {"ta": "செல்வி ஸ்டோர்ஸ்", "en": "SELVI STORES", "front": [1, 12], "street": "North Mada Street", "t": 0.50, "side": -1, "style": 5},
+    {"ta": "ஸ்ரீ லட்சுமி நாட்டு மருந்து கடை", "en": "SRI LAKSHMI NATTU MARUNDHU KADAI", "front": [3, 1], "street": "North Mada Street", "t": 0.75, "side": -1, "style": 4},
 ]
 # Boards on the hand-built fronts (tools/art/temple_street.py): x along that model, height, out.
 BUILT = [
@@ -153,6 +153,21 @@ def clear_trees(a, c, n) -> int:
     return gone
 
 
+def mark_open(walls: list) -> None:
+    """Writes "o" (the shop fronts that suit the trade) on the buildings behind these walls."""
+    for f in sorted((WORLD / "chunks").glob("c_*.json")):
+        d = json.loads(f.read_text())
+        changed = False
+        for b in d.get("blds", []):
+            pts = set(zip(b["p"][0::2], b["p"][1::2]))
+            for wall, front in walls:
+                if tuple(wall[1]) in pts and tuple(wall[2]) in pts and b.get("o") != front:
+                    b["o"] = front
+                    changed = True
+        if changed:
+            f.write_text(json.dumps(d, separators=(",", ":")))
+
+
 def main() -> None:
     models = {m["id"]: m for m in json.loads((WORLD / "landmark_models.json").read_text())["models"]}
     entries = SHOPS + BUILT + STREETS
@@ -205,6 +220,7 @@ def main() -> None:
             # [x, y, z, width, height]. It sits behind the awnings.
             boards[-1]["band"] = [round((a[0] + c_[0]) / 2 + n[0] * 0.2, 2), 3.25,
                                   round((a[1] + c_[1]) / 2 + n[1] * 0.2, 2), round(length - 0.1, 2), 1.74]
+    mark_open([(walls_of[p["en"]], p["front"]) for p in entries if "front" in p and p["en"] in walls_of])
     atlas(entries, boards)
     (WORLD / "real_places.json").write_text(json.dumps(
         {"_note": "made by tools/osm/place_real_names.py", "cols": COLS, "rows": ROWS, "boards": boards},
