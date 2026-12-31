@@ -69,6 +69,33 @@ const GRADE_KEYS: Array[Array] = [
 const GLOW_INTENSITY: float = 0.4
 const GLOW_BLOOM: float = 0.05
 const GLOW_HDR_THRESHOLD: float = 1.0
+const GLOW_INTENSITY_LIT: float = 0.55
+const GLOW_HDR_THRESHOLD_LIT: float = 0.85
+const LUT_SIZE: int = 17
+
+static var _film_lut: ImageTexture3D
+
+## The film look, as a 3D colour table: a gentle S-curve, teal shadows, warm highlights.
+static func film_colour(c: Color) -> Color:
+	var v: Vector3 = Vector3(c.r, c.g, c.b)
+	v = v.lerp(v * v * (Vector3.ONE * 3.0 - v * 2.0), 0.28)
+	var l: float = v.dot(Vector3(0.2126, 0.7152, 0.0722))
+	v += Vector3(-0.022, 0.008, 0.032) * (1.0 - l) * (1.0 - l)
+	v += Vector3(0.034, 0.01, -0.03) * l * l
+	return Color(clampf(v.x, 0.0, 1.0), clampf(v.y, 0.0, 1.0), clampf(v.z, 0.0, 1.0))
+
+static func film_lut() -> ImageTexture3D:
+	var slices: Array[Image] = []
+	var k: float = 1.0 / float(LUT_SIZE - 1)
+	for b: int in LUT_SIZE:
+		var img: Image = Image.create_empty(LUT_SIZE, LUT_SIZE, false, Image.FORMAT_RGB8)
+		for g: int in LUT_SIZE:
+			for r: int in LUT_SIZE:
+				img.set_pixel(r, g, film_colour(Color(r * k, g * k, b * k)))
+		slices.append(img)
+	var tex: ImageTexture3D = ImageTexture3D.new()
+	tex.create(Image.FORMAT_RGB8, LUT_SIZE, LUT_SIZE, LUT_SIZE, false, slices)
+	return tex
 
 @export var environment_path: NodePath
 @export var sun_path: NodePath
@@ -193,9 +220,15 @@ func _apply_grade(minute: float, rain: float) -> void:
 	_env.adjustment_contrast = g.y
 	_env.adjustment_saturation = g.z
 	_env.glow_enabled = quality > 0
-	_env.glow_intensity = GLOW_INTENSITY
+	# Night and rain: a lower threshold, so sign lettering and lamps bloom (SignGlow).
+	var lit: float = SignGlow.amount(minute, rain > 0.5)
+	_env.glow_intensity = lerpf(GLOW_INTENSITY, GLOW_INTENSITY_LIT, lit)
 	_env.glow_bloom = GLOW_BLOOM
-	_env.glow_hdr_threshold = GLOW_HDR_THRESHOLD
+	_env.glow_hdr_threshold = lerpf(GLOW_HDR_THRESHOLD, GLOW_HDR_THRESHOLD_LIT, lit)
+	if quality > 0:
+		if _film_lut == null:
+			_film_lut = film_lut()
+		_env.adjustment_color_correction = _film_lut
 
 func apply(minute: float, rain: float) -> void:
 	var t: float = (minute - SUNRISE_MIN) / (SUNSET_MIN - SUNRISE_MIN)

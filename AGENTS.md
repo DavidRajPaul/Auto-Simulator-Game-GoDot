@@ -12,6 +12,13 @@ You are an autonomous AI game engineering agent building **Namma Auto: Chennai R
 
 ---
 
+## Signs glow (strict rule)
+Every name board, signboard and advertisement blooms at night and in rain. Painted boards use
+`SignGlow.material()` and take their energy from `SignGlow.energy()`; every sign `Label3D` calls
+`SignGlow.label()`. Run `python3 tests/test_sign_glow.py` after adding any sign.
+
+---
+
 ## 2. Directory & File Architecture
 Maintain this structure across all phases. Never place loose scripts or scenes in the project root.
 

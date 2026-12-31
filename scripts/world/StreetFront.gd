@@ -62,8 +62,8 @@ func _process(delta: float) -> void:
 	if _night_wait <= 0.0: # boards light up with the facade windows
 		_night_wait = 1.0
 		var night: float = 1.0 - smoothstep(-0.05, 0.2, Atmosphere.sun_height(GameState.shift_minute))
-		_signs.emission_energy_multiplier = 0.6 * night
-		_real.emission_energy_multiplier = 0.6 * night
+		_signs.emission_energy_multiplier = SignGlow.energy(GameState.shift_minute, GameState.is_raining)
+		_real.emission_energy_multiplier = SignGlow.energy(GameState.shift_minute, GameState.is_raining)
 		_cloth.set_shader_parameter("day", 1.0 - night)
 
 static func _hash(n: int) -> int:
@@ -316,9 +316,7 @@ func _blade(st: SurfaceTool, b: Dictionary, origin: Vector3, out: Vector3) -> vo
 func _real_places() -> void:
 	_real = StandardMaterial3D.new()
 	_real.albedo_texture = load(DIR + "real_signs.png")
-	_real.emission_enabled = true
-	_real.emission_texture = _real.albedo_texture
-	_real.emission_energy_multiplier = 0.0
+	SignGlow.material(_real, _real.albedo_texture)
 	_real.roughness = 0.5
 	var data: Dictionary = JSON.parse_string(FileAccess.open(REAL_PLACES, FileAccess.READ).get_as_text())
 	var cell: Vector2 = Vector2(1.0 / float(data["cols"]), 1.0 / float(data["rows"]))
@@ -464,9 +462,7 @@ func _commit() -> void:
 	solid.uv1_scale = Vector3.ONE * 0.8
 	var signs: StandardMaterial3D = StandardMaterial3D.new()
 	_signs = signs
-	signs.emission_enabled = true
-	signs.emission_texture = load(DIR + "shop_signs.png")
-	signs.emission_energy_multiplier = 0.0
+	SignGlow.material(signs, load(DIR + "shop_signs.png") as Texture2D)
 	signs.albedo_texture = load(DIR + "shop_signs.png")
 	signs.roughness = 0.5
 	_cloth = ShaderMaterial.new()

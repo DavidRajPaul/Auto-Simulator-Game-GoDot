@@ -67,6 +67,10 @@ PASSES = (
      # Plots the fill skips because a street prop stands in front: a house set back behind it
      # (East Mada tea stall, beside Kalathi). Corners: front, front, back, back.
      "set_back": [[(1305.2, 1854.7), (1301.5, 1864.5), (1307.1, 1866.6), (1310.8, 1856.8)]]},
+    # Dec 31 owner: the side streets round the Mada Streets too, fronts without gaps.
+    {"flag": 7, "roads": None, "box": (880.0, 1430.0, 1450.0, 2000.0), "zone": "mylapore", "widths": (4.0, 9.0),
+     "depths": (6.0, 13.0), "min_depth": 3.5, "floors": ((0.25, 1, 1), (0.7, 2, 1), (1.01, 3, 1)),
+     "water_margin": 10.0},
 )
 
 

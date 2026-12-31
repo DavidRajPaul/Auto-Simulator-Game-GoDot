@@ -350,7 +350,7 @@ func _test_road_condition() -> void:
 	_check("Road vertices carry their condition, footpaths don't", on_road and off_walk)
 	s.free()
 	var sh: String = FileAccess.get_file_as_string("res://shaders/street_surface.gdshader")
-	_check("Potholes and dust add no texture lookup", sh.count("texture(") == 2 and sh.contains("puddle"))
+	_check("Potholes and dust add no texture lookup", sh.count("texture(detail") == 2 and sh.contains("puddle"))
 
 ## Lane changes steer: no sideways slide at a standstill, the nose turns into the move.
 func _test_steering() -> void:

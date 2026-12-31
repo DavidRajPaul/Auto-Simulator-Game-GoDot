@@ -8,6 +8,11 @@ shader_type spatial;
 uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D glow : source_color, filter_linear_mipmap, repeat_disable;
 uniform float night : hint_range(0.0, 1.0) = 0.0;
+// Procedural plaster normals (tools/art/make_pbr_detail.py, RG), sampled in world metres.
+uniform sampler2D pbr : filter_linear_mipmap, repeat_enable;
+uniform bool rich = false;
+varying vec3 wpos;
+varying vec3 wnormal;
 uniform vec2 cells = vec2(8.0, 8.0);
 // Atlas width in pixels: the mip level is capped so far walls never blend neighbouring cells.
 uniform float atlas_px = 2048.0;
@@ -42,7 +47,9 @@ void vertex() {
 	// Soften the palette a touch: sun-bleached Chennai paint, not fresh poster colours.
 	paint = mix(srgb_to_linear(COLOR.rgb), vec3(0.75), 0.18);
 	// Road dust and rain splash: painted plaster darkens over its first metre above the ground.
-	ground_dirt = 1.0 - smoothstep(0.0, 1.3, (MODEL_MATRIX * vec4(VERTEX, 1.0)).y);
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wnormal = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
+	ground_dirt = 1.0 - smoothstep(0.0, 1.3, wpos.y);
 }
 
 void fragment() {
@@ -61,5 +68,16 @@ void fragment() {
 	ALBEDO = mix(t.rgb, t.rgb * paint * (1.0 - 0.16 * ground_dirt), t.a);
 	ROUGHNESS = mix(0.35, 0.92, t.a);
 	SPECULAR = 0.3;
-	EMISSION = textureGrad(glow, auv, dx, dy).rgb * night * 1.4;
+	EMISSION = textureGrad(glow, auv, dx, dy).rgb * night * 0.85;
+	vec3 wn = normalize(wnormal);
+	// Painted plaster only (atlas alpha): grain, uneven roughness and rain stains.
+	if (rich && abs(wn.y) < 0.5) {
+		vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), wn));
+		vec2 puv = vec2(dot(wpos, side), wpos.y);
+		vec2 n = (texture(pbr, puv / 2.0).rg * 2.0 - 1.0) * 0.5 * t.a;
+		NORMAL = normalize((VIEW_MATRIX * vec4(wn + side * n.x + vec3(0.0, n.y, 0.0), 0.0)).xyz);
+		float stain = texture(pbr, puv * vec2(0.23, 0.07)).r - 0.5;
+		ALBEDO *= 1.0 + stain * 0.35 * t.a;
+		ROUGHNESS = clamp(ROUGHNESS - abs(n.x) * 0.3, 0.3, 1.0);
+	}
 }

@@ -55,11 +55,7 @@ func _ready() -> void:
 		sign_mat.albedo_texture = sign_textures[i]
 		sign_mat.roughness = 0.63
 		# Shop boards stay readable at night, tinted by their own paint.
-		sign_mat.emission_enabled = true
-		sign_mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
-		sign_mat.emission = Color.WHITE
-		sign_mat.emission_texture = sign_textures[i]
-		sign_mat.emission_energy_multiplier = 0.12
+		SignGlow.material(sign_mat, sign_textures[i])
 		signs.append(sign_mat)
 		var booth_mat: ShaderMaterial = metal.duplicate() as ShaderMaterial
 		booth_mat.set_shader_parameter("booth",true)
@@ -118,7 +114,7 @@ func set_tube_light(minute: float) -> void:
 		mat.set_shader_parameter("tube_strength", night)
 	master.set_tube_strength(night)
 	for sign_mat: StandardMaterial3D in signs:
-		sign_mat.emission_energy_multiplier = lerpf(0.05, 0.19, night)
+		sign_mat.emission_energy_multiplier = maxf(0.05, SignGlow.energy(GameState.shift_minute, GameState.is_raining))
 
 func _site_id(index: int) -> String:
 	return "tea_%05d" % index

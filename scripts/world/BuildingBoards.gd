@@ -89,6 +89,7 @@ func _load_spots() -> void:
 
 func _label(label_name: String) -> Label3D:
 	var l: Label3D = Label3D.new()
+	SignGlow.label(l)
 	l.name = label_name
 	l.position.z = DEPTH_M * 0.5 + 0.008
 	l.font_size = 64

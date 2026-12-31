@@ -302,6 +302,7 @@ func _build_board(st: SurfaceTool, body: StaticBody3D, board: Dictionary) -> voi
 ## Board text, scaled to fill `max_w` metres (never larger than 1 cm per pixel).
 func _label(text: String, pos: Vector3, size: int, colour: Color, max_w: float) -> Label3D:
 	var l: Label3D = Label3D.new()
+	SignGlow.label(l)
 	l.text = text
 	l.position = pos
 	l.font_size = size

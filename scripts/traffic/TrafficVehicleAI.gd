@@ -287,6 +287,7 @@ func setup(owner_manager: ChennaiTrafficManager, kind: Archetype, material: Mate
 				_bus_models.append(null)
 		# Orange LED destination board over the windscreen: route number + destination.
 		_route_board = Label3D.new()
+		SignGlow.label(_route_board)
 		_route_board.name = "RouteBoard"
 		_route_board.pixel_size = 0.0055
 		_route_board.font_size = 48

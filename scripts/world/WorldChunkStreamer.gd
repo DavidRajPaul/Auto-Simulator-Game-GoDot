@@ -337,6 +337,9 @@ func _ready() -> void:
 	_bld_mat.shader = load("res://shaders/building_facade.gdshader") as Shader
 	_bld_mat.set_shader_parameter("atlas", load("res://assets/textures/facade_atlas.png") as Texture2D)
 	_bld_mat.set_shader_parameter("glow", load("res://assets/textures/facade_glow.png") as Texture2D)
+	var pbr: Texture2D = load("res://assets/textures/pbr_detail.png") as Texture2D
+	_bld_mat.set_shader_parameter("pbr", pbr)
+	_bld_mat.set_shader_parameter("rich", int(GameState.settings.get("graphics", 1)) > 0)
 	trees = StreetTrees.new()
 	trees.name = "StreetTrees"
 	add_child(trees)
@@ -366,6 +369,11 @@ func _ready() -> void:
 	SignalBus.ground_snap_requested.connect(request_ground_snap)
 	_build_landmarks()
 	if dressing_enabled:
+		var mirror: PlanarReflection = PlanarReflection.new()
+		mirror.name = "PlanarReflection"
+		mirror.world = self
+		mirror.materials = [_street_mat, _ground_mat]
+		add_child(mirror)
 		add_child(StreetFront.new()) # shop fronts and cloth round Parthasarathy Temple
 	_spawn_player()
 	update_streaming(true)
@@ -373,7 +381,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_attach_finished()
 	_update_wetness(delta)
-	_bld_mat.set_shader_parameter("night", 1.0 - smoothstep(-0.05, 0.2, Atmosphere.sun_height(GameState.shift_minute)))
+	# Painted shop boards in the facade atlas light up at night and in rain (SignGlow).
+	_bld_mat.set_shader_parameter("night", SignGlow.amount(GameState.shift_minute, GameState.is_raining))
 	_bld_mat.set_shader_parameter("clock_hour", clock_hour(GameState.shift_minute))
 	_update_skyline()
 	if trees != null:
@@ -604,6 +613,7 @@ func _build_chunk(k: Vector2i) -> Node3D:
 		var mi: MeshInstance3D = MeshInstance3D.new()
 		mi.name = "Roads"
 		mi.mesh = mesh
+		mi.layers = PlanarReflection.ROAD_LAYER
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(mi)
 	var blds: Array = data.get("blds", [])
@@ -2534,6 +2544,7 @@ func _build_ground() -> void:
 	plane.material = _ground_mat
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	mi.mesh = plane
+	mi.layers = PlanarReflection.ROAD_LAYER
 	mi.position = Vector3((float(b[0]) + float(b[2])) * 0.5, GROUND_VISUAL_Y, (float(b[1]) + float(b[3])) * 0.5)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	body.add_child(mi)
