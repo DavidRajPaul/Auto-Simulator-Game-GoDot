@@ -222,13 +222,16 @@ for xx,yy,ang in [(cx+.35,cy-.22,.63),(px-.06,py+.29,-.62)]:
 ry=back+.37
 if VARIANT==0:
     table(.16,ry,2.62,.65)
-    pot(-.75,ry+.035,.92,.23,.32,True); pot(-.12,ry-.08,.92,.19,.29,False); pot(.47,ry+.07,.92,.19,.28,True)
+    pot(-.88,ry+.035,.92,.25,.30,True); pot(-.18,ry-.10,.92,.15,.24,False); pot(.47,ry+.07,.92,.19,.28,True)
+    pot(-.59,ry+.02,.30,.16,.23,False)
 elif VARIANT==1:
     table(.13,ry,1.92,.45)
-    pot(-.33,ry,.92,.19,.29,True); pot(.24,ry-.02,.92,.17,.25,False)
+    pot(-.42,ry-.015,.92,.21,.32,True); pot(.31,ry+.025,.92,.13,.21,False)
+    pot(.67,ry,.30,.16,.25,False)
 else:
     table(-.57,ry,2.85,.62)
-    pot(-1.47,ry+.03,.92,.23,.32,True); pot(-.76,ry-.02,.92,.19,.29,False); pot(-.18,ry+.07,.92,.19,.28,True)
+    pot(-1.52,ry+.03,.92,.26,.35,True); pot(-.78,ry-.06,.92,.16,.22,False); pot(-.18,ry+.07,.92,.19,.28,True)
+    pot(.47,ry-.05,.30,.20,.29,False)
     table(1.53,ry,1.10,.64)
     # Small auxiliary round tawa on separate station, for omelettes/other dishes.
     box("auxiliary burner base",(1.53,ry,.976),(.56,.51,.11),"iron",.035)
@@ -238,8 +241,8 @@ else:
 box("wall shelf",(-.15,back+.13,1.63),(width*.68,.20,.05),"wood",.012)
 for xx in (-width*.24,width*.21):
     rod("shelf brace",(xx,back,1.40),(xx,back+.21,1.60),.014,"steel")
-for i in range([2,1,3][VARIANT]):
-    pot(-width*.24+i*.39,back+.13,1.66,.09,.13,i==0 and VARIANT==2)
+for i,(fraction,r,h) in enumerate([[( -.24,.08,.12),(.17,.085,.16)], [(.13,.075,.15)], [(-.26,.09,.14),(-.15,.065,.10),(.15,.085,.17)]][VARIANT]):
+    pot(width*fraction,back+.13,1.66,r,h,False)
 for i in range(3):
     lathe("nested plates",(min(hx-.30,px+.12),ry,.923+i*.019),[(0,0),(.105,0),(.13,.025),(.133,.029),(.12,.022),(0,.006)],"steel",20)
 for xx in (px-.10,px+.08):
@@ -261,6 +264,25 @@ if VARIANT!=1:
         rod("splayed stool leg",(x+.18*math.cos(a),y+.18*math.sin(a),.10),(x+.12*math.cos(a),y+.12*math.sin(a),.49),.02,"plastic")
     box("uneven supply crate",(px,ry+.10,.17),(.33,.27,.24),"wood",.014,.13)
 lathe("water bucket",(hx-.30,back+.24,.10),[(0,0),(.10,0),(.14,.24),(.145,.25),(.135,.25),(.095,.01),(0,.01)],"plastic",20)
+# Front-edge utilities: inside the checked footprint, outside the serving aisle.
+# Lathed plastic uses the same authored scratch/roughness/normal atlas as all props.
+bx=[-hx+.23,-hx+.20,-hx+.30][VARIANT]
+by=[1.23,.92,1.45][VARIANT]
+r=[.16,.13,.18][VARIANT]; h=[.37,.32,.43][VARIANT]
+lathe("open rubbish bin",(bx,by,.09),[(0,0),(r*.74,0),(r*.95,h-.035),(r+.008,h),(r-.008,h),(r-.021,h-.035),(r*.70,.025),(0,.025)],"plastic",24)
+lathe("bin raised foot ring",(bx,by,.09),[(r*.70,0),(r*.78,0),(r*.82,.024),(r*.70,.024)],"rubber",20)
+# Capped ribbed water can, with a short screw neck and moulded grip.
+wx=hx-[.24,.19,.27][VARIANT]; wy=[1.19,.88,1.39][VARIANT]
+for k in range(2 if VARIANT==2 else 1):
+    xx=wx-k*.37; yy=wy-k*.16
+    rr=.135 if VARIANT!=1 else .115; hh=.44 if VARIANT!=1 else .36
+    profile=[(0,0),(.75*rr,0),(rr,.035),(rr,.075)]
+    for frac in (.25,.40,.55,.70): profile.extend([(rr,hh*frac-.012),(rr*.92,hh*frac),(rr,hh*frac+.012)])
+    profile.extend([(rr,hh*.83),(.83*rr,hh*.91),(.36*rr,hh*.98),(.36*rr,hh),(0,hh)])
+    lathe("ribbed water can",(xx,yy,.09),profile,"plastic",24)
+    cyl("water can screw cap",(xx,yy,.09+hh+.018),rr*.39,.035,"paint",16)
+    rod("water can grip upright",(xx-.08,yy,.09+hh*.85),(xx-.08,yy,.09+hh+.03),.014,"plastic")
+    rod("water can grip top",(xx-.08,yy,.09+hh+.03),(xx+.04,yy,.09+hh+.03),.014,"plastic")
 # Join by render group: no hundreds of per-prop nodes/draw calls.
 for name,objects in GROUPS.items():
     bpy.ops.object.select_all(action="DESELECT")
@@ -273,3 +295,4 @@ bpy.ops.object.select_all(action="SELECT")
 OUT.parent.mkdir(parents=True,exist_ok=True)
 bpy.ops.export_scene.gltf(filepath=str(OUT),export_format="GLB",export_materials="EXPORT",export_texcoords=True,export_normals=True,export_yup=True,export_apply=True)
 print("Exported",OUT)
+

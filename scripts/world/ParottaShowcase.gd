@@ -68,11 +68,11 @@ func _build_steam() -> void:
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# Three localized sources, two crossing cards each; one draw call and no particle nodes.
-	var sources: Array[Vector3] = [Vector3(-0.87, 1.08, -0.62), Vector3(-0.75, 1.22, 0.90), Vector3(0.47, 1.18, 0.83)]
+	var sources: Array[Vector3] = [Vector3(-0.87, 1.08, -0.62), Vector3(-0.88, 1.18, 0.865), Vector3(0.47, 1.18, 0.83)]
 	if variant == 1:
-		sources = [Vector3(-0.62, 1.08, -0.39), Vector3(-0.33, 1.19, 0.56)]
+		sources = [Vector3(-0.62, 1.08, -0.39), Vector3(-0.42, 1.20, 0.575)]
 	elif variant == 2:
-		sources = [Vector3(-1.25, 1.08, -0.78), Vector3(-1.47, 1.22, 1.12), Vector3(-0.18, 1.18, 1.08)]
+		sources = [Vector3(-1.25, 1.08, -0.78), Vector3(-1.52, 1.23, 1.12), Vector3(-0.18, 1.18, 1.08)]
 	for at: Vector3 in sources:
 		for axis: Vector3 in [Vector3.RIGHT, Vector3.FORWARD]:
 			for idx: int in [0, 1, 2, 2, 1, 3]:
@@ -96,6 +96,7 @@ func set_conditions(minute: float, cooking: bool, shop_open: bool = true) -> voi
 	opaque_material.set_shader_parameter("tube_strength", tube_strength)
 	liquid_material.set_shader_parameter("tube_strength", tube_strength)
 	tube_material.emission_enabled = tube_strength > 0.001
-	tube_material.emission_energy_multiplier = 2.2 * tube_strength
+	tube_material.emission_energy_multiplier = 1.15 * tube_strength
 	steam_material.set_shader_parameter("heat", 1.0 if cooking and shop_open else 0.0)
 	steam_mesh.visible = cooking and shop_open
+

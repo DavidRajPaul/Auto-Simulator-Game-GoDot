@@ -43,9 +43,10 @@ void fragment() {
 	// Baked-style diffuse tube fill confined to the stall. No extra light/draw call.
 	// In particular, illuminate the worktop and back wall; the exterior roof stays dark.
 	float side = 1.0 - smoothstep(footprint.x * 0.38, footprint.x * 0.68, abs(local_pos.x));
-	float depth = 1.0 - smoothstep(footprint.y * 0.42, footprint.y * 0.85, abs(local_pos.z));
+	float depth = 1.0 - smoothstep(footprint.y * 0.42, footprint.y * 0.85, abs(local_pos.z + footprint.y * 0.13));
 	float below = smoothstep(-0.15, 0.35, local_pos.y) * (1.0 - smoothstep(tube_y + 0.01, tube_y + 0.20, local_pos.y));
 	float bounce = tube_strength * side * depth * below;
-	float energy = mix(0.48, 0.18, orm.b);
+	float energy = mix(0.32, 0.11, orm.b);
 	EMISSION = c * vec3(1.0, 0.94, 0.83) * bounce * energy;
 }
+
