@@ -1,7 +1,7 @@
 {
  "_note": "made by tools/osm/place_real_names.py",
  "cols": 2,
- "rows": 5,
+ "rows": 8,
  "boards": [
   {
    "name": "RATNA CAFE",
@@ -92,6 +92,66 @@
    "w": 2.4,
    "h": 0.6,
    "cell": 8
+  },
+  {
+   "name": "NAMMA VEEDU VASANTA BHAVAN",
+   "x": 1115.85,
+   "y": 3.6,
+   "z": 1842.37,
+   "yaw": 2.8981,
+   "w": 5.2,
+   "h": 1.05,
+   "cell": 9
+  },
+  {
+   "name": "COTHAS COFFEE",
+   "x": 1239.56,
+   "y": 3.6,
+   "z": 1883.82,
+   "yaw": 2.9712,
+   "w": 5.2,
+   "h": 1.05,
+   "cell": 10
+  },
+  {
+   "name": "NEW MYLAI STATIONERY",
+   "x": 1067.67,
+   "y": 3.6,
+   "z": 1833.5,
+   "yaw": 2.9803,
+   "w": 5.2,
+   "h": 1.05,
+   "cell": 11
+  },
+  {
+   "name": "DABBA CHETTY SHOP",
+   "x": 1066.48,
+   "y": 3.6,
+   "z": 1599.17,
+   "yaw": -0.2478,
+   "w": 5.2,
+   "h": 1.05,
+   "cell": 12
+  },
+  {
+   "name": "SELVI STORES",
+   "x": 1159.91,
+   "y": 3.6,
+   "z": 1618.78,
+   "yaw": -0.2685,
+   "w": 5.2,
+   "h": 1.05,
+   "cell": 13
+  },
+  {
+   "name": "SRI LAKSHMI NATTU MARUNDHU KADAI",
+   "x": 1254.75,
+   "y": 3.6,
+   "z": 1644.81,
+   "yaw": -0.2447,
+   "w": 5.2,
+   "h": 1.05,
+   "cell": 14
   }
  ]
 }

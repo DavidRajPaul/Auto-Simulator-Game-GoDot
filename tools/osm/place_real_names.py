@@ -24,7 +24,7 @@ from make_street_front import LATIN, STYLES, TAMIL, fitted  # noqa: E402
 
 WORLD = ROOT / "data" / "world"
 ORIGIN_LAT, ORIGIN_LON = 13.049, 80.259
-W, H, COLS, ROWS = 512, 128, 2, 5
+W, H, COLS, ROWS = 512, 128, 2, 8
 
 # Shops: map position (lat, lon); the board snaps to the nearest front wall there.
 SHOPS = [
@@ -33,6 +33,17 @@ SHOPS = [
     {"ta": "சரவணா காபி ஒர்க்ஸ்", "en": "SARAVANA COFFEE WORKS", "lat": 13.055396, "lon": 80.278215, "style": 0},
     {"ta": "சுதா ஸ்டோர்", "en": "SUDHAA STORE", "lat": 13.056128, "lon": 80.275218, "style": 2},
     {"ta": "பாஷா அல்வாவாலா", "en": "BASHA HALWAWALA", "lat": 13.059637, "lon": 80.271597, "style": 5},
+]
+# Mylapore's Mada Streets, from published addresses (news and shop listings, not from a map
+# service). Door numbers give the street, not the spot: "t" (0 = west end) is an ESTIMATE to be
+# corrected by someone who knows the street. "side": +1 = south kerb, -1 = north kerb.
+STREETS = [
+    {"ta": "நம்ம வீடு வசந்த பவன்", "en": "NAMMA VEEDU VASANTA BHAVAN", "street": "South Mada Street", "t": 0.55, "side": 1, "style": 0},
+    {"ta": "கோத்தாஸ் காபி", "en": "COTHAS COFFEE", "street": "South Mada Street", "t": 0.90, "side": 1, "style": 3},
+    {"ta": "நியூ மயிலை ஸ்டேஷனரி", "en": "NEW MYLAI STATIONERY", "street": "South Mada Street", "t": 0.30, "side": 1, "style": 1},
+    {"ta": "டப்பா செட்டி கடை", "en": "DABBA CHETTY SHOP", "street": "North Mada Street", "t": 0.25, "side": -1, "style": 2},
+    {"ta": "செல்வி ஸ்டோர்ஸ்", "en": "SELVI STORES", "street": "North Mada Street", "t": 0.50, "side": -1, "style": 5},
+    {"ta": "ஸ்ரீ லட்சுமி நாட்டு மருந்து கடை", "en": "SRI LAKSHMI NATTU MARUNDHU KADAI", "street": "North Mada Street", "t": 0.75, "side": -1, "style": 4},
 ]
 # Boards on the hand-built fronts (tools/art/temple_street.py): x along that model, height, out.
 BUILT = [
@@ -92,9 +103,31 @@ def walls_near(x: float, z: float):
     return sorted(out, key=lambda w: w[0])
 
 
+def on_street(name: str, t: float, side: int):
+    """(point on the centre line, unit vector to the wanted kerb) a fraction of the way east."""
+    graph = json.loads((WORLD / "road_graph.json").read_text())
+    segs = []
+    for e in graph["edges"]:
+        if e.get("n") != name:
+            continue
+        for a, b in zip(e["pts"], e["pts"][1:]):
+            if 700 < a[0] < 1500 and 1450 < a[1] < 2000:  # Mylapore, not Triplicane's namesake
+                segs.append((a, b) if a[0] <= b[0] else (b, a))
+    segs.sort(key=lambda s: s[0][0] + s[1][0])
+    left = t * sum(math.dist(a, b) for a, b in segs)
+    for a, b in segs:
+        length = math.dist(a, b)
+        if left <= length:
+            ux, uz = (b[0] - a[0]) / length, (b[1] - a[1]) / length
+            return (a[0] + ux * left, a[1] + uz * left), (-uz * side, ux * side)
+        left -= length
+    raise SystemExit(f"no street {name}")
+
+
 def main() -> None:
     models = {m["id"]: m for m in json.loads((WORLD / "landmark_models.json").read_text())["models"]}
-    entries = SHOPS + BUILT
+    entries = SHOPS + BUILT + STREETS
+    used: set = set()
     boards = []
     for i, p in enumerate(entries):
         if "model" in p:
@@ -105,13 +138,22 @@ def main() -> None:
             yaw = m["yaw"] + p.get("face", math.pi)
             w, h = p["w"], p["h"]
         else:
-            px = (p["lon"] - ORIGIN_LON) * 111320 * math.cos(math.radians(ORIGIN_LAT))
-            pz = (ORIGIN_LAT - p["lat"]) * 110540
-            found = walls_near(px, pz)
+            if "street" in p:
+                (cx, cz), (vx, vz) = on_street(p["street"], p["t"], p["side"])
+                # Walls on that kerb that face the road, nearest the spot first.
+                found = [f for f in walls_near(cx + vx * 8, cz + vz * 8)
+                         if f[3][0] * vx + f[3][1] * vz < -0.7
+                         and 2.5 < ((f[1][0] + f[2][0]) / 2 - cx) * vx + ((f[1][1] + f[2][1]) / 2 - cz) * vz < 22
+                         and (f[1], f[2]) not in used]
+            else:
+                px = (p["lon"] - ORIGIN_LON) * 111320 * math.cos(math.radians(ORIGIN_LAT))
+                pz = (ORIGIN_LAT - p["lat"]) * 110540
+                found = walls_near(px, pz)
             if not found or found[0][0] > 30:
                 print(f"  no wall near {p['en']}, skipped")
                 continue
             _, a, c_, n, height = found[0]
+            used.add((a, c_))
             length = math.dist(a, c_)
             w = min(length - 0.3, 5.2)
             h = min(1.05, w * 0.25)

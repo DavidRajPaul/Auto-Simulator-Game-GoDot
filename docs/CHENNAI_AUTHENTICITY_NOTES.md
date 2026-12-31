@@ -66,3 +66,6 @@ Check both renderers: the Mobile renderer on phones and GL Compatibility.
 - `tools/osm/place_real_names.py`: real business names (`data/world/real_places.json`). **Before a store
   release, get the owners' permission or change the names in that script and re-run it.** No logos, no
   private people's names.
+- Mylapore Mada Streets (`STREETS` in the same script): names from published news and shop listings; positions
+  along the street are estimates until the owner corrects them. Do not collect names or positions from
+  Google Maps. The nine earlier boards took positions from map viewing: redo them from open data before release.
