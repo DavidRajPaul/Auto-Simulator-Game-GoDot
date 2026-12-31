@@ -29,6 +29,15 @@ const IRON: Color = Color(0.09, 0.09, 0.1)
 const BARRICADE: Color = Color(0.93, 0.42, 0.06)
 const LAMP_EVERY_M: float = 18.0
 const DIVIDER_H: float = 0.7
+const BLUE_STEEL: Color = Color(0.34, 0.56, 0.76)
+const PIPE: Color = Color(0.66, 0.74, 0.68)
+const PIER_GREEN: Color = Color(0.42, 0.62, 0.4)
+const CREEPER: Color = Color(0.13, 0.27, 0.11)
+const PAVERS: Color = Color(0.6, 0.45, 0.4)
+const RAIL: Color = Color(0.64, 0.68, 0.72)
+const UNDER_FLOOR_Y: float = 0.13 ## Over the lane paint of the mapped road the bridge follows.
+const KERB_YELLOW: Color = Color(0.93, 0.74, 0.08)
+const CANOPY: Array[Color] = [Color(0.85, 0.16, 0.14), Color(0.95, 0.78, 0.2), Color(0.34, 0.36, 0.72), Color(0.9, 0.9, 0.86)]
 ## Along the Usman deck, north to south (game z): orange police barricades, then low black and
 ## white blocks, then flexible bollards (owner's photos).
 const BARRICADE_Z: Vector2 = Vector2(545.0, 800.0)
@@ -116,6 +125,8 @@ func _build_one(data: Dictionary, road_material: Material, usman: bool) -> void:
 	if usman:
 		_usman_furniture(body)
 		_chevrons(body)
+		var extra: Dictionary = data.get("usman", {}) as Dictionary
+		_under_bridge(body, extra.get("under", []) as Array, extra.get("umbrellas", []) as Array)
 	else:
 		_scenery(data, body)
 	_add_mesh("Deck" + tag, road, road_material)
@@ -320,10 +331,34 @@ func _pier(st: SurfaceTool, at: Vector3, left: Vector3, top: float) -> void:
 	var fwd: Vector3 = Vector3(-left.z, 0.0, left.x)
 	var base: Vector3 = Vector3(at.x, 0.0, at.z)
 	var steel: bool = _usman and at.z > 1000.0
+	if _usman:
+		_usman_pier(st, base, left, fwd, top, steel)
+		return
 	_round(st, base, 0.75, 0.0, top - 0.55, STEEL if steel else COLUMN)
 	_box(st, base, left * 2.6, fwd * 0.6, top - 0.55, top, STEEL.darkened(0.2) if steel else CONCRETE)
 	_round(st, base, 0.78, 0.0, 0.35, DARK)
 	_round(st, base, 0.78, 0.35, 0.7, PAINT)
+
+## A column under a flared hammerhead: green concrete (some wrapped in creeper) or blue steel.
+func _usman_pier(st: SurfaceTool, base: Vector3, left: Vector3, fwd: Vector3, top: float, steel: bool) -> void:
+	var paint: Color = BLUE_STEEL.darkened(0.15) if steel else PIER_GREEN
+	_round(st, base, 0.65, 0.0, top - 1.3, paint)
+	if not steel and pier_count % 2 == 0:
+		for k: int in 6:
+			_round(st, base, 0.72 + 0.1 * float(k % 2), 0.4 + k * 0.45, 0.85 + k * 0.45, CREEPER.lightened(0.12 * float(k % 3)), 7)
+	var wide: Vector3 = left * 3.4
+	var thin: Vector3 = left * 0.7
+	var deep: Vector3 = fwd * 0.55
+	var low: Vector3 = base + Vector3.UP * (top - 1.6)
+	var mid: Vector3 = base + Vector3.UP * (top - 0.75)
+	var high: Vector3 = base + Vector3.UP * (top - 0.35)
+	for face: float in [-1.0, 1.0]:
+		_quad(st, low - thin + deep * face, low + thin + deep * face, mid + wide + deep * face, mid - wide + deep * face, paint)
+		_quad(st, mid - wide + deep * face, mid + wide + deep * face, high + wide + deep * face, high - wide + deep * face, paint.lightened(0.08))
+		_quad(st, low + thin * face - deep, low + thin * face + deep, mid + wide * face + deep, mid + wide * face - deep, paint.darkened(0.2))
+		_quad(st, mid + wide * face - deep, mid + wide * face + deep, high + wide * face + deep, high + wide * face - deep, paint.darkened(0.1))
+	_round(st, base, 0.68, 0.0, 0.35, IRON)
+	_round(st, base, 0.68, 0.35, 0.7, KERB_YELLOW)
 
 func _round(st: SurfaceTool, c: Vector3, r: float, y0: float, y1: float, col: Color, sides: int = 8) -> void:
 	for i: int in sides:
@@ -578,16 +613,79 @@ func _divider(st: SurfaceTool, a: Vector3, b: Vector3, lift: Vector3) -> void:
 				for band: float in [0.45, 0.63]:
 					_box(st, q, side * 0.056, fwd * 0.056, band, band + 0.08, PAINT, false)
 
-## Two steel girders under the southern, steel-built half.
+## Girders under the deck: blue painted steel on the new southern half, with stiffeners and a
+## drain pipe along each side; old concrete beams and a pale pipe in the north.
 func _girders(st: SurfaceTool, a: Vector3, b: Vector3, la: Vector3, lb: Vector3) -> void:
-	if minf(a.y, b.y) < SOLID_BELOW_M or a.z < 1000.0:
+	if minf(a.y, b.y) < SOLID_BELOW_M:
 		return
-	for off: float in [-2.6, 2.6]:
+	var steel: bool = a.z >= 1000.0
+	var paint: Color = BLUE_STEEL if steel else CONCRETE.darkened(0.08)
+	var deep: Vector3 = Vector3.UP * (0.75 if steel else 0.45)
+	for off: float in [-2.6, 0.0, 2.6]:
 		var p: Vector3 = a + la * off - Vector3.UP * SLAB_M
 		var q: Vector3 = b + lb * off - Vector3.UP * SLAB_M
-		var deep: Vector3 = Vector3.UP * 0.55
-		_quad(st, p - deep, q - deep, q, p, STEEL)
-		_quad(st, p - deep + la * 0.3, q - deep + lb * 0.3, q - deep - lb * 0.3, p - deep - la * 0.3, STEEL.darkened(0.25))
+		_quad(st, p - deep, q - deep, q, p, paint.darkened(0.3))
+		_quad(st, p - deep + la * 0.3, q - deep + lb * 0.3, q - deep - lb * 0.3, p - deep - la * 0.3, paint.darkened(0.45))
+	for side: float in [-1.0, 1.0]:
+		var out: float = side * (float(_decks[0]["half"]) + PARAPET_W + 0.02)
+		var p: Vector3 = a + la * out
+		var q: Vector3 = b + lb * out
+		var slab: Vector3 = Vector3.UP * SLAB_M
+		_quad(st, p - slab - deep * 0.6, q - slab - deep * 0.6, q - Vector3.UP * 0.02, p - Vector3.UP * 0.02, paint)
+		var high: Vector3 = Vector3.UP * (SLAB_M - 0.1)
+		var proud: Vector3 = la * (side * 0.12)
+		_quad(st, p - high + proud - Vector3.UP * 0.18, q - high + proud - Vector3.UP * 0.18, q - high + proud, p - high + proud, PIPE)
+		_quad(st, p - high, q - high, q - high + proud, p - high + proud, PIPE.lightened(0.15))
+		if steel:
+			var count: int = maxi(1, int(a.distance_to(b) / 2.0))
+			for i: int in count:
+				var at: Vector3 = p.lerp(q, (i + 0.5) / count)
+				_box(st, Vector3(at.x, 0.0, at.z), (b - a).normalized() * 0.06, la * 0.05, at.y - SLAB_M - deep.y * 0.6,
+					at.y - 0.1, paint.darkened(0.22), false)
+
+## Under the bridge: paver floor, a railing each side on a yellow-and-black kerb (with gaps where
+## roads cross), and the street sellers' umbrellas out front.
+func _under_bridge(st: SurfaceTool, rails: Array, umbrellas: Array) -> void:
+	for k: int in range(1, rails.size()):
+		var a: Array = rails[k - 1]
+		var b: Array = rails[k]
+		var pa: Vector3 = Vector3(float(a[0]), 0.0, float(a[1]))
+		var pb: Vector3 = Vector3(float(b[0]), 0.0, float(b[1]))
+		var la: Vector3 = Vector3(float(a[3]), 0.0, -float(a[2]))
+		var lb: Vector3 = Vector3(float(b[3]), 0.0, -float(b[2]))
+		if pa.distance_to(pb) > 3.5 or la.dot(lb) < 0.5:
+			continue
+		var up: Vector3 = Vector3.UP
+		for side: int in 2:
+			var sign_: float = 1.0 if side == 0 else -1.0
+			var wa: float = float(a[4 + side])
+			var wb: float = float(b[4 + side])
+			if wa <= 0.0 or wb <= 0.0:
+				continue
+			var ea: Vector3 = pa + la * (sign_ * wa)
+			var eb: Vector3 = pb + lb * (sign_ * wb)
+			var floor_y: Vector3 = up * UNDER_FLOOR_Y
+			_quad(st, pa + floor_y, pb + floor_y, eb + floor_y, ea + floor_y, PAVERS.darkened(0.08 * float(k % 2)))
+			var along: Vector3 = (eb - ea) * 0.5
+			var across: Vector3 = la * 0.09
+			_box(st, (ea + eb) * 0.5, along, across, 0.0, 0.28, KERB_YELLOW if k % 2 == 0 else IRON, false)
+			_face_quad(ea, eb, eb + up * 1.15, ea + up * 1.15)
+			_box(st, ea, along.normalized() * 0.04, la * 0.04, 0.28, 1.2, RAIL, false)
+			for h: float in [0.5, 1.12]:
+				_quad(st, ea + up * h, eb + up * h, eb + up * (h + 0.07), ea + up * (h + 0.07), RAIL)
+			for p: int in 4:
+				var q: Vector3 = ea.lerp(eb, (p + 1) / 5.0)
+				var t: Vector3 = along.normalized() * 0.018
+				_quad(st, q - t + up * 0.3, q + t + up * 0.3, q + t + up * 1.15, q - t + up * 1.15, RAIL.darkened(0.12))
+	for i: int in umbrellas.size():
+		var at: Vector3 = Vector3(float(umbrellas[i][0]), 0.0, float(umbrellas[i][1]))
+		_box(st, at, Vector3(0.03, 0.0, 0.0), Vector3(0.0, 0.0, 0.03), 0.0, 2.45, RAIL, false)
+		for k: int in 8:
+			var a0: Vector3 = Vector3(cos(TAU * k / 8.0), 0.0, sin(TAU * k / 8.0)) * 1.15
+			var a1: Vector3 = Vector3(cos(TAU * (k + 1) / 8.0), 0.0, sin(TAU * (k + 1) / 8.0)) * 1.15
+			var tip: Vector3 = at + Vector3.UP * 2.6
+			var col: Color = CANOPY[(i + k % 2 * 2) % CANOPY.size()]
+			_quad(st, at + a0 + Vector3.UP * 2.15, at + a1 + Vector3.UP * 2.15, tip, tip, col)
 
 ## The ramp walls' square posts: pale cap, orange band.
 func _pillar_cap(st: SurfaceTool, at: Vector3, left: Vector3) -> void:

@@ -49,13 +49,13 @@ def seg_gap(x, z, a, b):
 class Ground:
     """The ground roads near the flyover, for keeping buildings and stalls off them."""
 
-    def __init__(self, graph, skip):
+    def __init__(self, graph, skip, south=1550):
         self.segs = []
         for i, e in enumerate(graph["edges"]):
             if i in skip:
                 continue
             for a, b in zip(e["pts"], e["pts"][1:]):
-                if -3200 < a[0] < -2750 and 350 < a[1] < 1550:
+                if -3250 < a[0] < -2750 and 350 < a[1] < south:
                     self.segs.append((a, b, e["w"] / 2))
 
     def gap(self, x, z):
@@ -213,7 +213,7 @@ def inside(x, z, ring):
     return hit
 
 
-def platform_shops(lots, ground):
+def platform_shops(lots, ground, umbrellas):
     """Kerb stalls on the pavement in front of the showrooms (no new nodes or draw calls)."""
     rng = random.Random(1231)
     added = {}
@@ -225,6 +225,8 @@ def platform_shops(lots, ground):
             if ground.gap(x, z) > 0.9 and rng.random() < 0.7:
                 key = f"c_{math.floor(x / 250)}_{math.floor(z / 250)}"
                 added.setdefault(key, []).append([round(x, 2), round(z, 2), round(math.atan2(ox, oz), 3), rng.randrange(7)])
+                if len(added[key]) % 2:
+                    umbrellas.append([round(x, 2), round(z, 2)])
             u += 3.4
     for key, rows in added.items():
         path = WORLD / "dress" / f"{key}.json"
@@ -233,6 +235,83 @@ def platform_shops(lots, ground):
             data["stalls"] = data.get("stalls", []) + rows
             path.write_text(json.dumps(data, separators=(",", ":")))
     return sum(map(len, added.values()))
+
+
+def _cross(graph, decks, step):
+    """Points every `step` metres along each deck: (x, y, z, ux, uz) with u the unit direction."""
+    for d in decks:
+        for a, b in zip(d["pts"], d["pts"][1:]):
+            length = math.hypot(b[0] - a[0], b[2] - a[2])
+            if length < 0.01:
+                continue
+            ux, uz = (b[0] - a[0]) / length, (b[2] - a[2]) / length
+            u = d.setdefault("_carry", 0.0)
+            while u < length:
+                t = u / length
+                yield (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, ux, uz)
+                u += step
+            d["_carry"] = u - length
+        d.pop("_carry", None)
+
+
+def under_deck(graph, decks):
+    """The space under the bridge: a railed strip (each side as wide as the roads leave) full of
+    parked two-wheelers. Returns the rail samples [x, z, ux, uz, left, right] (0 = no rail)."""
+    ground = Ground(graph, {d["edge"] for d in decks}, south=2300)
+    rails = []
+    for x, y, z, ux, uz in _cross(graph, decks, 2.5):
+        width = []
+        for side in (1.0, -1.0):  # left of u, then right
+            f = 3.9
+            while f >= 1.5 and ground.gap(x + uz * side * f, z - ux * side * f) < 0.3:
+                f -= 0.2
+            width.append(round(f, 2) if f >= 1.5 and y >= 2.8 else 0)
+        rails.append([round(x, 2), round(z, 2), round(ux, 4), round(uz, 4), width[0], width[1]])
+    rng = random.Random(712)
+    bikes, left_in_row = {}, {1.0: 0, -1.0: 0}
+    for x, y, z, ux, uz in _cross(graph, decks, 0.85):
+        for side in (1.0, -1.0):
+            if left_in_row[side] == 0:
+                if rng.random() < 0.06:
+                    left_in_row[side] = rng.randrange(4, 9)
+                continue
+            left_in_row[side] -= 1
+            f = 3.9
+            while f >= 2.7 and ground.gap(x + uz * side * f, z - ux * side * f) < 0.3:
+                f -= 0.2
+            if y < 3.6 or f < 2.7:
+                continue
+            off = min(f - 1.1, 2.3)
+            bx, bz = x + uz * side * off, z - ux * side * off
+            if ground.gap(bx, bz) < 1.15 or math.hypot(bx + 3108.65, bz - 1575.15) < 2.5:  # a drawn junction wider than its road
+                continue
+            yaw = math.atan2(uz * side, -ux * side) + rng.uniform(-0.18, 0.18)
+            key = f"c_{math.floor(bx / 250)}_{math.floor(bz / 250)}"
+            bikes.setdefault(key, []).append([round(bx, 2), round(bz, 2), round(yaw, 3), 0])
+    for path in sorted((WORLD / "dress").glob("*.json")):
+        data = json.loads(path.read_text())
+        rows = data.get("parking", [])
+        keep = [r for r in rows if not (abs(r[0] + 2970) < 300 and abs(r[1] - 1350) < 950
+                                        and _under(r[0], r[1], decks))]
+        new = keep + bikes.get(path.stem, [])
+        if new != rows:
+            data["parking"] = new
+            path.write_text(json.dumps(data, separators=(",", ":")))
+    print(f"usman: {sum(map(len, bikes.values()))} two-wheelers parked under the deck")
+    return rails
+
+
+def _under(x, z, decks):
+    for d in decks:
+        for a, b in zip(d["pts"], d["pts"][1:]):
+            ax, az, bx, bz = a[0], a[2], b[0], b[2]
+            if abs(ax - x) > 30 or abs(az - z) > 30 or max(a[1], b[1]) < 3.5:
+                continue
+            dx, dz = bx - ax, bz - az
+            t = max(0.0, min(1.0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz or 1.0)))
+            if math.hypot(x - ax - t * dx, z - az - t * dz) < d["w"] / 2:
+                return True
+    return False
 
 
 def build(graph, decks, skip_edges):
@@ -246,6 +325,7 @@ def build(graph, decks, skip_edges):
     ground = Ground(graph, skip_edges)
     lots, shops = place(line, ground, decks[0]["w"])
     removed = clear(lots)
-    stalls = platform_shops(lots, ground)
+    umbrellas = []
+    stalls = platform_shops(lots, ground, umbrellas)
     print(f"usman: {len(shops)} showrooms, {removed} buildings replaced, {stalls} platform stalls")
-    return {"showrooms": shops}
+    return {"showrooms": shops, "under": under_deck(graph, decks), "umbrellas": umbrellas}
