@@ -1,3 +1,4 @@
+@tool
 class_name BeachCartKit
 extends RefCounted
 ## Chennai push-cart shops — the Marina's sundal / spring-potato / tiffin carts, the fast-food,
