@@ -705,3 +705,7 @@ windscreen), people you stop beside to ask, a search circle where you must spot 
 Santhome wire and the boy in a beach crowd and tap them (look-alikes don't count), a choice held
 in the letterbox, a park-under-the-wire rescue and a gentle ride home. `run_story_quest_tests`
 plays it end to end.
+
+### Ambient activity foundation (1.1)
+
+See [Ambient Activity Engine](docs/AMBIENT_ACTIVITY_ENGINE.md) for the opt-in pooled activity scheduler, budgets, tests and integration contract. No gameplay scene wiring or tea shop migration is included in the foundation; device acceptance remains pending.
