@@ -96,6 +96,8 @@ Missing files are fine: `VehicleAudio.stream_or()` falls back to the synthesised
 
 **Hero driver** (`hero/`): `namma_auto_driver.glb` + `_0.jpg` — the player's driver: the owner's Tripo character (made 30 Dec), seated at the handlebar by `tools/assets/add_hero_driver.py` (one mesh, one material, 11k tris, 65-joint skeleton with fingers, `open` / `round` mouth morphs for lip sync, 1.70 m standing height). The towel is a separate accessory drawn in code (Garage > Charms). `namma_auto_hero.glb` is the first hero, kept unused for the planned on-foot mode.
 
+**Temple gopuram** (`landmarks/parthasarathy_gopuram.glb`, two placements): the owner's Tripo model (31 Dec, 7.7k tris, 1024 colour), made game-sized by `tools/art/process_gopuram.py`. Its source picture was generated from "Parthasarathy Temple (244653749).jpeg" by Francisco Anzola, Wikimedia Commons, CC BY 3.0 (changed).
+
 **Traffic** (`traffic/`, loaded by `TrafficVehicleAI.gd` / `TrafficModelFit.gd` as visuals on the collision boxes):
 
 | File | Archetype | Source | Licence |

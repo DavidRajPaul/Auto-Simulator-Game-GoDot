@@ -3,7 +3,7 @@
 Owner rule (Dec 31): nobody drives inside a temple, so there is no interior detail - the compound
 wall, the two gopurams, the tops of the vimanas, and what stands on the street at the east gate.
 The compound is the real OSM outline (way 1080608337, data/osm/landmark_outlines.json). The
-gopurams are PLACEHOLDERS with a small triangle count until the owner approves a Tripo model.
+two gopurams are a separate textured model placed by process_gopuram.py.
 Model axes are the world's (no yaw): +x east, +z south; origin = ORIGIN.
 """
 from __future__ import annotations
@@ -16,7 +16,7 @@ from pathlib import Path
 import mapbox_earcut as earcut
 import numpy as np
 
-from landmark_geo import LM, arch, shade
+from landmark_geo import LM, shade
 
 ROOT = Path(__file__).resolve().parents[2]
 _WAY = [e for e in json.loads((ROOT / "data" / "osm" / "landmark_outlines.json").read_text())["parthasarathy_temple"]
@@ -31,16 +31,12 @@ STONE, STONE_D = (178, 162, 140), (162, 146, 126)
 CREAM, CREAM_D = (232, 220, 188), (204, 190, 158)
 GRANITE, GRANITE_D = (150, 144, 132), (112, 106, 98)
 GOLD, GOLD_D = (214, 168, 60), (170, 124, 40)
-DARK = (34, 26, 22)
 TEAK = (104, 66, 40)
-PASTEL = [(196, 186, 170), (150, 178, 196), (206, 160, 150), (160, 188, 160), (214, 190, 140)]
-PAINT = [(70, 116, 190), (206, 80, 70), (80, 150, 100), (228, 170, 60), (150, 90, 160)]
 PAVING = (172, 164, 150)
 # Wall edges (index of the start point in OUTLINE) left open: the gopuram fills the east gap.
 EAST_GAP = {3, 4, 5, 6, 7}     # D-E, E-F, F-G, G-H, H-I
-EAST_AT = (1942.0, -550.0)
 WEST_AT = (1826.0, -552.0)
-WEST_GATE_Z = (-556.6, -547.4)
+WEST_GATE_Z = (-555.9, -548.1)
 
 
 def _inside(x: float, z: float, poly) -> bool:
@@ -99,80 +95,14 @@ def wall(m: LM, a, b) -> None:
         m.ybox(-h, h, y, y + 0.18, -0.1, WALL_T * 0.5, CREAM_D, skip="+z")
     m.quad((-h, 0.0, WALL_T), (h, 0.0, WALL_T), (h, WALL_H, WALL_T), (-h, WALL_H, WALL_T), CREAM_D, (0, 0, 1))
     m.quad((-h, WALL_H, 0.0), (h, WALL_H, 0.0), (h, WALL_H, WALL_T), (-h, WALL_H, WALL_T), CREAM, (0, 1, 0))
+    for end in (-h, h):  # closed ends: the gate openings show them
+        m.quad((end, 0.0, 0.0), (end, 0.0, WALL_T), (end, WALL_H, WALL_T), (end, WALL_H, 0.0), CREAM_D, (1 if end > 0 else -1, 0, 0))
     m.collider((0.0, WALL_H / 2, WALL_T / 2), (ln, WALL_H, WALL_T))
     m.pop()
 
 
 def kalasam(m: LM, x: float, y: float, z: float, s: float) -> None:
     m.lathe([(0.22 * s, 0.0), (0.44 * s, 0.32 * s), (0.14 * s, 0.66 * s), (0.17 * s, 0.86 * s), (0.0, 1.4 * s)], 6, GOLD, cx=x, cz=z, y=y)
-
-
-def tier(m: LM, rng: random.Random, w: float, d: float, w2: float, d2: float, y0: float, h: float, ground) -> None:
-    """One painted storey: wall, white ledges, a row of niches with simple figures, mini shrines."""
-    m.rfrustum(w, d, w2, d2, y0, y0 + h - 0.3, ground, top=False)
-    m.rfrustum(w + 0.35, d + 0.35, w + 0.35, d + 0.35, y0, y0 + 0.14, WHITE, top=False)
-    m.rfrustum(w2 + 0.3, d2 + 0.3, w2 + 0.6, d2 + 0.6, y0 + h - 0.3, y0 + h, WHITE)
-    for yaw, length, out in ((0.0, w, d / 2), (math.pi, w, d / 2), (math.pi / 2, d, w / 2), (-math.pi / 2, d, w / 2)):
-        m.push((math.sin(yaw) * out, y0 + 0.14, math.cos(yaw) * out), yaw=yaw)
-        n = max(2, int(length / 1.5))
-        fh = h - 0.62
-        for k in range(n):
-            x = -length / 2 + length * (k + 0.5) / n
-            centre = k == n // 2 and abs(math.sin(yaw)) < 0.5
-            if centre:
-                m.ybox(x - 0.45, x + 0.45, 0.0, fh + 0.1, -0.2, 0.06, DARK, skip="-z-y")
-                continue
-            m.ybox(x - 0.5, x - 0.4, 0.0, fh + 0.05, -0.15, 0.14, WHITE, skip="-z-y")
-            paint = PAINT[rng.randrange(len(PAINT))]
-            m.rfrustum(0.42, 0.26, 0.26, 0.18, 0.02, fh * 0.66, paint, cx=x, cz=0.04)
-            m.ybox(x - 0.11, x + 0.11, fh * 0.66, fh * 0.9, -0.02, 0.18, (226, 170, 130), skip="-y")
-        m.pop()
-    for sx in (-1.0, -0.34, 0.34, 1.0):
-        for sz in (-1.0, 1.0):
-            x, z = sx * (w2 / 2 - 0.15), sz * (d2 / 2 - 0.05)
-            m.ybox(x - 0.28, x + 0.28, y0 + h, y0 + h + 0.3, z - 0.22, z + 0.22, PAINT[rng.randrange(len(PAINT))], skip="-y")
-            m.prism(4, 0.36, 0.0, y0 + h + 0.3, y0 + h + 0.62, WHITE, cx=x, cz=z, rot=math.pi / 4)
-
-
-def gopuram(m: LM, rng: random.Random, W: float, D: float, base_h: float, tiers: int, tier_h: float) -> float:
-    """Placeholder rajagopuram, width along x, gateway on +-z: stone base, painted storeys, crown."""
-    m.rfrustum(W + 0.9, D + 0.9, W + 0.9, D + 0.9, 0.0, 0.5, GRANITE_D)
-    m.rfrustum(W, D, W, D, 0.5, base_h - 0.5, GRANITE, top=False)
-    m.rfrustum(W + 0.2, D + 0.2, W + 0.9, D + 0.9, base_h - 0.5, base_h, CREAM_D)
-    door_w, door_h = W * 0.26, base_h - 1.3
-    for s in (-1.0, 1.0):
-        m.push((0.0, 0.0, s * D / 2), yaw=0.0 if s > 0 else math.pi)
-        m.ybox(-door_w / 2 - 0.45, door_w / 2 + 0.45, 0.5, door_h + 0.45, 0.0, 0.18, CREAM_D, skip="-z-y")
-        m.quad((-door_w / 2, 0.5, 0.2), (door_w / 2, 0.5, 0.2), (door_w / 2, door_h, 0.2), (-door_w / 2, door_h, 0.2), DARK, (0, 0, 1))
-        m.quad((-door_w / 2, 0.5, 0.22), (-door_w * 0.3, 0.5, 0.22), (-door_w * 0.3, door_h, 0.22), (-door_w / 2, door_h, 0.22), TEAK, (0, 0, 1))
-        m.quad((door_w * 0.3, 0.5, 0.22), (door_w / 2, 0.5, 0.22), (door_w / 2, door_h, 0.22), (door_w * 0.3, door_h, 0.22), TEAK, (0, 0, 1))
-        for x in (-W * 0.42, -W * 0.3, W * 0.3, W * 0.42):
-            m.ybox(x - 0.18, x + 0.18, 0.5, base_h - 0.5, 0.0, 0.12, CREAM, skip="-z-y")
-        m.pop()
-    m.collider((0.0, base_h / 2, 0.0), (W + 0.9, base_h, D + 0.9))
-    y, w, d = base_h, W - 0.9, D - 0.9
-    step_w, step_d = (w - W * 0.46) / tiers, (d - D * 0.34) / tiers
-    for t in range(tiers):
-        h = tier_h - t * 0.07
-        tier(m, rng, w, d, w - step_w * 0.55, d - step_d * 0.55, y, h, PASTEL[t % len(PASTEL)])
-        y += h
-        w, d = w - step_w, d - step_d
-    # Crown: barrel vault along x, horseshoe ends, a row of golden kalasams.
-    m.ybox(-w / 2 - 0.2, w / 2 + 0.2, y, y + 0.7, -d / 2 - 0.1, d / 2 + 0.1, PASTEL[2], skip="-y")
-    yv, r = y + 0.7, d / 2
-    prof = [(r * math.cos(math.pi * i / 6), r * 0.95 * math.sin(math.pi * i / 6)) for i in range(7)]
-    for a, b in zip(prof, prof[1:]):
-        m.quad((-w / 2, yv + a[1], a[0]), (w / 2, yv + a[1], a[0]), (w / 2, yv + b[1], b[0]), (-w / 2, yv + b[1], b[0]),
-               PASTEL[1], (0, (a[1] + b[1]) * 0.5, (a[0] + b[0]) * 0.5))
-    for s in (-1.0, 1.0):
-        m.push((s * w / 2, 0.0, 0.0), yaw=s * math.pi / 2)
-        outer = arch(d * 1.15, yv - 0.3, yv + 0.1, "horseshoe", n=4)
-        m.extrude(outer, -0.05, 0.25, PAINT[3], back=False)
-        m.pop()
-    top = yv + r * 0.95
-    for k in range(5):
-        kalasam(m, -w / 2 + 0.4 + (w - 0.8) * k / 4, top - 0.05, 0.0, 1.05)
-    return top + 1.4 * 1.05
 
 
 def vimana(m: LM, x: float, z: float) -> None:
@@ -255,15 +185,8 @@ def parthasarathy() -> LM:
             continue
         wall(m, a, b)
     # Close the two corners beside the east gopuram.
-    wall(m, OUTLINE[3], (1946.8, -543.0))
-    wall(m, OUTLINE[8], (1945.0, -557.2))
-    for at, w, dep, base, tiers, th in ((EAST_AT, 12.5, 8.0, 5.0, 5, 1.8), (WEST_AT, 8.6, 5.6, 4.6, 5, 1.6)):
-        x, z = _local(*at)
-        m.push((x, 0.0, z), yaw=math.pi / 2)
-        start = len(m.p)
-        tip = gopuram(m, rng, w, dep, base, tiers, th)
-        print(f"  gopuram at {at}: top {tip:.1f} m, {(len(m.p) - start) // 3} triangles")
-        m.pop()
+    wall(m, OUTLINE[3], (1944.0, -543.8))
+    wall(m, OUTLINE[8], (1944.0, -556.2))
     vimana(m, *_local(1874.0, -548.5))
     vimana(m, *_local(1897.0, -551.0))
     mandapam(m)

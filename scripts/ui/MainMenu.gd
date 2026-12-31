@@ -27,6 +27,7 @@ Tamil Nadu buses and lorry: "Tamilnadu TNSTC Bus 2009-2014" and "Tamilnadu SETC 
 People: the game's own characters, made with Tripo.
 Trees: "Realistic Trees Collection" by Jungle Jim, "Mango Tree" by stealth86, "Tree Animate" by RandyGF (Sketchfab, CC BY 4.0).
 City: "chennai central" by SudharsanArivalagan, "Chennai Water Tank" by TamilarasanRG, "Chennai Slum" by aswin.baskaran (Sketchfab, CC BY 4.0). Diesel auto: recordx_media; city road ambience: SoundQue (Pixabay).
+Temple gopuram: made with Tripo from a picture based on "Parthasarathy Temple" by Francisco Anzola (Wikimedia Commons, CC BY 3.0), changed.
 Build-time triangulation: earcut (ISC).
 
 Made for every Chennai auto anna and akka. Drive safe, use the meter."""

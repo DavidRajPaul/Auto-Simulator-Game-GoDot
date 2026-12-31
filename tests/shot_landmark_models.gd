@@ -42,7 +42,8 @@ func _run() -> void:
 	mat.vertex_color_use_as_albedo = true
 	mat.roughness = 0.85
 	for mi: Node in model.find_children("*", "MeshInstance3D", true, false):
-		(mi as MeshInstance3D).material_override = mat
+		if OS.get_environment("SHOT_KEEP_MAT") == "":
+			(mi as MeshInstance3D).material_override = mat
 	var cam: Camera3D = Camera3D.new()
 	cam.fov = 45
 	cam.far = 2000.0

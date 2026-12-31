@@ -9,8 +9,8 @@
 ## Parthasarathy Temple (done, first pass)
 - Exterior only: compound wall, two gopurams, vimana tops, mandapam, temple car. No interior.
 - Built on the real OSM outline (about 147 m long). Nine generated filler buildings removed.
-- Gopurams are low-poly placeholders. No Tripo model until the owner approves the reference image
-  and the credit cost.
+- Gopurams: one Tripo model (31 Dec), east at full size (19 m) and west at 0.7, each door facing its
+  street (`tools/art/process_gopuram.py`). The back of the model has no door; it faces into the compound.
 - Left out: the shop row in front of the west gopuram (the road leaves no room), the green metal
   shed and the pandal frame on the street side.
 - About 9 m2 of the compound overlaps the footpath at the east end.

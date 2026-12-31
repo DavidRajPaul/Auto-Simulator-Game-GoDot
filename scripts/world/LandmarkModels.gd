@@ -3,7 +3,9 @@ extends RefCounted
 ## Procedural heritage landmarks baked by tools/art/make_landmarks.py (San Thome Basilica, the
 ## Kapaleeshwarar temple and its tank mandapam): one vertex-coloured mesh each (one draw call),
 ## placed from data/world/landmark_models.json with oriented box colliders. Built once while the
-## world loads (WorldChunkStreamer._build_landmarks), never during play.
+## world loads (WorldChunkStreamer._build_landmarks), never during play. An entry with "textured"
+## keeps its GLB material (the Parthasarathy gopurams, tools/art/process_gopuram.py); "scale" is a
+## uniform size for reusing one model.
 
 const VISIBLE_M: float = 650.0
 
@@ -36,19 +38,21 @@ static func build(json_path: String, parent: Node3D, body: StaticBody3D) -> int:
 		node.name = str(entry.get("id", "landmark"))
 		var xf: Transform3D = Transform3D(Basis(Vector3.UP, float(entry.get("yaw", 0.0))),
 			Vector3(float(entry.get("x", 0.0)), 0.0, float(entry.get("z", 0.0))))
-		node.transform = xf
+		var size: float = float(entry.get("scale", 1.0))
+		node.transform = xf.scaled_local(Vector3.ONE * size)
 		parent.add_child(node)
 		for mi: Node in node.find_children("*", "MeshInstance3D", true, false):
 			var m: MeshInstance3D = mi as MeshInstance3D
-			m.material_override = material()
+			if not bool(entry.get("textured", false)):
+				m.material_override = material()
 			m.visibility_range_end = VISIBLE_M
 			m.visibility_range_end_margin = ViewRange.margin(VISIBLE_M)
 		for b: Array in entry.get("boxes", []):
 			var shape: CollisionShape3D = CollisionShape3D.new()
 			var box: BoxShape3D = BoxShape3D.new()
-			box.size = Vector3(float(b[3]), float(b[4]), float(b[5]))
+			box.size = Vector3(float(b[3]), float(b[4]), float(b[5])) * size
 			shape.shape = box
-			shape.transform = xf * Transform3D(Basis(Vector3.UP, float(b[6])), Vector3(float(b[0]), float(b[1]), float(b[2])))
+			shape.transform = xf * Transform3D(Basis(Vector3.UP, float(b[6])), Vector3(float(b[0]), float(b[1]), float(b[2])) * size)
 			body.add_child(shape)
 		placed += 1
 	return placed
