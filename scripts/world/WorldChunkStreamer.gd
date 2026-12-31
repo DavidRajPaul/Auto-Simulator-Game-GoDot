@@ -369,6 +369,12 @@ func _ready() -> void:
 	SignalBus.street_spots_provider = street_spots
 	SignalBus.ground_snap_requested.connect(request_ground_snap)
 	_build_landmarks()
+	var flyover: Flyover = Flyover.new()
+	flyover.name = "Flyovers"
+	add_child(flyover)
+	flyover.build(world_dir.path_join("flyovers.json"),
+		SignalBus.current_road_graph if SignalBus.current_road_graph != null
+		else RoadGraph.from_json_file(world_dir.path_join("road_graph.json")), _street_mat)
 	if dressing_enabled:
 		var mirror: PlanarReflection = PlanarReflection.new()
 		mirror.name = "PlanarReflection"
@@ -3160,9 +3166,7 @@ func _build_landmarks() -> void:
 			"bridge":
 				_build_napier(node, holder, l.get("decks", LandmarkKit.NAPIER_DEFAULT_DECKS) as Array)
 			"flyover":
-				_part(node, holder, _box(Vector3(20, 1.2, 70)), Vector3(0, 7.5, 0), Color(0.6, 0.6, 0.6), false)
-				_part(node, holder, _box(Vector3(2, 7, 2)), Vector3(12, 3.5, 0), Color(0.55, 0.55, 0.55), true)
-				_part(node, holder, _box(Vector3(2, 7, 2)), Vector3(-12, 3.5, 0), Color(0.55, 0.55, 0.55), true)
+				pass # raised decks from data/world/flyovers.json (Flyover.gd)
 			"heritage":
 				_kit_part(node, holder, LandmarkKit.vivekananda_house(), Vector3(30, 9, 18))
 			"tank", "park":

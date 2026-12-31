@@ -167,6 +167,13 @@ def frontage(cfg: dict) -> None:
         a, b = px(x, z)
         db.ellipse([a - r / CELL, b - r / CELL, a + r / CELL, b + r / CELL], fill=1)
 
+    # Roundabout islands and the flyover decks: nothing is built on or under them.
+    for isl in load(WORLD / "roundabouts.json")["islands"]:
+        p = isl["poly"]
+        db.polygon([px(p[k], p[k + 1]) for k in range(0, len(p), 2)], fill=1)
+    for deck in load(WORLD / "flyovers.json")["decks"]:
+        db.line([px(q[0], q[2]) for q in deck["pts"]], fill=1, width=int((deck["w"] + 2.0) / CELL))
+
     manifest = load(WORLD / "manifest.json")
     for lm in manifest["landmarks"]:
         if lm["kind"] not in ("model", "park"):

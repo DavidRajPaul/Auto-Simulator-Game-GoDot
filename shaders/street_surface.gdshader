@@ -28,6 +28,7 @@ uniform vec3 fixed_colour : source_color = vec3(0.5, 0.46, 0.4);
 uniform vec3 asphalt_colour : source_color = vec3(0.31, 0.31, 0.32);
 
 varying vec2 wpos;
+varying float wy; // height: the wet mirror is the ground plane, not the flyover decks
 varying float kind;
 varying vec3 tint;
 varying float cond;
@@ -51,6 +52,7 @@ vec3 srgb_to_linear(vec3 c) {
 
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+	wy = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
 	kind = fixed_kind >= 0.0 ? fixed_kind : UV.x;
 	tint = fixed_kind >= 0.0 ? fixed_colour : srgb_to_linear(COLOR.rgb);
 	cond = fixed_kind >= 0.0 ? 0.0 : UV.y;
@@ -143,7 +145,7 @@ void fragment() {
 		NORMAL = normalize(abs(det) * NORMAL - grad * 0.012 * (1.0 - 0.75 * wet));
 	}
 	EMISSION = vec3(0.0);
-	if (mirror > 0.0 && (k == 0.0 || k == 2.0)) {
+	if (mirror > 0.0 && wy < 0.5 && (k == 0.0 || k == 2.0)) {
 		float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 		float amount = mirror * wet * clamp(mix(0.1, 0.6, fres) + puddle * 0.35, 0.0, 0.75);
 		vec2 uv = vec2(SCREEN_UV.x, 1.0 - SCREEN_UV.y) + (d.rg - 0.5) * vec2(0.008, 0.035) * (1.0 - puddle);

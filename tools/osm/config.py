@@ -40,7 +40,7 @@ LANDMARKS = [
     {"id": "chitrakulam_tank", "name": "Mylapore Temple Tank", "lat": 13.03354, "lon": 80.268701, "kind": "tank"},
     # The real LIC (OSM way 1110170916; Wikipedia 13.064283, 80.266065); drawn by landmark_models.json.
     {"id": "lic_building", "name": "LIC Building", "lat": 13.06425, "lon": 80.26609, "kind": "model"},
-    {"id": "gemini_flyover", "name": "Gemini Flyover", "lat": 13.0558, "lon": 80.2503, "kind": "flyover"},
+    {"id": "gemini_flyover", "name": "Gemini Flyover", "lat": 13.05219, "lon": 80.25074, "kind": "flyover"},
     {"id": "panagal_park", "name": "Panagal Park", "lat": 13.04066, "lon": 80.23314, "kind": "park"},  # OSM way 209513246
     # Imported GLBs are placed via city_props, not generic landmark placeholders.
 

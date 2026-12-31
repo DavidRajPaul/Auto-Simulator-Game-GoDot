@@ -363,6 +363,8 @@ func _scripted_destination(from: Vector3, min_m: float, max_m: float) -> Diction
 	for i: int in mini(cands.size(), 10):
 		var c: Dictionary = cands[(i * 7919) % cands.size()] # deterministic spread, not rng (tests replay it)
 		var p: Vector3 = graph.sample(int(c["edge"]), float(c["s"]), 1)[0]
+		if graph.edges[int(c["edge"])].raised:
+			continue
 		var r: Dictionary = graph.find_route(from, p)
 		if not bool(r.get("ok", false)):
 			continue
@@ -516,6 +518,8 @@ func _maintain_hails() -> void:
 	if cands.is_empty():
 		return
 	var c: Dictionary = cands[rng.randi() % cands.size()]
+	if graph.edges[int(c["edge"])].raised:
+		return
 	var pd: Array[Vector3] = graph.sample(int(c["edge"]), float(c["s"]), int(c["dir"]))
 	var left: Vector3 = Vector3(pd[1].z, 0.0, -pd[1].x)
 	var pos: Vector3 = pd[0] + left * (graph.edges[int(c["edge"])].width * 0.5 + 0.9)
@@ -649,6 +653,7 @@ func _choose_destination(a: PassengerArchetype) -> Dictionary:
 	if options.is_empty():
 		# Fallback: any road point at a sensible distance.
 		var cands: Array[Dictionary] = graph.spawn_candidates(_player_pos, Vector3.ZERO, MIN_TRIP_M, 1500.0)
+		cands = cands.filter(func(k: Dictionary) -> bool: return not graph.edges[int(k["edge"])].raised)
 		if not cands.is_empty():
 			var c: Dictionary = cands[rng.randi() % cands.size()]
 			var p: Vector3 = graph.sample(int(c["edge"]), float(c["s"]), 1)[0]
