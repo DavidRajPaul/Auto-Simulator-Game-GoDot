@@ -171,6 +171,19 @@ func remove_chunk(k: Vector2i) -> void:
 		_chunks.erase(k)
 	_dirty = true
 
+## Tops of the lamp posts within `r` of `at` (birds sit on the arms, BirdFlock.gd).
+func heads_near(at: Vector3, r: float) -> PackedVector3Array:
+	var out: PackedVector3Array = PackedVector3Array()
+	for k: Vector2i in _chunks:
+		if (Vector2(k) + Vector2(0.5, 0.5)).distance_to(Vector2(at.x, at.z) / _chunk_size) * _chunk_size > r + _chunk_size:
+			continue
+		var t: PackedFloat32Array = _chunks[k]
+		for i: int in range(0, t.size(), REC):
+			var p: Vector3 = Vector3(t[i], t[i + 1], t[i + 2])
+			if Vector2(p.x - at.x, p.z - at.z).length() <= r:
+				out.append(p + Vector3(0.0, 0.08, 0.0))
+	return out
+
 func has_index() -> bool:
 	return not _index.is_empty()
 

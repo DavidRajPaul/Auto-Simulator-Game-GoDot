@@ -267,17 +267,49 @@ func _test_birds() -> void:
 	add_child(flock)
 	_check("Birds are one MultiMesh (one draw call) with no shadows", flock.multimesh.instance_count == BirdFlock.COUNT and flock.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	_check("The flock is never culled by its rest bounds", flock.multimesh.custom_aabb.size.x >= 400.0)
-	flock.recentre(Vector3(100.0, 0.0, 200.0))
+	var total: int = 0
+	for g: Array in BirdFlock.GROUPS:
+		total += int(g[1])
+	_check("Every bird belongs to a group", total == BirdFlock.COUNT, "%d" % total)
+	for sp: int in BirdFlock.Species.values():
+		_check("The city has %s" % BirdFlock.Species.keys()[sp], flock.kinds.has(sp))
+	GameState.shift_minute = 9.0 * 60.0
+	var centre: Vector3 = Vector3(100.0, 0.0, 200.0)
+	flock.recentre(centre)
 	var spread_ok: bool = true
-	var kites: int = 0
+	var kites_high: int = 0
 	for i: int in BirdFlock.COUNT:
-		var p: Vector3 = flock.centres[i]
-		if p.y < 10.0 or p.y > 70.0 or Vector2(p.x - 100.0, p.z - 200.0).length() > BirdFlock.SPREAD_M * 1.5 + 20.0:
+		var p: Vector3 = flock.positions[i]
+		if p.y < 0.0 or p.y > 75.0 or Vector2(p.x - centre.x, p.z - centre.z).length() > BirdFlock.SPREAD_M * 1.5 + 45.0:
 			spread_ok = false
-		if flock.customs[i].a < 0.5:
-			kites += 1
-	_check("Birds circle above the roofs around the camera", spread_ok)
-	_check("A couple of kites soar among the crows", kites == 2, "%d" % kites)
+		if flock.kinds[i] >= BirdFlock.Species.BLACK_KITE and flock.kinds[i] <= BirdFlock.Species.BRAHMINY and p.y > 35.0:
+			kites_high += 1
+	_check("Birds are placed round the camera", spread_ok)
+	_check("Kites soar high above the roofs", kites_high == 3, "%d" % kites_high)
+	var crows: Dictionary = flock.groups[0]
+	_check("Crows start sitting, wings folded", crows["state"] == BirdFlock.State.SIT and flock.customs[0].a > 0.5)
+	var was: Vector3 = flock.positions[0]
+	flock.scare(crows["spot"], 5.0)
+	_check("The auto or horn puts them up", crows["state"] == BirdFlock.State.FLY)
+	for k: int in 60:
+		flock.step(540.0, 1.0 / 60.0)
+	var moved: float = flock.positions[0].distance_to(was)
+	_check("A crow flies at a crow's pace with wings out", moved > 4.0 and moved < 14.0 and flock.customs[0].a < 0.5, "%.1f m in 1 s" % moved)
+	var landed: bool = false
+	for k: int in 3600:
+		flock.step(540.0, 1.0 / 30.0)
+		if crows["state"] == BirdFlock.State.SIT:
+			landed = true
+			break
+	_check("They come down and sit again", landed)
+	var sand: Vector3 = flock.beach_spot(Vector3(2520.0, 0.0, -300.0))
+	_check("The Marina sand is found from the beach road", sand.x != INF)
+	flock.recentre(Vector3(2520.0, 0.0, -300.0))
+	var on_sand: int = 0
+	for g: Dictionary in flock.groups:
+		if g["species"] == BirdFlock.Species.PIGEON and g["ground"]:
+			on_sand += int(g["count"])
+	_check("Early morning pigeons flock on the beach", on_sand >= 20, "%d" % on_sand)
 	GameState.shift_minute = 22.0 * 60.0
 	flock._check_s = 0.0
 	flock._process(0.1)

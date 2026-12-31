@@ -346,7 +346,9 @@ func _ready() -> void:
 	# Every lamp in the city, once: distant lamps never wait for their chunk to stream in.
 	lights.load_index(world_dir.path_join("lamp_index.json"))
 	if dressing_enabled:
-		add_child(BirdFlock.new()) # one draw call: crows, pigeons and kites over the street
+		var birds: BirdFlock = BirdFlock.new() # one draw call: Chennai birds, flying and perched
+		birds.world = self
+		add_child(birds)
 		add_child(Wind.new()) # shader globals: trees, splashes and dust follow one wind
 		add_child(RainSplashes.new()) # one draw call while raining: splashes round the camera
 		shop_people = ShopPeople.new() # one draw call: shopkeepers and customers near the camera
@@ -515,6 +517,18 @@ func _attach(k: Vector2i, node: Node3D) -> void:
 	add_child(node)
 	loaded[k] = node
 	_flush_ground_snaps(k)
+
+## Parapet spots of the loaded chunks' buildings within `r` of `at`.
+func roofs_near(at: Vector3, r: float) -> PackedVector3Array:
+	var out: PackedVector3Array = PackedVector3Array()
+	for k: Vector2i in loaded:
+		var holder: Node = (loaded[k] as Node).get_node_or_null("Buildings")
+		if holder == null or not holder.has_meta("roofs"):
+			continue
+		for p: Vector3 in (holder.get_meta("roofs") as PackedVector3Array):
+			if Vector2(p.x - at.x, p.z - at.z).length() <= r:
+				out.append(p)
+	return out
 
 ## Where SavariManager parks each stand's autos (same maths: 4.2 m to the stand's side).
 func _stand_parking_spots() -> PackedVector2Array:
@@ -780,6 +794,8 @@ func _buildings(blds: Array, dress: Dictionary = {}, walls: Array = [], plot_wal
 		_landmark_wall(m, faces, lw)
 	for lg: Array in landmark_gates:
 		_landmark_gate(m, faces, lg)
+	var roofs: PackedVector3Array = PackedVector3Array()
+	holder.set_meta("roofs", roofs)
 	for b: Dictionary in blds:
 		var flat: Array = b["p"]
 		var pts: PackedVector2Array = PackedVector2Array()
@@ -791,6 +807,14 @@ func _buildings(blds: Array, dress: Dictionary = {}, walls: Array = [], plot_wal
 		var kind: String = str(b.get("k", ""))
 		var zone: String = str(b.get("z", ""))
 		var seed_i: int = int(b.get("s", 0))
+		# Parapet spots birds can sit on (BirdFlock.gd): a few per chunk are enough.
+		if roofs.size() < 120 and pts[0].distance_to(pts[1]) > 3.0:
+			var edge: Vector2 = pts[0].lerp(pts[1], 0.3)
+			# On top of the terrace parapet where _roof_details builds one.
+			var plain: String = str(b.get("t", "")) if typed_enabled else ""
+			var walled: bool = details_enabled and h <= DETAIL_MAX_H and not (plain in ["of", "sd"]) \
+				and not (plain == "" and str(b.get("k", "")) in ["office", "shed", "temple"])
+			roofs.append(Vector3(edge.x, h + (PARAPET_M if walled else 0.0) + 0.06, edge.y))
 		var heritage: String = heritage_style(b)
 		var colour: Color = building_colour(kind, zone, float(seed_i))
 		if heritage != "":
@@ -870,6 +894,7 @@ func _buildings(blds: Array, dress: Dictionary = {}, walls: Array = [], plot_wal
 	_obstacle_faces(faces, dress)
 	# Trees are not part of the chunk mesh: StreetTrees draws the owner's models for every
 	# loaded chunk (see _build_chunk "trees" meta and _attach).
+	holder.set_meta("roofs", roofs) # packed arrays are copies: store the filled one
 	if m.verts.is_empty():
 		return holder
 	var arrays: Array = []
