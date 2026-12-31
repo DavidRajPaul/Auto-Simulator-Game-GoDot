@@ -173,7 +173,7 @@ SHOP_MIN_GAP = 18.0       # distinct shops, with a clear walking apron
 SHOP_SEED = 600004
 
 
-def _load_dress_points():
+def _load_dress_points(extra=False):
     """Kerb clutter from data/world/dress as (x, z, clearance radius): EB poles, trees,
     transformer structures and parked vehicles (run build_street_dressing.py and
     build_roadside_parking.py first)."""
@@ -184,10 +184,13 @@ def _load_dress_points():
         pts += [(float(q[0]), float(q[1]), 0.9) for q in d.get("trees", [])]
         pts += [(float(q[0]), float(q[1]), 2.2) for q in d.get("xfmr", [])]
         pts += [(float(q[0]), float(q[1]), 1.0 if int(q[3]) == 0 else 2.2) for q in d.get("parking", [])]
+        if extra:
+            for key, radius in (("stalls", 1.6), ("carts", 1.5), ("lamps", 0.4), ("booths", 1.9), ("shop_people", 0.25)):
+                pts += [(float(q[0]), float(q[1]), radius) for q in d.get(key, [])]
     return Grid(pts, lambda q: (q[0], q[1], q[0], q[1]), cell=20.0)
 
 
-def add_street_shops(manifest, blds, segs, areas, props):
+def add_street_shops(manifest, blds, segs, areas, props, kinds=None):
     """Tea stalls, fruit carts and biryani stalls on real kerbs across the whole map.
 
     Each shop sits beside an actual OSM road of a fitting class, front to the road, its whole
@@ -201,7 +204,7 @@ def add_street_shops(manifest, blds, segs, areas, props):
                                    max(sg[0], sg[2]) + sg[4], max(sg[1], sg[3]) + sg[4]))
     water = [[(q[0], q[1]) for q in poly] for poly in
              areas.get("water", []) + areas.get("sea", []) + areas.get("beach", [])]
-    dress = _load_dress_points()
+    dress = _load_dress_points(extra=kinds is not None)
     marks = [(float(l["x"]), float(l["z"])) for l in manifest.get("landmarks", [])]
     marks += [(float(s["x"]), float(s["z"])) for s in manifest.get("auto_stands", [])]
     graph = json.loads((WORLD / "road_graph.json").read_text())
@@ -236,7 +239,7 @@ def add_street_shops(manifest, blds, segs, areas, props):
              if p.get("street_shop") or p.get("biryani_cluster") or p.get("tea_cluster")]
     others = [(float(p["x"]), float(p["z"])) for p in props]
     report = {}
-    for kind, cfg in SHOP_KINDS.items():
+    for kind, cfg in (SHOP_KINDS if kinds is None else kinds).items():
         hx, hz = cfg["half"]
         cands = sorted(sg for cls in cfg["classes"] for sg in by_class.get(cls, [])
                        if math.hypot(sg[2] - sg[0], sg[3] - sg[1]) >= 2.0 * hx + 8.0)
@@ -263,6 +266,8 @@ def add_street_shops(manifest, blds, segs, areas, props):
                         continue
                     if any(math.hypot(px - qx, pz - qz) < 15.0 for qx, qz in others):
                         continue
+                    if kind == "parotta_stall" and any(math.hypot(px - float(p["x"]), pz - float(p["z"])) < 140.0 for p in props if p["model"] == kind):
+                        continue
                     if any(math.hypot(px - qx, pz - qz) < 40.0 for qx, qz in marks):
                         continue
                     yaw = math.atan2(nx, nz)  # local +Z away from the road: the front faces it
@@ -271,10 +276,12 @@ def add_street_shops(manifest, blds, segs, areas, props):
                     if not dress_clear(px, pz, yaw, hx, hz):
                         continue
                     variant = cfg["variants"][len(mine) % len(cfg["variants"])]
-                    prop = {"model": kind, "asset": f"res://assets/models/city/shops/{kind}_{variant}.glb",
+                    prop = {"model": kind, "asset": cfg.get("asset", f"res://assets/models/city/shops/{kind}_{variant}.glb"),
                             "x": round(px, 2), "z": round(pz, 2), "yaw": round(yaw, 3), "scale": 1.0,
                             "zone": zone_of(px, pz), cfg["flag"]: True,
-                            "landmark_footprint": cfg["footprint"], "block": [hx, hz]}
+                            "landmark_footprint": cfg["footprint"], "block": cfg.get("block", [hx, hz])}
+                    if "parotta_variant" in cfg:
+                        prop["parotta_variant"] = cfg["parotta_variant"]
                     props.append(prop)
                     mine.append((px, pz))
                     shops.append((px, pz))
@@ -348,6 +355,18 @@ def settle_tea_clusters(manifest, blds, segs, areas, props) -> None:
             print(f"  tea kadai at {x0},{z0}: no clear kerb nearby, dropped")
     props[:] = [p for p in props if p.get("tea_cluster") is not False]
 
+
+
+def add_parotta_shops(manifest, blds, segs, areas, props):
+    """Add distinct size-checked shops without removing existing props. Wide sites first."""
+    for variant, width, depth in ((2, 5.10, 3.30), (0, 3.74, 2.80), (1, 2.70, 2.12)):
+        suffix = "" if variant == 0 else f"_{variant}"
+        cfg = {"variants": "a", "half": (width / 2 + 0.18, depth / 2 + 0.90),
+               "count": 5, "spacing": 180.0, "classes": ("primary", "secondary", "tertiary", "residential"),
+               "flag": "street_shop", "footprint": [width, 2.4, depth],
+               "asset": f"res://assets/models/city/shops/parotta_showcase{suffix}.glb",
+               "block": [width / 2, depth / 2], "parotta_variant": variant}
+        add_street_shops(manifest, blds, segs, areas, props, {"parotta_stall": cfg})
 
 def main() -> int:
     manifest, blds, segs, areas = load()
@@ -481,6 +500,7 @@ def main() -> int:
     restyle_tea_clusters(props)
     settle_tea_clusters(manifest, blds, segs, areas, props)
     add_street_shops(manifest, blds, segs, areas, props)
+    add_parotta_shops(manifest, blds, segs, areas, props)
     OUT.write_text(json.dumps({"_note": "made by tools/osm/place_city_props.py", "props": props}, indent=1))
     for p in props:
         print(p)

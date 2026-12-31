@@ -1,6 +1,6 @@
 class_name ParottaShowcase
 extends Node3D
-## Standalone art prototype. NOT wired into the city or an activity pool.
+## Shared static art; city service owns placement and activity scheduling.
 const MODELS: Array[PackedScene] = [
 	preload("res://assets/models/city/shops/parotta_showcase.glb"),
 	preload("res://assets/models/city/shops/parotta_showcase_1.glb"),
