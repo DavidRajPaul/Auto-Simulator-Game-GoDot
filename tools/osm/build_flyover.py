@@ -38,9 +38,14 @@ USMAN_CLOSED = [((-3104, 1483), (-3048, 1295)), ((-3117, 1512), (-3104, 1483)),
 MAHALINGAPURAM_FEET = [(-2705, -317), (-2628, -749)]
 MAHALINGAPURAM = [((-2705, -317), (-2702, -329)), ((-2702, -329), (-2662, -473)),
                   ((-2662, -473), (-2629, -728)), ((-2629, -728), (-2628, -749))]
+# Kodambakkam bridge over the suburban railway: the one mapped bridge way and its short east approach.
+KODAMBAKKAM_FEET = [(-3331, -559), (-2707, -537)]
+KODAMBAKKAM = [((-3331, -559), (-2710, -537)), ((-2710, -537), (-2707, -537))]
 FLYOVERS = [{"name": "Anna Flyover", "edges": ANNA, "feet": FEET},
             {"name": "Usman Road Flyover", "edges": USMAN, "feet": USMAN_FEET, "w": 8.5, "lamps": 2.5},
             {"name": "Mahalingapuram Flyover", "edges": MAHALINGAPURAM, "feet": MAHALINGAPURAM_FEET, "w": 7.5,
+             "lamps": 2.5},
+            {"name": "Kodambakkam Railway Flyover", "edges": KODAMBAKKAM, "feet": KODAMBAKKAM_FEET, "w": 9.5,
              "lamps": 2.5}]
 
 
@@ -290,6 +295,9 @@ def main() -> int:
     extras["usman"] = usman_road.build(graph, usman, {d["edge"] for d in usman} | set(closed))
     mahalingapuram = [d for d in decks if d["flyover"] == "Mahalingapuram Flyover"]
     extras["usman"]["under"] += usman_road.under_deck(graph, mahalingapuram)
+    kodambakkam = [d for d in decks if d["flyover"] == "Kodambakkam Railway Flyover"]
+    extras["rail"] = usman_road.railway()
+    extras["usman"]["under"] += usman_road.under_deck(graph, kodambakkam, [usman_road.RAIL_X, (-3150.0, -3122.0)])  # and a drawn junction
     extras["closed"] = closed
     extras.update({"_note": "made by tools/osm/build_flyover.py", "decks": decks})
     (WORLD / "flyovers.json").write_text(json.dumps(extras, separators=(",", ":")) + "\n")

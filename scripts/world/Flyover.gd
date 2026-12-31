@@ -25,7 +25,7 @@ const GLASS: Color = Color(0.2, 0.24, 0.3)
 const DARK: Color = Color(0.16, 0.16, 0.17)
 const USMAN: String = "Usman Road Flyover"
 ## Two-way city bridges built with the T. Nagar kit (divider, heritage posts, railed underside).
-const CITY: Array[String] = [USMAN, "Mahalingapuram Flyover"]
+const CITY: Array[String] = [USMAN, "Mahalingapuram Flyover", "Kodambakkam Railway Flyover"]
 const STEEL: Color = Color(0.36, 0.46, 0.56)
 const IRON: Color = Color(0.09, 0.09, 0.1)
 const BARRICADE: Color = Color(0.93, 0.42, 0.06)
@@ -36,6 +36,8 @@ const PIPE: Color = Color(0.66, 0.74, 0.68)
 const PIER_GREEN: Color = Color(0.42, 0.62, 0.4)
 const CREEPER: Color = Color(0.13, 0.27, 0.11)
 const PAVERS: Color = Color(0.6, 0.45, 0.4)
+const BALLAST: Color = Color(0.3, 0.27, 0.24)
+const SLEEPER: Color = Color(0.52, 0.5, 0.47)
 const RAIL: Color = Color(0.64, 0.68, 0.72)
 const UNDER_FLOOR_Y: float = 0.13 ## Over the lane paint of the mapped road the bridge follows.
 const KERB_YELLOW: Color = Color(0.93, 0.74, 0.08)
@@ -57,6 +59,8 @@ var _decks: Array[Dictionary] = [] # {pts: PackedVector3Array, half: float}
 var _graph: RoadGraph
 var _faces: PackedVector3Array = PackedVector3Array()
 var pier_count: int = 0
+var _rail_x: Vector2 = Vector2.ZERO ## The railway strip (x), where no pier may stand.
+var _rail_z: Vector2 = Vector2.ZERO
 var post_count: int = 0
 var _walls: SurfaceTool
 var _ads: SurfaceTool
@@ -122,6 +126,12 @@ func _build_one(data: Dictionary, road_material: Material, usman: bool) -> void:
 	_ads.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_lamps = SurfaceTool.new()
 	_lamps.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if data.has("rail"):
+		var rail: Dictionary = data["rail"] as Dictionary
+		_rail_x = Vector2(float(rail["x"][0]), float(rail["x"][1]))
+		_rail_z = Vector2(float(rail["z"][0]), float(rail["z"][1]))
+		if usman:
+			_railway(body, rail["tracks"] as Array)
 	for i: int in _decks.size():
 		_deck(i, road, body)
 	if usman:
@@ -314,6 +324,8 @@ func _poster(oa: Vector3, ob: Vector3, height: float, out: Vector3, k: int) -> v
 
 ## Piers stay off every road that runs on the ground.
 func pier_clear(p: Vector2) -> bool:
+	if p.x > _rail_x.x - 1.5 and p.x < _rail_x.y + 1.5 and p.y > _rail_z.x and p.y < _rail_z.y:
+		return false
 	if _graph == null:
 		return true
 	for e: RoadGraph.Edge in _graph.edges:
@@ -688,6 +700,34 @@ func _under_bridge(st: SurfaceTool, rails: Array, umbrellas: Array) -> void:
 			var tip: Vector3 = at + Vector3.UP * 2.6
 			var col: Color = CANOPY[(i + k % 2 * 2) % CANOPY.size()]
 			_quad(st, at + a0 + Vector3.UP * 2.15, at + a1 + Vector3.UP * 2.15, tip, tip, col)
+
+## The suburban tracks under the Kodambakkam bridge: ballast, sleepers, two steel rails each, and a
+## boundary wall along both sides of the strip.
+func _railway(st: SurfaceTool, tracks: Array) -> void:
+	for t: Array in tracks:
+		var a: Vector3 = Vector3(float(t[0]), 0.0, float(t[1]))
+		var b: Vector3 = Vector3(float(t[2]), 0.0, float(t[3]))
+		var fwd: Vector3 = (b - a).normalized()
+		var side: Vector3 = Vector3(fwd.z, 0.0, -fwd.x)
+		var bed: Vector3 = Vector3.UP * UNDER_FLOOR_Y
+		_quad(st, a - side * 1.9 + bed, b - side * 1.9 + bed, b + side * 1.9 + bed, a + side * 1.9 + bed, BALLAST)
+		var length: float = a.distance_to(b)
+		var top: Vector3 = bed + Vector3.UP * 0.05
+		var at: float = 0.3
+		while at < length:
+			var p: Vector3 = a + fwd * at + top
+			var long: Vector3 = side * 1.3
+			var thick: Vector3 = fwd * 0.13
+			_quad(st, p - long - thick, p + long - thick, p + long + thick, p - long + thick, SLEEPER)
+			at += 0.7
+		for gauge: float in [-0.84, 0.84]:
+			_box(st, (a + b) * 0.5 + side * gauge, fwd * (length * 0.5), side * 0.04, UNDER_FLOOR_Y + 0.05,
+				UNDER_FLOOR_Y + 0.19, STEEL.lightened(0.25), false)
+	for x: float in [_rail_x.x, _rail_x.y]:
+		var mid: Vector3 = Vector3(x, 0.0, (_rail_z.x + _rail_z.y) * 0.5)
+		var half: Vector3 = Vector3(0.0, 0.0, (_rail_z.y - _rail_z.x) * 0.5)
+		_box(st, mid, Vector3(0.12, 0.0, 0.0), half, 0.0, 1.5, CONCRETE)
+		_box(st, mid, Vector3(0.15, 0.0, 0.0), half, 1.5, 1.62, KERB_YELLOW, false)
 
 ## The ramp walls' square posts: pale cap, orange band.
 func _pillar_cap(st: SurfaceTool, at: Vector3, left: Vector3) -> void:

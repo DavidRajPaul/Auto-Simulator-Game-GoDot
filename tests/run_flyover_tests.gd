@@ -15,7 +15,7 @@ func _ready() -> void:
 	var graph: RoadGraph = RoadGraph.from_json_file("res://data/world/road_graph.json")
 	var decks: Array[Dictionary] = Flyover.read("res://data/world/flyovers.json")
 	var usman: Array[Dictionary] = decks.filter(func(d: Dictionary) -> bool: return d["flyover"] == Flyover.USMAN)
-	_check("all three flyovers have decks", decks.size() == 20 and usman.size() == 8, "%d %d" % [decks.size(), usman.size()])
+	_check("all four flyovers have decks", decks.size() == 22 and usman.size() == 8, "%d %d" % [decks.size(), usman.size()])
 	var top: float = 0.0
 	var steepest: float = 0.0
 	var all_raised: bool = true
@@ -79,7 +79,8 @@ func _ready() -> void:
 		var by_gemini: bool = absf(e.points[0].x + 900.0) <= 500.0 and absf(e.points[0].z + 350.0) <= 500.0
 		var by_usman: bool = absf(e.points[0].x + 2970.0) <= 250.0 and absf(e.points[0].z - 1350.0) <= 900.0
 		var by_mahalingapuram: bool = absf(e.points[0].x + 2665.0) <= 100.0 and absf(e.points[0].z + 530.0) <= 260.0
-		if e.raised or e.closed or not (by_gemini or by_usman or by_mahalingapuram):
+		var by_kodambakkam: bool = absf(e.points[0].x + 3020.0) <= 320.0 and absf(e.points[0].z + 560.0) <= 110.0
+		if e.raised or e.closed or not (by_gemini or by_usman or by_mahalingapuram or by_kodambakkam):
 			continue
 		var s: float = 6.0
 		while s < e.length - 6.0:

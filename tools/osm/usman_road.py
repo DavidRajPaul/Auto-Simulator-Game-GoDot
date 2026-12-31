@@ -6,6 +6,7 @@ as close as the ground roads allow. Names, emblems and façades are our own (mak
 The chunk buildings they replace are removed; each leaves a footprint marked "x" (drawn by
 ShowroomKit.gd) so walkers, plots and later passes still see a building there.
 """
+import gzip
 import json
 import math
 import random
@@ -158,6 +159,7 @@ def clear(lots):
     for path in sorted((WORLD / "chunks").glob("c_-*_*.json")):
         data = json.loads(path.read_text())
         blds = [b for b in data.get("blds", []) if not b.get("x")]
+        old = [b for b in data.get("blds", []) if b.get("x")]  # earlier footprints stay
         keep = []
         for b in blds:
             p = b["p"]
@@ -174,7 +176,8 @@ def clear(lots):
             if (math.floor(l[0] / 250), math.floor(l[1] / 250)) == key:
                 flat = [round(v, 2) for q in rect(*l) for v in q]
                 marks.append({"p": flat, "h": 12.0, "x": 1, "t": "sh"})
-        if len(keep) + len(marks) != len(data.get("blds", [])) or marks:
+        marks = old + [m for m in marks if m not in old]
+        if len(keep) + len(marks) != len(data.get("blds", [])) or marks != old:
             data["blds"] = keep + marks
             path.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False))
     for path in sorted((WORLD / "dress").glob("c_-*_*.json")):
@@ -211,6 +214,35 @@ def inside(x, z, ring):
         if (az > z) != (bz > z) and x < (bx - ax) * (z - az) / (bz - az) + ax:
             hit = not hit
     return hit
+
+
+# The suburban lines under the Kodambakkam bridge: the strip they run in, fenced and built over by nothing.
+RAIL_X, RAIL_Z = (-3037.0, -3008.0), (-700.0, -420.0)
+
+
+def railway():
+    """The mapped tracks inside the strip, after clearing the houses that were drawn over them."""
+    lots = [(RAIL_X[1], z + 20.0, 1.0, 0.0, 40.0, RAIL_X[1] - RAIL_X[0])
+            for z in range(int(RAIL_Z[0]), int(RAIL_Z[1]), 40)]
+    removed = clear(lots)
+    osm = json.loads(gzip.decompress((WORLD.parent / "osm" / "chennai_mvp.osm.json.gz").read_bytes()))["elements"]
+    nodes = {e["id"]: e for e in osm if e["type"] == "node"}
+    tracks = []
+    for way in osm:
+        if way["type"] != "way" or way.get("tags", {}).get("railway") != "rail":
+            continue
+        pts = way.get("geometry") or [nodes[i] for i in way["nodes"] if i in nodes]
+        pts = [((p["lon"] - 80.259) * 108445, -(p["lat"] - 13.049) * 110800) for p in pts]
+        for a, b in zip(pts, pts[1:]):
+            lo, hi = sorted((a[1], b[1]))
+            z0, z1 = max(lo, RAIL_Z[0]), min(hi, RAIL_Z[1])
+            if z1 - z0 < 0.5:
+                continue
+            ends = [a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) for z in (z0, z1)]
+            if all(RAIL_X[0] < x < RAIL_X[1] for x in ends):
+                tracks.append([round(ends[0], 2), round(z0, 2), round(ends[1], 2), round(z1, 2)])
+    print(f"railway: {len(tracks)} track pieces, {removed} buildings cleared")
+    return {"x": list(RAIL_X), "z": list(RAIL_Z), "tracks": tracks}
 
 
 def platform_shops(lots, ground, umbrellas):
@@ -254,7 +286,7 @@ def _cross(graph, decks, step):
         d.pop("_carry", None)
 
 
-def under_deck(graph, decks):
+def under_deck(graph, decks, keep_out=()):
     """The space under the bridge: a railed strip (each side as wide as the roads leave) full of
     parked two-wheelers. Returns the rail samples [x, z, ux, uz, left, right] (0 = no rail)."""
     xs = [p[0] for d in decks for p in d["pts"]]
@@ -268,7 +300,8 @@ def under_deck(graph, decks):
             f = 3.9
             while f >= 1.5 and ground.gap(x + uz * side * f, z - ux * side * f) < 0.3:
                 f -= 0.2
-            width.append(round(f, 2) if f >= 1.5 and y >= 2.8 else 0)
+            out = any(lo < x < hi for lo, hi in keep_out)  # nothing on the railway
+            width.append(round(f, 2) if f >= 1.5 and y >= 2.8 and not out else 0)
         rails.append([round(x, 2), round(z, 2), round(ux, 4), round(uz, 4), width[0], width[1]])
     rng = random.Random(712)
     bikes, left_in_row = {}, {1.0: 0, -1.0: 0}
@@ -282,7 +315,7 @@ def under_deck(graph, decks):
             f = 3.9
             while f >= 2.7 and ground.gap(x + uz * side * f, z - ux * side * f) < 0.3:
                 f -= 0.2
-            if y < 3.6 or f < 2.7:
+            if y < 3.6 or f < 2.7 or any(lo < x < hi for lo, hi in keep_out):
                 continue
             off = min(f - 1.1, 2.3)
             bx, bz = x + uz * side * off, z - ux * side * off
