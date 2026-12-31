@@ -20,6 +20,7 @@ global uniform float wind_strength;
 varying float fade;
 varying float along;
 varying float across;
+varying float strength;
 
 float h11(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 
@@ -36,11 +37,18 @@ void vertex() {
 	vec3 to_cam = CAMERA_POSITION_WORLD - base;
 	float dist = length(to_cam);
 	vec3 side = normalize(cross(slant, to_cam / max(dist, 0.001)));
-	// Never thinner than ~1.3 px, or far drops shimmer.
-	float width = max(0.006, dist * 0.0016);
+	// Never thinner than ~3 rendered pixels: thinner quads break into dashes on phones that draw
+	// below screen resolution. The soft edge in fragment() makes it look finer than it is.
+	float pixel_m = 2.0 * dist / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
+	float true_w = mix(0.004, 0.008, h11(id * 5.1));
+	float width = max(true_w, pixel_m * 3.0);
+	// A drop widened to stay visible covers more pixels, so it is fainter.
+	strength = mix(0.55, 1.0, h11(id * 9.3)) * mix(0.45, 1.0, clamp(true_w / width, 0.0, 1.0));
+	// Heavier drops fall as longer streaks.
+	float len = streak_m * mix(0.6, 1.5, h11(id * 2.9));
 	along = UV.y;
 	across = UV.x * 2.0 - 1.0;
-	VERTEX = base + side * (UV.x - 0.5) * width - slant * UV.y * streak_m;
+	VERTEX = base + side * (UV.x - 0.5) * width - slant * UV.y * len;
 	NORMAL = normalize(to_cam);
 	// Fade the closest (they'd smear across the lens), the far edge of the disc, and anything
 	// that has reached the ground.
@@ -49,10 +57,12 @@ void vertex() {
 }
 
 void fragment() {
-	float core = 1.0 - smoothstep(0.2, 1.0, abs(across));
-	float tail = smoothstep(0.0, 0.25, along) * (1.0 - smoothstep(0.75, 1.0, along));
+	float core = max(0.0, 1.0 - across * across);
+	core *= core; // feathered sides, no hard pixel steps
+	// Thin faint tail above, brighter head below (UV.y runs up the fall from the drop).
+	float tail = smoothstep(0.0, 0.12, along) * (1.0 - smoothstep(0.15, 1.0, along));
 	ALBEDO = vec3(0.62, 0.66, 0.7);
 	ROUGHNESS = 0.3;
 	BACKLIGHT = vec3(0.7);
-	ALPHA = clamp(core * tail * fade * 0.6 * intensity, 0.0, 1.0);
+	ALPHA = clamp(core * tail * fade * strength * 0.8 * intensity, 0.0, 1.0);
 }
