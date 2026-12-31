@@ -712,3 +712,7 @@ plays it end to end.
 ### Ambient activity foundation (1.1)
 
 See [Ambient Activity Engine](docs/AMBIENT_ACTIVITY_ENGINE.md) for the opt-in pooled activity scheduler, budgets, tests and integration contract. PR #186 merged the unwired foundation; the tea kadai integration uses one pooled tea master while preserving static furnishing and its existing activation rules. Real-device acceptance remains pending.
+
+### Chennai water shader tiers (1.1)
+
+See [Water surfaces](docs/WATER_SURFACES.md): static Low, opaque Medium with directional waves, foam and rain, and explicit High-only refraction, depth, caustics and optional planar reflection. No device FPS claim.

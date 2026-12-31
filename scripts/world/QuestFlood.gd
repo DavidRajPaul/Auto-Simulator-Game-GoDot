@@ -36,6 +36,7 @@ func _ready() -> void:
 	_water = MeshInstance3D.new()
 	_water.name = "FloodWater"
 	_water.material_override = _mat
+	_water.layers = WaterEnvironmentController.WATER_LAYER
 	_water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_water.visible = false
 	add_child(_water)

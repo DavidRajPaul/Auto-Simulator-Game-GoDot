@@ -2735,6 +2735,22 @@ func _build_areas() -> void:
 		var polys: Array = areas.get(kind, [])
 		if polys.is_empty() or (kind == "water" and built_water):
 			continue
+		if kind == "sea":
+			# The current map has one sea polygon; preserve each polygon's exact outline.
+			for ocean_index: int in polys.size():
+				var coast: PackedVector2Array = PackedVector2Array()
+				for p: Array in polys[ocean_index]:
+					coast.append(Vector2(float(p[0]), float(p[1])))
+				var sea: MeshInstance3D = MeshInstance3D.new()
+				sea.name = "Area_sea" if ocean_index == 0 else "Area_sea_%d" % ocean_index
+				sea.mesh = WaterOceanMesh.build(coast, float(specs[kind][1]))
+				sea.material_override = water_material("res://assets/materials/water_ocean.tres")
+				sea.layers = WaterEnvironmentController.WATER_LAYER
+				sea.extra_cull_margin = 1.0
+				sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				sea.add_to_group("water_surface")
+				add_child(sea)
+			continue
 		var st: SurfaceTool = SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		st.set_normal(Vector3.UP)
@@ -2813,10 +2829,9 @@ const HAZARD_BLACK: Color = Color(0.10, 0.10, 0.10)
 ## A water preset, ready to use: its own copy (weather changes it), still on the Low graphics preset.
 ## The editor has no game settings (autoloads are inactive there), so its map preview shows moving water.
 static func water_material(path: String) -> ShaderMaterial:
-	var mat: ShaderMaterial = (load(path) as ShaderMaterial).duplicate() as ShaderMaterial
-	var still: bool = false if Engine.is_editor_hint() else int(GameState.settings.get("graphics", 1)) == 0
-	mat.set_shader_parameter("still", still)
-	return mat
+	var graphics: int = 1 if Engine.is_editor_hint() else int(GameState.settings.get("graphics", 1))
+	var allow_high: bool = not Engine.is_editor_hint() and bool(ProjectSettings.get_setting("namma_auto/water_high_enabled", false))
+	return WaterEnvironmentController.make_material(path, graphics, allow_high)
 
 func _build_water() -> bool:
 	var f: FileAccess = FileAccess.open(world_dir.path_join("water.json"), FileAccess.READ)
@@ -2856,6 +2871,9 @@ func _build_water() -> bool:
 		mi.name = "Area_water"
 		mi.mesh = mesh
 		mi.material_override = _water_mat
+		mi.layers = WaterEnvironmentController.WATER_LAYER
+		mi.extra_cull_margin = 0.3
+		mi.add_to_group("water_surface")
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 	var tiles: Dictionary = {} # Vector2i -> SurfaceTool

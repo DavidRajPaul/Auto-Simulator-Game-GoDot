@@ -1,0 +1,4 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://tests/run_water_surface_tests.gd" id="1"]
+[node name="WaterSurfaceTests" type="Node"]
+script = ExtResource("1")

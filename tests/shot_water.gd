@@ -34,6 +34,9 @@ func _settle(frames: int) -> void:
 func _run() -> void:
 	GameState.reset_profile()
 	GameState.set_setting("graphics", int(_env("SHOT_GFX", "1")))
+	ProjectSettings.set_setting("namma_auto/water_high_enabled", _env("SHOT_ADVANCED", "0") == "1")
+	ProjectSettings.set_setting("namma_auto/water_planar_enabled", _env("SHOT_PLANAR", "0") == "1")
+	GameState.set_rain(_env("SHOT_RAIN", "0") == "1")
 	GameState.shift_running = false
 	var city: Node = (load("res://scenes/main_chennai.tscn") as PackedScene).instantiate()
 	add_child(city)
@@ -49,13 +52,23 @@ func _run() -> void:
 	var rid: RID = get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(rid, true)
 	print("RENDERER ", RenderingServer.get_video_adapter_name(), " / ", RenderingServer.get_current_rendering_method())
+	var views: Dictionary = VIEWS.duplicate()
+	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/world/manifest.json")) as Dictionary
+	var spots: Array = manifest.get("flood_spots", [])
+	if not spots.is_empty():
+		var spot: Dictionary = spots[0]
+		var at: Vector3 = Vector3(float(spot["x"]), 0.0, float(spot["z"]))
+		views["puddle"] = [at + Vector3(6, 3.0, 7), at]
+	var sea: MeshInstance3D = world.get_node_or_null("Area_sea") as MeshInstance3D
+	if sea != null and _env("SHOT_BIO", "0") == "1":
+		(sea.material_override as ShaderMaterial).set_shader_parameter("night_bioluminescence", 0.85)
 	var only: PackedStringArray = _env("SHOT_ONLY", ",".join(PackedStringArray(VIEWS.keys()))).split(",")
 	for minute: String in _env("SHOT_MINS", "660,1260").split(","):
 		GameState.shift_minute = float(minute)
 		if OS.get_environment("SHOT_RAIN") == "1":
 			GameState.set_rain(true)
 		for view: String in only:
-			var eye: Vector3 = VIEWS[view][0]
+			var eye: Vector3 = views[view][0]
 			rig.set_process(false)
 			SignalBus.teleport_requested.emit(Transform3D(Basis.IDENTITY, Vector3(eye.x, 1.0, eye.z)))
 			await _settle(5)
@@ -66,13 +79,17 @@ func _run() -> void:
 					(n as Node3D).visible = String(n.name) in ["Area_water", "Area_sea"]
 				cam.get_world_3d().environment.background_mode = Environment.BG_COLOR
 			cam.global_position = eye
-			cam.look_at(VIEWS[view][1] as Vector3)
+			cam.look_at(views[view][1] as Vector3)
 			cam.reset_physics_interpolation()
-			for i: int in 4:
+			for i: int in 12:
 				await RenderingServer.frame_post_draw
 			var tag: String = "%s_%s" % [view, minute]
 			if OS.has_environment("SHOT_DIR"):
-				get_viewport().get_texture().get_image().save_png(OS.get_environment("SHOT_DIR").path_join(tag + ".png"))
+				var err: Error = get_viewport().get_texture().get_image().save_png(OS.get_environment("SHOT_DIR").path_join(tag + ".png"))
+				if err != OK:
+					push_error("Water screenshot failed: " + tag)
+					get_tree().quit(1)
+					return
 			var gpu: Array[float] = []
 			var cpu: Array[float] = []
 			for i: int in frames:
