@@ -1,3 +1,4 @@
+@tool
 class_name WorldChunkStreamer
 extends Node3D
 ## Streams the OSM-built Chennai map (data/world, made by tools/osm/build_world.py).
@@ -243,6 +244,12 @@ const XFMR_GALV: Color = Color(0.72, 0.74, 0.75)
 @export var load_radius_chunks: int = 1
 ## Auto stand the player spawns at (manifest auto_stands id). Empty = don't move the player.
 @export var spawn_stand_id: String = "stand_mylapore"
+## Buildings and props the owner placed by hand in the editor (docs/EDITOR_MAP.md). "" = none.
+@export_file("*.tscn") var hand_placed_scene: String = HandPlacedBuildings.LAYER_SCENE
+var hand_placed: HandPlacedBuildings = null
+var _hand_outlines: Dictionary = {} # Vector2i -> Array of footprint records (read-only after _ready)
+## Scenery only (no tea service, crowds or parked riders): the editor's map preview sets this.
+var scenery_only: bool = false
 
 var manifest: Dictionary = {}
 var chunk_size: float = 250.0
@@ -306,12 +313,14 @@ static var plots_enabled: bool = true
 static var dressing_enabled: bool = true
 var skyline_home: Transform3D = Transform3D.IDENTITY
 
-func _ready() -> void:
-	_player = get_node_or_null(player_path) as Node3D
+## Everything a chunk build needs (manifest, compounds, materials, stall kits), with no scene
+## tree, player or autoload: _ready calls it, and so does the editor's Chennai map preview
+## (addons/namma_map_preview), which builds chunks with this same code. False = no map data.
+func prepare_builders() -> bool:
 	var f: FileAccess = FileAccess.open(world_dir.path_join("manifest.json"), FileAccess.READ)
 	if f == null:
 		push_error("WorldChunkStreamer: missing manifest — run the OSM Import workflow")
-		return
+		return false
 	manifest = JSON.parse_string(f.get_as_text()) as Dictionary
 	var cf: FileAccess = FileAccess.open(world_dir.path_join("compounds.json"), FileAccess.READ)
 	if cf != null:
@@ -332,11 +341,69 @@ func _ready() -> void:
 	_street_mat = ShaderMaterial.new()
 	_street_mat.shader = load("res://shaders/street_surface.gdshader") as Shader
 	_street_mat.set_shader_parameter("detail", load("res://assets/textures/ground_detail.png"))
-	_street_mat.set_shader_parameter("rich", int(GameState.settings.get("graphics", 1)) > 0)
+	_street_mat.set_shader_parameter("rich", _rich_streets())
 	_bld_mat = ShaderMaterial.new()
 	_bld_mat.shader = load("res://shaders/building_facade.gdshader") as Shader
 	_bld_mat.set_shader_parameter("atlas", load("res://assets/textures/facade_atlas.png") as Texture2D)
 	_bld_mat.set_shader_parameter("glow", load("res://assets/textures/facade_glow.png") as Texture2D)
+	_load_transformer_tank()
+	_stall_kit = StreetStallKit.arrays()
+	_stall_boxes = stall_boxes(_stall_kit)
+	_cart_kit = BeachCartKit.arrays()
+	return true
+
+## Every chunk in the map data (manifest "chunks"), for the editor preview.
+func available_chunks() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for k: Variant in _available:
+		out.append(k as Vector2i)
+	return out
+
+## Build one chunk's node (roads, buildings, walls, dressing, colliders) off the scene tree, the
+## same way streaming does. Safe on a worker thread after prepare_builders().
+func build_chunk(k: Vector2i) -> Node3D:
+	return _build_chunk(k)
+
+## The always-there layers (ground plane, sea, beach, parks, water) as new children of `parent`.
+## The editor preview uses this; in the game _ready builds them straight onto the streamer.
+func build_backdrop(parent: Node3D) -> void:
+	_build_ground()
+	_build_areas()
+	for c: Node in get_children():
+		remove_child(c)
+		parent.add_child(c)
+
+## The landmarks and city props (temples, basilica, lighthouse, bridges, water towers) as new
+## children of `parent`, for the editor preview. In the game _ready builds them onto the streamer.
+func build_landmarks_into(parent: Node3D) -> void:
+	scenery_only = true
+	_build_landmarks()
+	for c: Node in get_children():
+		remove_child(c)
+		parent.add_child(c)
+
+## Detailed street shading, from the Graphics setting. The editor has no game settings (autoloads
+## are inactive there), so its map preview always shows the detailed look.
+func _rich_streets() -> bool:
+	if Engine.is_editor_hint():
+		return true
+	return int(GameState.settings.get("graphics", 1)) > 0
+
+## Today's festival ("" for none). The editor preview has no game clock, so it shows no festival.
+func _festival_now() -> String:
+	if Engine.is_editor_hint():
+		return ""
+	return GameState.festival()
+
+func _ready() -> void:
+	# @tool only so the editor's map preview gets real static settings (static vars of non-tool
+	# scripts are not initialised in the editor). In the editor this node does nothing at all.
+	if Engine.is_editor_hint():
+		set_process(false)
+		return
+	_player = get_node_or_null(player_path) as Node3D
+	if not prepare_builders():
+		return
 	trees = StreetTrees.new()
 	trees.name = "StreetTrees"
 	add_child(trees)
@@ -352,10 +419,13 @@ func _ready() -> void:
 		shop_people = ShopPeople.new() # one draw call: shopkeepers and customers near the camera
 		shop_people.world = self
 		add_child(shop_people)
-	_load_transformer_tank()
-	_stall_kit = StreetStallKit.arrays()
-	_stall_boxes = stall_boxes(_stall_kit)
-	_cart_kit = BeachCartKit.arrays()
+	# The owner's hand-placed buildings (scenes/world/hand_placed_buildings.tscn, docs/EDITOR_MAP.md):
+	# loaded once here, before the first chunk, so their footprints are in every chunk's walk mask.
+	hand_placed = HandPlacedBuildings.new()
+	hand_placed.name = "HandPlacedBuildings"
+	add_child(hand_placed)
+	hand_placed.load_layer(hand_placed_scene, chunk_size)
+	_hand_outlines = hand_placed.outlines
 	_build_ground()
 	_build_areas()
 	SignalBus.surface_height_provider = surface_height
@@ -367,6 +437,8 @@ func _ready() -> void:
 	update_streaming(true)
 
 func _process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
 	_attach_finished()
 	_update_wetness(delta)
 	_bld_mat.set_shader_parameter("night", 1.0 - smoothstep(-0.05, 0.2, Atmosphere.sun_height(GameState.shift_minute)))
@@ -435,6 +507,8 @@ func update_streaming(blocking: bool) -> void:
 		if absi(k.x - c.x) > load_radius_chunks + 1 or absi(k.y - c.y) > load_radius_chunks + 1:
 			(loaded[k] as Node3D).queue_free()
 			loaded.erase(k)
+			if hand_placed != null:
+				hand_placed.set_chunk_active(k, false)
 			if trees != null:
 				trees.remove_chunk(k)
 			if lights != null:
@@ -514,6 +588,8 @@ func _attach(k: Vector2i, node: Node3D) -> void:
 		RoadsideParking.populate(node, world_dir, k, surface_height, _stand_parking_spots())
 	add_child(node)
 	loaded[k] = node
+	if hand_placed != null:
+		hand_placed.set_chunk_active(k, true)
 	_flush_ground_snaps(k)
 
 ## Where SavariManager parks each stand's autos (same maths: 4.2 m to the stand's side).
@@ -597,7 +673,8 @@ func _build_chunk(k: Vector2i) -> Node3D:
 		dress = JSON.parse_string(df.get_as_text()) as Dictionary
 	# Walkers treat every wall and gate as solid, whoever built it, and keep off roundabout islands.
 	root.set_meta("building_mask", _building_mask(k, data.get("blds", []) as Array, walls + plot_walls + _closed_gates(gates),
-		(dress.get("islands", []) as Array) + _booth_outlines(dress.get("booths", []) as Array)))
+		(dress.get("islands", []) as Array) + _booth_outlines(dress.get("booths", []) as Array)
+		+ (_hand_outlines.get(k, []) as Array)))
 	if df != null:
 		_block_stalls(root, k, dress.get("stalls", []) as Array)
 		# Spots that live things use (kolam drawers, shop people, rain shelter): kept on the chunk.
@@ -1736,7 +1813,7 @@ func _street_dressing(m: MeshBuf, dress: Dictionary) -> void:
 			Vector2(float(x[3]), float(x[4])), concrete)
 	for stall: Array in dress.get("stalls", []):
 		_stall(m, stall)
-	var festival_on: bool = GameState.festival() != ""
+	var festival_on: bool = _festival_now() != ""
 	for w: Array in dress.get("wires", []):
 		var a: Vector3 = Vector3(float(w[0]), 0.0, float(w[1]))
 		var b: Vector3 = Vector3(float(w[2]), 0.0, float(w[3]))
@@ -1910,7 +1987,7 @@ func _bunting(m: MeshBuf, a: Vector3, b: Vector3, seed_i: int) -> void:
 	var sag: float = 0.9
 	var n: int = int(length / 0.55)
 	var cord: Color = Color(0.85, 0.82, 0.75)
-	var palette: Array[Color] = FestivalCalendar.palette(GameState.festival())
+	var palette: Array[Color] = FestivalCalendar.palette(_festival_now())
 	if palette.is_empty():
 		palette = FLAG_COLOURS
 	var prev: Vector3 = a + lift
@@ -3223,11 +3300,13 @@ func _build_city_props(holder: StaticBody3D) -> void:
 		if scene == null:
 			if bool(p.get("biryani_cluster", false)):
 				_add_tea_stall_fallback(holder, p, index)
-				_add_biryani_customers(holder, p, index)
+				if not scenery_only:
+					_add_biryani_customers(holder, p, index)
 				continue
 			if bool(p.get("tea_cluster", false)):
 				_add_tea_stall_fallback(holder, p, index)
-				_add_tea_crowd(holder, p, index)
+				if not scenery_only:
+					_add_tea_crowd(holder, p, index)
 			continue
 		var inst: Node3D = scene.instantiate() as Node3D
 		inst.name = "%s_%d" % [model, index]
@@ -3255,7 +3334,7 @@ func _build_city_props(holder: StaticBody3D) -> void:
 		for mi: Node in inst.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).visibility_range_end = view_m
 			(mi as MeshInstance3D).visibility_range_end_margin = ViewRange.margin(view_m)
-		if model == "tea_stall":
+		if model == "tea_stall" and not scenery_only:
 			if tea == null:
 				tea = TeaService.new()
 				tea.name = "TeaService"
@@ -3266,14 +3345,16 @@ func _build_city_props(holder: StaticBody3D) -> void:
 			_block_footprint(p)
 		if bool(p.get("landmark", false)):
 			_set_cast_shadow(inst, false)
-		if bool(p.get("parked_two_wheeler", false)):
+		if bool(p.get("parked_two_wheeler", false)) and not scenery_only:
 			_add_parked_rider(inst, index, p)
 		if bool(p.get("tea_cluster", false)):
 			_set_cast_shadow(inst, false)
-			_add_tea_crowd(holder, p, index)
+			if not scenery_only:
+				_add_tea_crowd(holder, p, index)
 		if bool(p.get("biryani_cluster", false)):
 			_set_cast_shadow(inst, false)
-			_add_biryani_customers(holder, p, index)
+			if not scenery_only:
+				_add_biryani_customers(holder, p, index)
 
 ## Records a shop's footprint (rotated rectangle, "block" = half sizes) for the chunk's walk mask.
 func _block_footprint(p: Dictionary) -> void:

@@ -382,6 +382,8 @@ xvfb-run -a godot --path . --rendering-method gl_compatibility --fixed-fps 60 re
 
 Open the folder in **Godot 4.5.1** and press Play (keyboard controls above). The game starts on the splash, then the menu.
 
+**See the city in the editor:** the city is built while the game runs, so the editor's 3D view starts empty. Use the **Chennai map** menu in the 3D toolbar (editor-only plugin, never shipped) to draw it, and put your own buildings in `scenes/world/hand_placed_buildings.tscn`; the game streams them in with collision. Steps: [`docs/EDITOR_MAP.md`](docs/EDITOR_MAP.md).
+
 ### Test suites
 
 Suite numbers follow the order they were written, not the roadmap phases.
@@ -402,6 +404,7 @@ Suite numbers follow the order they were written, not the roadmap phases.
 | `run_phase9_tests` | Chennai people, building detail, street dressing, transformers, street shops, buses, lorry, landmarks | 98 |
 | `run_phase10_tests` | Play-test round 2: street boards on the footpath, GCC look, tree mix, impact FX, icons | 28 |
 | `run_phase11_tests` | First-ride tutorial: bot plays all 10 steps, skip, replay, resume, scripted world, coach-mode overlay never covers the road | 54 |
+| `run_hand_placed_tests` | Hand-placed buildings layer (rules, draw budget, chunk streaming, collision, walk mask) and the editor map preview (built by the game's chunk code, nothing saved) | 40 |
 | `run_perf_probe` | Draw calls and traffic pool while driving the city and the greybox (needs a display) | 98 / 150 max (Oct 27) |
 
 ## 📦 Android builds (GitHub Actions)
