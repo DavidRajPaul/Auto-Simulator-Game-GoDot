@@ -1,3 +1,4 @@
+@tool
 class_name MeshKit
 extends RefCounted
 ## Tiny procedural-modelling kit for low-poly vehicles and props. Everything is emitted
