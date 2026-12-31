@@ -712,4 +712,5 @@ See [Ambient Activity Engine](docs/AMBIENT_ACTIVITY_ENGINE.md) for the opt-in po
 
 ### Parotta kadai PBR showcase (art prototype)
 
-See [Parotta Showcase](docs/PAROTTA_SHOWCASE.md) for the original procedural PBR atlas and three static furnished footprint variants. Candidate shared crew, procedural spatial Foley and 15 clearance-checked city placements added. Actual city screenshot CI measured up to 111 draw calls (150 budget). Visual and device acceptance remain pending.
+See [Parotta Showcase](docs/PAROTTA_SHOWCASE.md) for the original procedural PBR atlas and three static furnished footprint variants. Candidate shared crew, procedural spatial Foley and 15 clearance-checked city placements added. Actual city screenshot CI measured up to 111 draw calls (150 budget). Refinement adds staggered vessel layouts, frontage water cans/bins, six baked costume casting permutations and one pooled night-only crew fill. Final city draw calls, visual and device acceptance remain pending.
+

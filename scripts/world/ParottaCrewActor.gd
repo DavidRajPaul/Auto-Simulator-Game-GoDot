@@ -18,8 +18,13 @@ var people: Array[Node3D] = []
 var rigs: Array[Skeleton3D] = []
 var hands: Array = []
 var clothes: Array[StandardMaterial3D] = []
-var cloth_roles: Array[int] = []
-const COSTUME_TINTS: Array[Color] = [Color(1.0,1.0,1.0), Color(0.83,0.94,1.0), Color(1.0,0.89,0.78), Color(0.86,1.0,0.85), Color(0.95,0.83,0.90)]
+# Six permutations of three distinct baked costumes; never tint the skin atlas.
+const CASTS: Array[Vector3i] = [Vector3i(0,1,2), Vector3i(1,2,0), Vector3i(2,0,1),
+	Vector3i(0,2,1), Vector3i(1,0,2), Vector3i(2,1,0)]
+var cast_people: Array[Node3D] = []
+var cast_rigs: Array[Skeleton3D] = []
+var cast_hands: Array[Array] = []
+var cast_index: int = 0
 var utensils: Array[MeshInstance3D] = []
 var plate: MeshInstance3D
 var dough: MeshInstance3D
@@ -36,34 +41,39 @@ var night_strength: float = 0.0
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	for scene: PackedScene in PEOPLE:
-		var person: Node3D = scene.instantiate() as Node3D
-		add_child(person)
-		people.append(person)
-		for player: Node in person.find_children("*", "AnimationPlayer", true, false):
-			(player as AnimationPlayer).stop()
-			player.process_mode = Node.PROCESS_MODE_DISABLED
-		var rig: Skeleton3D = person.find_child("Skeleton3D", true, false) as Skeleton3D
-		rig.reset_bone_poses()
-		rigs.append(rig)
-		var grip: Array[TeaGrip.Hand] = []
-		for node: Node in person.find_children("*", "MeshInstance3D", true, false):
-			var body: MeshInstance3D = node as MeshInstance3D
-			body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			if body.skin != null and grip.is_empty() and people.size() == 1:
-				body.mesh = TeaGrip.shape(body.mesh as ArrayMesh, body.skin, rig, grip)
-			var original: Material = body.get_active_material(0)
-			if original is StandardMaterial3D:
-				var cloth: StandardMaterial3D = original.duplicate() as StandardMaterial3D
-				cloth.emission_enabled = true
-				cloth.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
-				cloth.emission_texture = cloth.albedo_texture
-				cloth.emission = Color(0.88, 0.94, 1.0)
-				cloth.emission_energy_multiplier = 0.0
-				clothes.append(cloth)
-				cloth_roles.append(people.size()-1)
-				body.material_override = cloth
-		hands.append(grip)
+	for role: int in 3:
+		for model_index: int in PEOPLE.size():
+			var person: Node3D = PEOPLE[model_index].instantiate() as Node3D
+			add_child(person)
+			person.visible = false
+			cast_people.append(person)
+			for player: Node in person.find_children("*", "AnimationPlayer", true, false):
+				(player as AnimationPlayer).stop()
+				player.process_mode = Node.PROCESS_MODE_DISABLED
+			var rig: Skeleton3D = person.find_child("Skeleton3D", true, false) as Skeleton3D
+			rig.reset_bone_poses()
+			cast_rigs.append(rig)
+			var grip: Array[TeaGrip.Hand] = []
+			for node: Node in person.find_children("*", "MeshInstance3D", true, false):
+				var body: MeshInstance3D = node as MeshInstance3D
+				body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				if body.skin != null and grip.is_empty() and role == 0:
+					body.mesh = TeaGrip.shape(body.mesh as ArrayMesh, body.skin, rig, grip)
+				var original: Material = body.get_active_material(0)
+				if original is StandardMaterial3D:
+					var cloth: StandardMaterial3D = original.duplicate() as StandardMaterial3D
+					cloth.emission_enabled = true
+					cloth.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+					cloth.emission_texture = cloth.albedo_texture
+					cloth.emission = Color(0.88, 0.94, 1.0)
+					cloth.emission_energy_multiplier = 0.0
+					clothes.append(cloth)
+					body.material_override = cloth
+			cast_hands.append(grip)
+	people.resize(3)
+	rigs.resize(3)
+	hands.resize(3)
+	_select_cast(0)
 	var steel: StandardMaterial3D = _food_mat()
 	for i: int in 2:
 		utensils.append(_piece(_tile_mesh(_spatula(),Vector2i(0,0)), steel))
@@ -168,14 +178,25 @@ func _spatula() -> ArrayMesh:
 	st.append_from(blade,0,Transform3D(Basis.IDENTITY,Vector3(0,-0.145,0)))
 	return st.commit()
 
+func _select_cast(index: int) -> void:
+	cast_index = index
+	var casting: Vector3i = CASTS[index]
+	for person: Node3D in cast_people:
+		person.visible = false
+	for role: int in 3:
+		var slot: int = role * PEOPLE.size() + casting[role]
+		people[role] = cast_people[slot]
+		rigs[role] = cast_rigs[slot]
+		hands[role] = cast_hands[slot]
+		people[role].visible = true
+
 func _on_activate() -> void:
 	elapsed = 0.0
 	prior_strike = -1
 	contact_count = 0
-	var site_seed: int = absi(activity_id.hash())
-	for i: int in clothes.size():
-		clothes[i].albedo_color = COSTUME_TINTS[(site_seed + cloth_roles[i]*2) % COSTUME_TINTS.size()]
-	shop_light.position = Vector3(0.0, [2.22, 2.02, 2.44][variant], -0.15)
+	var site_seed: int = activity_id.trim_prefix("parotta_").to_int()
+	_select_cast(posmod(site_seed, CASTS.size()))
+	shop_light.position = Vector3(0.0, [2.22, 2.02, 2.44][variant] - 0.12, -0.55)
 	set_night(night_strength)
 	clock = fposmod(world_time + float(variant)*2.3,CYCLE)
 	pose(clock)
@@ -320,3 +341,4 @@ func pose(t: float) -> void:
 	dough.position.y = 0.96
 	dough.scale = Vector3(1.0+0.08*sin(t*5.0),1.0-0.08*sin(t*5.0),1.0)
 	dough.visible = t<10.0
+

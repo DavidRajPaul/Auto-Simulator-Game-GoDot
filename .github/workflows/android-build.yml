@@ -275,7 +275,7 @@ jobs:
           set -euo pipefail
           SHOT_OUT="$PWD/parotta-city-evidence" timeout 600 xvfb-run -a -s "-screen 0 1280x720x24" ${GODOT_BIN} --path . --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 --fixed-fps 60 res://tests/shot_parotta_city.tscn 2>&1 | tee parotta-city-evidence/render.log
           for variant in 0 1 2; do
-            for minute in 720 1200; do
+            for minute in 720 1095 1200; do
               for phase in 71 116 130; do test -s "parotta-city-evidence/city_v${variant}_${minute}_p${phase}.png"; done
             done
           done

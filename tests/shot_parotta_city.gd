@@ -50,7 +50,7 @@ func _run() -> void:
 		(city.get_node("AutoRickshaw") as Node3D).visible = false
 		tea.set_process(false)
 		atmo.set_process(false)
-		for minute: float in [720.0,1200.0]:
+		for minute: float in [720.0,1095.0,1200.0]:
 			GameState.shift_minute = minute
 			atmo.apply(minute,0.0)
 			tea.call("set_tube_light",minute)
@@ -71,8 +71,13 @@ func _run() -> void:
 				print("PAROTTA_CITY %s draw_calls=%d" % [filename,count])
 				if count > 150:
 					push_error("PAROTTA_CITY budget exceeded: %d" % count)
+					get_tree().quit(1)
+					return
 				if get_viewport().get_texture().get_image().save_png(out.path_join(filename)) != OK:
 					push_error("PAROTTA_CITY screenshot failed")
+					get_tree().quit(1)
+					return
 		tea.set_process(true)
 		camera_rig.set_process(true)
 	get_tree().quit()
+
