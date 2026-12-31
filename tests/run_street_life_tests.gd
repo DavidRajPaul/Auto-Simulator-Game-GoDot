@@ -581,6 +581,8 @@ func _test_living_city() -> void:
 			var hips: PhysicalBone3D = doll.sim.get_node("PB_Hips") as PhysicalBone3D
 			var head: PhysicalBone3D = doll.sim.get_node("PB_Head") as PhysicalBone3D
 			var ground: float = SignalBus.surface_height(hips.global_position.x, hips.global_position.z, 0.0)
+			if where.y > 1.0:
+				ground = where.y # the flyover deck stands over this spot; the doll lands on it
 			# Down (head no longer above the hips as it is when seated), maybe across the fallen bike,
 			# never through the ground, and away from where the seat was.
 			_check("The rag doll falls in the road, off the seat and not through the ground",

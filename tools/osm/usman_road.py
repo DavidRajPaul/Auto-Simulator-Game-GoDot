@@ -1,0 +1,251 @@
+#!/usr/bin/env python3
+"""The showrooms along the T. Nagar (Usman Road) flyover: called by build_flyover.py.
+
+Each stands where the real one does along the road (from the map's own points), facing the deck,
+as close as the ground roads allow. Names, emblems and façades are our own (make_usman_art.py).
+The chunk buildings they replace are removed; each leaves a footprint marked "x" (drawn by
+ShowroomKit.gd) so walkers, plots and later passes still see a building there.
+"""
+import json
+import math
+import random
+from pathlib import Path
+
+WORLD = Path(__file__).resolve().parents[2] / "data" / "world"
+DEPTH_M = 14.0
+
+# (x, z of the real shop, width, height, style, sign cell). Placed in this order: the big ones first.
+SHOPS = [
+    (-2924, 1067, 34, 30, "sails", 1),      # silk store with curved ribs
+    (-2986, 984, 26, 33, "grid", 0),        # white grid, mannequins in every window
+    (-2913, 945, 24, 27, "tower", 2),       # stone drum tower and a white lift shaft
+    (-2862, 535, 24, 28, "arch", 3),        # blue mosaic with gilded arches
+    (-2955, 887, 18, 25, "gold", 4),        # gold cladding, vertical signs
+    (-2975, 945, 18, 16, "classic", 5),     # cream classical under red roofs
+    (-2928, 983, 18, 21, "lattice", 6),     # gold lattice over white mosaic
+    (-2960, 857, 24, 23, "diamond", 7),     # diamond screen and a saree billboard
+    (-2956, 830, 24, 29, "steps", 15),      # white stepped tower with brown panels
+    (-2941, 852, 16, 17, "porthole", 8),
+    (-2871, 946, 16, 18, "victorian", 9),   # red brick, iron balconies, spire
+    (-2930, 954, 14, 15, "gold", 10),
+    (-2861, 699, 22, 16, "arcade", 11),     # long cream arches
+    (-3016, 944, 20, 30, "steps", 12),
+    (-3041, 951, 14, 11, "tiles", 13),      # low, terracotta roof
+    (-2939, 799, 16, 24, "grid", 15),
+    (-3032, 1326, 18, 19, "gold", 12),
+    (-3040, 1361, 14, 14, "porthole", 13),
+    (-2950, 760, 18, 20, "diamond", 14),
+    (-2860, 610, 18, 18, "grid", 8),
+]
+CLEAR_KEYS = ("shop_people", "stalls", "carts", "parking", "trees", "poles", "lamps", "kolams")
+
+
+def seg_gap(x, z, a, b):
+    dx, dz = b[0] - a[0], b[1] - a[1]
+    t = max(0.0, min(1.0, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz or 1.0)))
+    return math.hypot(x - a[0] - t * dx, z - a[1] - t * dz)
+
+
+class Ground:
+    """The ground roads near the flyover, for keeping buildings and stalls off them."""
+
+    def __init__(self, graph, skip):
+        self.segs = []
+        for i, e in enumerate(graph["edges"]):
+            if i in skip:
+                continue
+            for a, b in zip(e["pts"], e["pts"][1:]):
+                if -3200 < a[0] < -2750 and 350 < a[1] < 1550:
+                    self.segs.append((a, b, e["w"] / 2))
+
+    def gap(self, x, z):
+        return min((seg_gap(x, z, a, b) - h for a, b, h in self.segs if abs(a[0] - x) < 120), default=99.0)
+
+
+def deck_at(line, z):
+    """Deck centre x and unit direction (southwards) at z."""
+    for a, b in zip(line, line[1:]):
+        if a[1] <= z <= b[1] and b[1] > a[1]:
+            t = (z - a[1]) / (b[1] - a[1])
+            d = math.hypot(b[0] - a[0], b[1] - a[1])
+            return a[0] + (b[0] - a[0]) * t, (b[0] - a[0]) / d, (b[1] - a[1]) / d
+    return None
+
+
+def rect(cx, cz, ox, oz, w, d):
+    """Corners (and whether a point is inside) of a lot whose front centre faces (ox, oz)."""
+    rx, rz = oz, -ox
+    return [(cx - rx * w / 2, cz - rz * w / 2), (cx + rx * w / 2, cz + rz * w / 2),
+            (cx + rx * w / 2 - ox * d, cz + rz * w / 2 - oz * d), (cx - rx * w / 2 - ox * d, cz - rz * w / 2 - oz * d)]
+
+
+def within(x, z, lot, grow=0.0, front=0.0):
+    cx, cz, ox, oz, w, d = lot
+    u = (x - cx) * oz - (z - cz) * ox
+    v = (x - cx) * ox + (z - cz) * oz
+    return abs(u) <= w / 2 + grow and -d - grow <= v <= front + grow
+
+
+def samples(lot, step=2.0, grow=0.0):
+    cx, cz, ox, oz, w, d = lot
+    w, d = w + 2 * grow, d + 2 * grow
+    nu, nv = int(w / step) + 1, int(d / step) + 1
+    for i in range(nu + 1):
+        u = -w / 2 + w * i / nu
+        for j in range(nv + 1):
+            v = grow - d * j / nv
+            yield cx + oz * u + ox * v, cz - ox * u + oz * v
+
+
+def keep_points():
+    """Things a showroom must not be built over."""
+    pts = []
+    for p in json.loads((WORLD / "police_booths.json").read_text()).get("booths", []):
+        pts.append((p[0], p[1]) if isinstance(p, list) else (p["x"], p["z"]))
+    stops = json.loads((WORLD / "bus_stops.json").read_text())
+    for s in stops.get("stops", []) if isinstance(stops, dict) else stops:
+        pts.append((s["x"], s["z"]))
+    manifest = json.loads((WORLD / "manifest.json").read_text())
+    for s in manifest.get("auto_stands", []) + manifest.get("services", []):
+        pts.append((s["x"], s["z"]))
+    return pts
+
+
+def place(line, ground, deck_w):
+    keep = keep_points()
+    lots, out = [], []
+    for sx, sz, width, height, style, sign in SHOPS:
+        here = deck_at(line, sz)
+        if here is None:
+            continue
+        side = 1.0 if sx > here[0] else -1.0  # east of the deck or west of it
+        found = None
+        for w in (width, width * 0.8, width * 0.62):
+            for dz in sorted(range(-70, 71, 2), key=abs):
+                at = deck_at(line, sz + dz)
+                if at is None:
+                    continue
+                x, tx, tz = at
+                nx, nz = tz * side, -tx * side  # from the deck towards the shop
+                for off in [deck_w / 2 + 4.0 + 0.5 * k for k in range(0, 41)]:
+                    cx, cz = x + nx * off, sz + dz + nz * off
+                    lot = (cx, cz, -nx, -nz, w, DEPTH_M)
+                    pts = list(samples(lot))
+                    if any(ground.gap(px, pz) < 1.0 for px, pz in pts):
+                        continue
+                    if any(within(px, pz, o, 0.6) for o in lots for px, pz in pts) \
+                            or any(within(px, pz, lot, 0.6) for o in lots for px, pz in samples(o)) \
+                            or any(within(px, pz, lot, 1.5, 2.0) for px, pz in keep):
+                        continue
+                    found = lot
+                    break
+                if found:
+                    break
+            if found:
+                break
+        if not found:
+            print(f"usman: no room for sign {sign} near ({sx}, {sz})")
+            continue
+        lots.append(found)
+        cx, cz, ox, oz, w, d = found
+        out.append({"x": round(cx, 2), "z": round(cz, 2), "ox": round(ox, 4), "oz": round(oz, 4),
+                    "w": round(w, 1), "d": d, "h": height, "style": style, "sign": sign})
+    return lots, out
+
+
+def clear(lots):
+    removed = 0
+    for path in sorted((WORLD / "chunks").glob("c_-*_*.json")):
+        data = json.loads(path.read_text())
+        blds = [b for b in data.get("blds", []) if not b.get("x")]
+        keep = []
+        for b in blds:
+            p = b["p"]
+            ring = list(zip(p[0::2], p[1::2]))
+            cx, cz = sum(q[0] for q in ring) / len(ring), sum(q[1] for q in ring) / len(ring)
+            hit = any(within(cx, cz, l, 0.5, 3.0) or any(within(x, z, l, 0.3) for x, z in ring)
+                      or (abs(cx - l[0]) < 60 and any(inside(x, z, ring) for x, z in samples(l))) for l in lots)
+            removed += hit
+            if not hit:
+                keep.append(b)
+        key = tuple(int(v) for v in path.stem.split("_")[1:])
+        marks = []
+        for l in lots:
+            if (math.floor(l[0] / 250), math.floor(l[1] / 250)) == key:
+                flat = [round(v, 2) for q in rect(*l) for v in q]
+                marks.append({"p": flat, "h": 12.0, "x": 1, "t": "sh"})
+        if len(keep) + len(marks) != len(data.get("blds", [])) or marks:
+            data["blds"] = keep + marks
+            path.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False))
+    for path in sorted((WORLD / "dress").glob("c_-*_*.json")):
+        data = json.loads(path.read_text())
+        changed = False
+        for key in CLEAR_KEYS:
+            rows = data.get(key, [])
+            rows2 = [r for r in rows if not (isinstance(r[0], (int, float)) and any(within(r[0], r[1], l, 0.8, 3.0) for l in lots))]
+            if len(rows2) != len(rows):
+                data[key] = rows2
+                changed = True
+        if changed:
+            data["wires"] = [w for w in data.get("wires", [])
+                             if not any(within(w[0], w[1], l, 0.8, 3.0) or within(w[2], w[3], l, 0.8, 3.0) for l in lots)]
+            path.write_text(json.dumps(data, separators=(",", ":")))
+    for path in sorted((WORLD / "plots").glob("c_-*_*.json")):
+        data = json.loads(path.read_text())
+        changed = False
+        for key in ("walls", "gates"):
+            rows = data.get(key, [])
+            rows2 = [r for r in rows if not any(within(x, z, l, 1.0, 2.0) for l in lots
+                     for x, z in ((r[0], r[1]), (r[2], r[3]), ((r[0] + r[2]) / 2, (r[1] + r[3]) / 2)))]
+            if len(rows2) != len(rows):
+                data[key] = rows2
+                changed = True
+        if changed:
+            path.write_text(json.dumps(data, separators=(",", ":")))
+    return removed
+
+
+def inside(x, z, ring):
+    hit = False
+    for (ax, az), (bx, bz) in zip(ring, ring[1:] + ring[:1]):
+        if (az > z) != (bz > z) and x < (bx - ax) * (z - az) / (bz - az) + ax:
+            hit = not hit
+    return hit
+
+
+def platform_shops(lots, ground):
+    """Kerb stalls on the pavement in front of the showrooms (no new nodes or draw calls)."""
+    rng = random.Random(1231)
+    added = {}
+    for l in lots:
+        cx, cz, ox, oz, w, _ = l
+        u = -w / 2 + 2.0
+        while u < w / 2 - 1.5:
+            x, z = cx + oz * u + ox * 1.3, cz - ox * u + oz * 1.3
+            if ground.gap(x, z) > 0.9 and rng.random() < 0.7:
+                key = f"c_{math.floor(x / 250)}_{math.floor(z / 250)}"
+                added.setdefault(key, []).append([round(x, 2), round(z, 2), round(math.atan2(ox, oz), 3), rng.randrange(7)])
+            u += 3.4
+    for key, rows in added.items():
+        path = WORLD / "dress" / f"{key}.json"
+        if path.exists():
+            data = json.loads(path.read_text())
+            data["stalls"] = data.get("stalls", []) + rows
+            path.write_text(json.dumps(data, separators=(",", ":")))
+    return sum(map(len, added.values()))
+
+
+def build(graph, decks, skip_edges):
+    line = []
+    for d in decks:
+        pts = [(p[0], p[2]) for p in d["pts"]]
+        if pts[0][1] > pts[-1][1]:
+            pts = pts[::-1]
+        line += pts
+    line.sort(key=lambda q: q[1])
+    ground = Ground(graph, skip_edges)
+    lots, shops = place(line, ground, decks[0]["w"])
+    removed = clear(lots)
+    stalls = platform_shops(lots, ground)
+    print(f"usman: {len(shops)} showrooms, {removed} buildings replaced, {stalls} platform stalls")
+    return {"showrooms": shops}

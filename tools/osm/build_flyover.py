@@ -14,6 +14,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import usman_road  # noqa: E402
+
 WORLD = Path(__file__).resolve().parents[2] / "data" / "world"
 HEIGHT_M, RAMP_M, STEP_M = 5.8, 110.0, 4.0
 # Anna (Gemini) Flyover: (from, to) end points in game metres. OSM maps only the middle spans as
@@ -23,7 +25,17 @@ ANNA = [((-1088, -193), (-901, -349)), ((-901, -349), (-718, -487)),  # south-we
         ((-997, -107), (-948, -282)), ((-948, -282), (-901, -349)),  # south → north-east
         ((-955, -255), (-902, -276))]  # the loop down to the junction
 FEET = [(-1088, -193), (-718, -487), (-712, -480), (-990, -104), (-997, -107), (-902, -276)]
-FLYOVERS = [{"name": "Anna Flyover", "edges": ANNA, "feet": FEET}]
+# T. Nagar: the Usman Road flyover and its steel extension to CIT Nagar (J. Anbazhagan Flyover),
+# one two-way deck from North Usman Road near Panagal Park, listed north to south.
+USMAN = [((-2875, 494), (-2890, 648)), ((-2890, 648), (-2998, 1129)),
+         ((-2998, 1129), (-3002, 1143)), ((-3002, 1143), (-3048, 1295)), ((-3048, 1295), (-3063, 1345)),
+         ((-3063, 1345), (-3068, 1361)), ((-3111, 1576), (-3068, 1361)), ((-3052, 2212), (-3111, 1576))]
+USMAN_FEET = [(-2875, 494), (-3052, 2212)]
+# The Burkit Road side ramps sit on top of the main deck in the map: closed until they are built.
+USMAN_CLOSED = [((-3104, 1483), (-3048, 1295)), ((-3117, 1512), (-3104, 1483)),
+                ((-2998, 1129), (-3026, 1241)), ((-3026, 1241), (-3028, 1256))]
+FLYOVERS = [{"name": "Anna Flyover", "edges": ANNA, "feet": FEET},
+            {"name": "Usman Road Flyover", "edges": USMAN, "feet": USMAN_FEET, "w": 8.5, "lamps": 2.5}]
 
 
 def near(p, q) -> bool:
@@ -64,10 +76,10 @@ def beside(x: float, z: float, decks: list, margin: float, low: float, high: flo
     return False
 
 
-def clear_dressing(decks: list) -> dict:
-    """Take out the trees, poles, lamps and ramp-height parking that would stick through a deck."""
-    rules = {"trees": (3.5, 0.3, 99.0), "poles": (0.9, 0.3, 99.0), "lamps": (4.5, 0.3, 99.0),
-             "parking": (0.9, 0.1, 3.5), "kolams": (0.3, 0.05, 2.0), "shop_people": (0.6, 0.3, 3.0)}
+def clear_dressing(decks: list, lamp_margin: float = 4.5) -> dict:
+    """Take out the trees, poles, lamps, barricades and ramp-height parking that would stick through a deck."""
+    rules = {"trees": (3.5, 0.3, 99.0), "poles": (0.9, 0.3, 99.0), "lamps": (lamp_margin, 0.3, 99.0),
+             "parking": (0.9, 0.1, 3.5), "barricades": (0.6, 0.05, 6.0), "kolams": (0.3, 0.05, 2.0), "shop_people": (0.6, 0.3, 3.0)}
     count = {k: 0 for k in rules}
     for path in sorted((WORLD / "dress").glob("*.json")):
         data = json.loads(path.read_text())
@@ -83,6 +95,12 @@ def clear_dressing(decks: list) -> dict:
             wires = data.get("wires", [])
             data["wires"] = [w for w in wires if not (beside(w[0], w[1], decks, 0.9, 0.3) or beside(w[2], w[3], decks, 0.9, 0.3))]
             path.write_text(json.dumps(data, separators=(",", ":")))
+    signs = WORLD / "street_signs.json"  # street-name boards would stand in the deck
+    rows = json.loads(signs.read_text())
+    keep = [r for r in rows if not beside(r[0], r[1], decks, 0.6, 0.05, 7.0)]
+    count["signs"] = len(rows) - len(keep)
+    if count["signs"]:
+        signs.write_text(json.dumps(keep, ensure_ascii=False, separators=(",", ":")))
     return count
 
 
@@ -250,9 +268,21 @@ def main() -> int:
                     s += math.dist(pts[k - 1], p)
                 d = min(dist[e["a"]] + s, dist[e["b"]] + total - s)
                 rows.append([round(p[0], 2), round(HEIGHT_M * smooth(d / RAMP_M), 3), round(p[1], 2)])
-            decks.append({"flyover": fly["name"], "edge": i, "w": e["w"], "pts": rows})
-    print("cleared from the decks:", clear_dressing(decks))
-    extras = scenery(graph, decks)
+            decks.append({"flyover": fly["name"], "edge": i, "w": fly.get("w", e["w"]), "pts": rows})
+    closed = []
+    for a, b in USMAN_CLOSED:
+        found = [i for i, e in enumerate(graph["edges"]) if near(e["pts"][0], a) and near(e["pts"][-1], b)]
+        if len(found) != 1:
+            print(f"closed edge {a} → {b} matched {len(found)}", file=sys.stderr)
+            return 1
+        closed.append(found[0])
+    for fly in FLYOVERS:
+        mine = [d for d in decks if d["flyover"] == fly["name"]]
+        print(f"cleared from {fly['name']}:", clear_dressing(mine, fly.get("lamps", 4.5)))
+    extras = scenery(graph, [d for d in decks if d["flyover"] == "Anna Flyover"])
+    usman = [d for d in decks if d["flyover"] == "Usman Road Flyover"]
+    extras["usman"] = usman_road.build(graph, usman, {d["edge"] for d in usman} | set(closed))
+    extras["closed"] = closed
     extras.update({"_note": "made by tools/osm/build_flyover.py", "decks": decks})
     (WORLD / "flyovers.json").write_text(json.dumps(extras, separators=(",", ":")) + "\n")
     # Report ground roads that pass under a deck where there is no room for them.

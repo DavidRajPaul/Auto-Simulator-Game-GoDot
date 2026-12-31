@@ -23,6 +23,24 @@ const POST_RED: Color = Color(0.72, 0.28, 0.12)
 const ARCH_WALL: Color = Color(0.8, 0.68, 0.47)
 const GLASS: Color = Color(0.2, 0.24, 0.3)
 const DARK: Color = Color(0.16, 0.16, 0.17)
+const USMAN: String = "Usman Road Flyover"
+const STEEL: Color = Color(0.36, 0.46, 0.56)
+const IRON: Color = Color(0.09, 0.09, 0.1)
+const BARRICADE: Color = Color(0.93, 0.42, 0.06)
+const LAMP_EVERY_M: float = 18.0
+const DIVIDER_H: float = 0.7
+## Along the Usman deck, north to south (game z): orange police barricades, then low black and
+## white blocks, then flexible bollards (owner's photos).
+const BARRICADE_Z: Vector2 = Vector2(545.0, 800.0)
+const BOLLARD_FROM_Z: float = 1350.0
+
+var _usman: bool = false
+var _lamp_glow: StandardMaterial3D
+var _pool_glow: StandardMaterial3D
+var _lantern: SurfaceTool
+var _pools: SurfaceTool
+var showrooms: ShowroomKit
+var lamp_count: int = 0
 
 var _decks: Array[Dictionary] = [] # {pts: PackedVector3Array, half: float}
 var _graph: RoadGraph
@@ -46,15 +64,43 @@ static func read(path: String) -> Array[Dictionary]:
 		var pts: PackedVector3Array = PackedVector3Array()
 		for p: Array in d["pts"]:
 			pts.append(Vector3(float(p[0]), float(p[1]), float(p[2])))
-		out.append({"edge": int(d["edge"]), "w": float(d["w"]), "pts": pts})
+		out.append({"flyover": str(d["flyover"]), "edge": int(d["edge"]), "w": float(d["w"]), "pts": pts})
 	return out
 
+## Edges the flyover file closes to traffic.
+static func closed_edges(path: String) -> PackedInt32Array:
+	var out: PackedInt32Array = PackedInt32Array()
+	if FileAccess.file_exists(path):
+		for i: float in (JSON.parse_string(FileAccess.get_file_as_string(path)) as Dictionary).get("closed", []):
+			out.append(int(i))
+	return out
+
+## One set of meshes per flyover, so the far one is culled.
 func build(path: String, graph: RoadGraph, road_material: Material) -> void:
 	_graph = graph
-	for d: Dictionary in read(path):
-		_decks.append({"pts": d["pts"], "half": float(d["w"]) * 0.5})
-	if _decks.is_empty():
+	var all: Array[Dictionary] = read(path)
+	if all.is_empty():
 		return
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path)) as Dictionary
+	for usman: bool in [false, true]:
+		_decks.clear()
+		for d: Dictionary in all:
+			if (str(d["flyover"]) == USMAN) == usman:
+				_decks.append({"pts": d["pts"], "half": float(d["w"]) * 0.5})
+		if not _decks.is_empty():
+			_build_one(data, road_material, usman)
+	var holder: StaticBody3D = StaticBody3D.new()
+	var shape: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
+	shape.backface_collision = true
+	shape.set_faces(_faces)
+	var col: CollisionShape3D = CollisionShape3D.new()
+	col.shape = shape
+	holder.add_child(col)
+	add_child(holder)
+
+func _build_one(data: Dictionary, road_material: Material, usman: bool) -> void:
+	var tag: String = "Usman" if usman else ""
+	_usman = usman
 	var road: SurfaceTool = SurfaceTool.new()
 	road.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var body: SurfaceTool = SurfaceTool.new()
@@ -67,19 +113,26 @@ func build(path: String, graph: RoadGraph, road_material: Material) -> void:
 	_lamps.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i: int in _decks.size():
 		_deck(i, road, body)
-	_scenery(JSON.parse_string(FileAccess.get_file_as_string(path)) as Dictionary, body)
-	_add_mesh("Deck", road, road_material)
+	if usman:
+		_usman_furniture(body)
+		_chevrons(body)
+	else:
+		_scenery(data, body)
+	_add_mesh("Deck" + tag, road, road_material)
 	var concrete: StandardMaterial3D = StandardMaterial3D.new()
 	concrete.vertex_color_use_as_albedo = true
 	concrete.vertex_color_is_srgb = true
 	concrete.roughness = 0.9
 	concrete.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_add_mesh("Structure", body, concrete)
+	_add_mesh("Structure" + tag, body, concrete)
 	var wall: StandardMaterial3D = StandardMaterial3D.new()
-	wall.albedo_texture = load("res://assets/textures/flyover_wall.png") as Texture2D
+	wall.albedo_texture = load("res://assets/textures/usman_wall.png" if usman else "res://assets/textures/flyover_wall.png") as Texture2D
 	wall.roughness = 0.9
 	wall.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_add_mesh("Parapets", _walls, wall)
+	_add_mesh("Parapets" + tag, _walls, wall)
+	if usman:
+		_finish_usman(data.get("usman", {}) as Dictionary)
+		return
 	_ad_mat = StandardMaterial3D.new()
 	_ad_mat.albedo_texture = load("res://assets/textures/hoardings.png") as Texture2D
 	SignGlow.material(_ad_mat, _ad_mat.albedo_texture)
@@ -90,19 +143,15 @@ func build(path: String, graph: RoadGraph, road_material: Material) -> void:
 	_lamp_mat.emission = Color(1.0, 0.9, 0.68)
 	_lamp_mat.emission_energy_multiplier = 0.0
 	_add_mesh("MastLamps", _lamps, _lamp_mat)
-	var holder: StaticBody3D = StaticBody3D.new()
-	var shape: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
-	shape.backface_collision = true
-	shape.set_faces(_faces)
-	var col: CollisionShape3D = CollisionShape3D.new()
-	col.shape = shape
-	holder.add_child(col)
-	add_child(holder)
 
 func _process(delta: float) -> void:
 	_wait -= delta
-	if _wait <= 0.0 and _ad_mat != null:
+	if _wait <= 0.0:
 		_wait = 1.0
+		_update_usman()
+	else:
+		return
+	if _ad_mat != null:
 		_ad_mat.emission_energy_multiplier = SignGlow.energy(GameState.shift_minute, GameState.is_raining)
 		_lamp_mat.emission_energy_multiplier = 2.2 * SignGlow.amount(GameState.shift_minute, GameState.is_raining)
 
@@ -144,7 +193,10 @@ func _deck(index: int, road: SurfaceTool, body: SurfaceTool) -> void:
 			# A double white line each side of the posts (this carriageway paints its own).
 			for gap: float in [0.3, 0.55]:
 				_strip(road, a, b, la, lb, divided * (absf(ma + mb) * 0.25 - gap), 0.1, paint_lift)
-		if fposmod(run, 8.0) < 4.0:
+		if _usman:
+			_divider(body, a, b, lift)
+			_girders(body, a, b, la, lb)
+		elif fposmod(run, 8.0) < 4.0:
 			_strip(road, a, b, la, lb, 0.0, 0.12, paint_lift)
 		var lower: int = _median_partner(index, k)
 		if divided != 0.0 and lower > index:
@@ -177,6 +229,8 @@ func _deck(index: int, road: SurfaceTool, body: SurfaceTool) -> void:
 			_textured(_walls, ka + ky, kb + ky, kb, ka, u0, u1, 0.72, 0.99)
 			_textured(_walls, ka + ky, kb + ky, eb + ky, ea + ky, u0, u1, 0.72, 0.99)
 			_face_quad(ea, eb, eb + up, ea + up)
+			if _usman and minf(a.y, b.y) < SOLID_BELOW_M and maxf(a.y, b.y) > 0.6:
+				_pillar_cap(body, ob, lb)
 			var down_a: float = a.y if minf(a.y, b.y) < SOLID_BELOW_M else SLAB_M
 			var down_b: float = b.y if minf(a.y, b.y) < SOLID_BELOW_M else SLAB_M
 			_quad(body, oa - Vector3.UP * down_a, ob - Vector3.UP * down_b, ob, oa, CONCRETE.darkened(0.12))
@@ -265,8 +319,9 @@ func _pier(st: SurfaceTool, at: Vector3, left: Vector3, top: float) -> void:
 	pier_count += 1
 	var fwd: Vector3 = Vector3(-left.z, 0.0, left.x)
 	var base: Vector3 = Vector3(at.x, 0.0, at.z)
-	_round(st, base, 0.75, 0.0, top - 0.55, COLUMN)
-	_box(st, base, left * 2.6, fwd * 0.6, top - 0.55, top, CONCRETE)
+	var steel: bool = _usman and at.z > 1000.0
+	_round(st, base, 0.75, 0.0, top - 0.55, STEEL if steel else COLUMN)
+	_box(st, base, left * 2.6, fwd * 0.6, top - 0.55, top, STEEL.darkened(0.2) if steel else CONCRETE)
 	_round(st, base, 0.78, 0.0, 0.35, DARK)
 	_round(st, base, 0.78, 0.35, 0.7, PAINT)
 
@@ -448,13 +503,15 @@ func _crown(st: SurfaceTool, info: Dictionary) -> void:
 			tier.append(mid + (p - mid) * shrink + Vector2(1.2 * step, 0.0))
 		_prism(st, tier, h + 2.8 * step, h + 2.8 * (step + 1), Color(0.9, 0.91, 0.92))
 
-func _box(st: SurfaceTool, c: Vector3, rx: Vector3, rz: Vector3, y0: float, y1: float, col: Color) -> void:
+func _box(st: SurfaceTool, c: Vector3, rx: Vector3, rz: Vector3, y0: float, y1: float, col: Color,
+		solid: bool = true) -> void:
 	var ring: Array[Vector3] = [c + rx + rz, c + rx - rz, c - rx - rz, c - rx + rz]
 	for i: int in 4:
 		var p: Vector3 = ring[i]
 		var q: Vector3 = ring[(i + 1) % 4]
 		_quad(st, p + Vector3.UP * y0, q + Vector3.UP * y0, q + Vector3.UP * y1, p + Vector3.UP * y1, col)
-		_face_quad(p + Vector3.UP * y0, q + Vector3.UP * y0, q + Vector3.UP * y1, p + Vector3.UP * y1)
+		if solid:
+			_face_quad(p + Vector3.UP * y0, q + Vector3.UP * y0, q + Vector3.UP * y1, p + Vector3.UP * y1)
 
 func _on_other_deck(index: int, p: Vector3) -> bool:
 	for j: int in _decks.size():
@@ -486,3 +543,167 @@ func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col:
 
 func _face_quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
 	_faces.append_array(PackedVector3Array([a, b, c, a, c, d]))
+
+# --- T. Nagar (Usman Road) ----------------------------------------------------
+
+## Barricades, kerb blocks or bollards down the middle, by where the piece lies.
+func _divider(st: SurfaceTool, a: Vector3, b: Vector3, lift: Vector3) -> void:
+	var fwd: Vector3 = (b - a).normalized()
+	var side: Vector3 = Vector3(fwd.z, 0.0, -fwd.x).normalized()
+	var length: float = a.distance_to(b)
+	var z: float = (a.z + b.z) * 0.5
+	var step: float = 2.0 if z >= BARRICADE_Z.x and z < BARRICADE_Z.y else (1.0 if z < BOLLARD_FROM_Z else 2.0)
+	var count: int = maxi(1, roundi(length / step))
+	# One unbroken sheet down the middle: nothing for a wheel to wedge in between the pieces.
+	var rail: Vector3 = Vector3.UP * DIVIDER_H
+	_face_quad(a, b, b + rail, a + rail)
+	for i: int in count:
+		var p: Vector3 = a.lerp(b, (i + 0.5) / count) + lift
+		var half: Vector3 = fwd * (length / count * 0.5)
+		if z >= BARRICADE_Z.x and z < BARRICADE_Z.y:
+			_box(st, p, side * 0.28, fwd * 0.18, 0.0, 0.14, IRON, false)
+			for end: float in [-0.85, 0.85]:
+				_box(st, p + fwd * end, side * 0.035, fwd * 0.035, 0.0, 1.05, BARRICADE, false)
+			_box(st, p, side * 0.03, fwd * 0.9, 0.95, 1.05, BARRICADE, false)
+			_box(st, p, side * 0.03, fwd * 0.9, 0.62, 0.82, BARRICADE, false)
+			_box(st, p, side * 0.034, fwd * 0.7, 0.68, 0.76, PAINT, false)
+		elif z < BOLLARD_FROM_Z or z < BARRICADE_Z.x:
+			var white: bool = posmod(floori((p.z + p.x) / 1.0), 2) == 0
+			_box(st, p, side * 0.2, half, 0.0, 0.28, PAINT if white else IRON, false)
+		else:
+			for row: float in [-0.35, 0.35]:
+				post_count += 1
+				var q: Vector3 = p + side * row
+				_box(st, q, side * 0.05, fwd * 0.05, 0.0, 0.8, BARRICADE.darkened(0.08), false)
+				for band: float in [0.45, 0.63]:
+					_box(st, q, side * 0.056, fwd * 0.056, band, band + 0.08, PAINT, false)
+
+## Two steel girders under the southern, steel-built half.
+func _girders(st: SurfaceTool, a: Vector3, b: Vector3, la: Vector3, lb: Vector3) -> void:
+	if minf(a.y, b.y) < SOLID_BELOW_M or a.z < 1000.0:
+		return
+	for off: float in [-2.6, 2.6]:
+		var p: Vector3 = a + la * off - Vector3.UP * SLAB_M
+		var q: Vector3 = b + lb * off - Vector3.UP * SLAB_M
+		var deep: Vector3 = Vector3.UP * 0.55
+		_quad(st, p - deep, q - deep, q, p, STEEL)
+		_quad(st, p - deep + la * 0.3, q - deep + lb * 0.3, q - deep - lb * 0.3, p - deep - la * 0.3, STEEL.darkened(0.25))
+
+## The ramp walls' square posts: pale cap, orange band.
+func _pillar_cap(st: SurfaceTool, at: Vector3, left: Vector3) -> void:
+	var fwd: Vector3 = Vector3(-left.z, 0.0, left.x)
+	var base: Vector3 = Vector3(at.x, 0.0, at.z)
+	var top: float = at.y + PARAPET_H
+	_box(st, base, left * 0.22, fwd * 0.22, 0.0, top + 0.1, STEEL.lightened(0.2))
+	_box(st, base, left * 0.25, fwd * 0.25, top + 0.1, top + 0.26, BARRICADE)
+	_box(st, base, left * 0.2, fwd * 0.2, top + 0.26, top + 0.38, STEEL.lightened(0.35))
+	_box(st, base, left * 0.1, fwd * 0.1, top + 0.38, top + 0.5, STEEL.lightened(0.35))
+
+## The heritage lamp posts, along both parapets and with two arms where each ramp starts.
+func _usman_furniture(body: SurfaceTool) -> void:
+	_lantern = SurfaceTool.new()
+	_lantern.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_pools = SurfaceTool.new()
+	_pools.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var run: float = 10.0
+	var side: float = 1.0
+	var foot_posts: Array[float] = []
+	for d: Dictionary in _decks:
+		var pts: PackedVector3Array = d["pts"]
+		for k: int in range(1, pts.size()):
+			run += pts[k].distance_to(pts[k - 1])
+			var at: Vector3 = pts[k]
+			var left: Vector3 = _left(pts, k)
+			if at.y > 0.3 and at.y < 1.4 and foot_posts.all(func(z: float) -> bool: return absf(z - at.z) > 200.0):
+				foot_posts.append(at.z)
+				_lamp_post(body, at, left, true)
+			elif run >= LAMP_EVERY_M and at.y > 1.4:
+				run = 0.0
+				side = -side
+				_lamp_post(body, at + left * (side * (float(d["half"]) + 0.15)) + Vector3.UP * PARAPET_H,
+					left * -side, false)
+
+## A black pole with scrolled arm(s) reaching over the road, each carrying a bell lantern.
+func _lamp_post(st: SurfaceTool, base: Vector3, inward: Vector3, double_arm: bool) -> void:
+	lamp_count += 1
+	var tall: float = 5.6 if double_arm else 4.2
+	_round(st, base, 0.13, 0.0, 0.7, IRON, 6)
+	_round(st, base, 0.065, 0.7, tall, IRON, 6)
+	_round(st, base, 0.11, tall * 0.5, tall * 0.5 + 0.12, IRON, 6)
+	_box(st, base, Vector3(0.03, 0.0, 0.0), Vector3(0.0, 0.0, 0.03), tall, tall + 0.55, IRON)
+	for way: float in ([1.0, -1.0] if double_arm else [1.0]):
+		var out: Vector3 = inward * way
+		var top: Vector3 = base + Vector3.UP * tall
+		# The curved arm, then the scroll that braces it.
+		var last: Vector3 = top
+		for i: int in range(1, 6):
+			var t: float = i / 5.0
+			var next: Vector3 = top + out * (1.3 * t) + Vector3.UP * (sin(t * PI) * 0.42)
+			_bar(st, last, next, 0.035)
+			last = next
+		var hub: Vector3 = base + out * 0.34 + Vector3.UP * (tall - 0.35)
+		for i: int in 8:
+			_bar(st, hub + (out * cos(TAU * i / 8) + Vector3.UP * sin(TAU * i / 8)) * 0.27,
+				hub + (out * cos(TAU * (i + 1) / 8) + Vector3.UP * sin(TAU * (i + 1) / 8)) * 0.27, 0.018)
+		var head: Vector3 = last - Vector3.UP * 0.1
+		_bar(st, last, head, 0.02)
+		_cone(st, head - Vector3.UP * 0.34, 0.27, head, 0.05, IRON)
+		_cone(_lantern, head - Vector3.UP * 0.66, 0.13, head - Vector3.UP * 0.34, 0.27, Color.WHITE)
+		_box(st, head - Vector3.UP * 0.62, Vector3(0.025, 0.0, 0.0), Vector3(0.0, 0.0, 0.025), 0.0, 0.07, IRON)
+		var glow: Vector3 = head - Vector3.UP * 0.5
+		for flat: Vector3 in [Vector3(0.9, 0.0, 0.0), Vector3(0.0, 0.0, 0.9)]: # its halo in the humid air
+			var up: Vector3 = Vector3.UP * 0.9
+			_textured(_pools, glow - flat + up, glow + flat + up, glow + flat - up, glow - flat - up, 0.0, 1.0, 0.0, 1.0)
+		_pool(Vector3(head.x, base.y - (0.0 if double_arm else PARAPET_H) + DRAW_LIFT + 0.04, head.z), 4.2)
+
+func _bar(st: SurfaceTool, a: Vector3, b: Vector3, r: float) -> void:
+	var along: Vector3 = (b - a).normalized()
+	var x: Vector3 = along.cross(Vector3.UP if absf(along.y) < 0.9 else Vector3.RIGHT).normalized() * r
+	var y: Vector3 = along.cross(x).normalized() * r
+	_quad(st, a - x, b - x, b + x, a + x, IRON)
+	_quad(st, a - y, b - y, b + y, a + y, IRON)
+
+func _cone(st: SurfaceTool, low: Vector3, r0: float, high: Vector3, r1: float, col: Color) -> void:
+	for i: int in 8:
+		var a: Vector3 = Vector3(cos(TAU * i / 8), 0.0, sin(TAU * i / 8))
+		var b: Vector3 = Vector3(cos(TAU * (i + 1) / 8), 0.0, sin(TAU * (i + 1) / 8))
+		_quad(st, low + a * r0, low + b * r0, high + b * r1, high + a * r1, col)
+
+## The warm patch a lamp leaves on the deck (additive, off by day).
+func _pool(at: Vector3, r: float) -> void:
+	var x: Vector3 = Vector3(r, 0.0, 0.0)
+	var z: Vector3 = Vector3(0.0, 0.0, r)
+	_textured(_pools, at - x - z, at + x - z, at + x + z, at - x + z, 0.0, 1.0, 0.0, 1.0)
+
+func _finish_usman(info: Dictionary) -> void:
+	_lamp_glow = StandardMaterial3D.new()
+	_lamp_glow.albedo_color = Color(0.86, 0.78, 0.6)
+	_lamp_glow.emission_enabled = true
+	_lamp_glow.emission = Color(1.0, 0.76, 0.42)
+	_lamp_glow.emission_energy_multiplier = 0.0
+	_lamp_glow.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_add_mesh("LanternsUsman", _lantern, _lamp_glow)
+	_pool_glow = StandardMaterial3D.new()
+	_pool_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_pool_glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_pool_glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_pool_glow.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_pool_glow.albedo_texture = load("res://assets/textures/light_pool.png") as Texture2D
+	_add_mesh("PoolsUsman", _pools, _pool_glow)
+	(get_node("PoolsUsman") as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	showrooms = ShowroomKit.new()
+	showrooms.name = "Showrooms"
+	add_child(showrooms)
+	showrooms.build(info.get("showrooms", []) as Array)
+	_faces.append_array(showrooms.faces)
+	_update_usman()
+
+func _update_usman() -> void:
+	if _lamp_glow == null:
+		return
+	var night: float = SignGlow.amount(GameState.shift_minute, GameState.is_raining)
+	_lamp_glow.emission_energy_multiplier = 3.2 * night
+	var gain: float = StreetLights.additive_gain().x
+	_pool_glow.albedo_color = Color(1.0, 1.0, 1.0, minf(1.0, 3.0 * night * gain))
+	(get_node("PoolsUsman") as MeshInstance3D).visible = night > 0.02
+	showrooms.set_night(GameState.shift_minute, GameState.is_raining)

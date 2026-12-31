@@ -204,7 +204,8 @@ func _chunk_buildings(key: Vector2i) -> Array:
 	if file != null:
 		var parsed: Variant = JSON.parse_string(file.get_as_text())
 		if parsed is Dictionary:
-			buildings = (parsed as Dictionary).get("blds", [])
+			buildings = (parsed as Dictionary).get("blds", []).filter(
+				func(b: Dictionary) -> bool: return not b.has("x"))
 	_building_chunks[key] = buildings
 	return buildings
 

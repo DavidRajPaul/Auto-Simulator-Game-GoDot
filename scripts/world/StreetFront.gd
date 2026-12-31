@@ -107,6 +107,8 @@ func _build() -> void:
 ## The same bays the facade builds (WorldChunkStreamer._front_wall), so that every new board and
 ## awning sits on the shop painted behind it.
 func _building(b: Dictionary) -> void:
+	if b.has("x"):
+		return
 	var flat: Array = b["p"]
 	var pts: PackedVector2Array = PackedVector2Array()
 	for i: int in range(0, flat.size(), 2):

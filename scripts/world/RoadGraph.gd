@@ -70,8 +70,16 @@ func raise_decks(path: String) -> void:
 			e.cum[k] = total
 		e.length = total
 		e.raised = true
+		# The two-way deck is narrower than the street it rises from: one lane each way inside its walls.
+		if str(d["flyover"]) == Flyover.USMAN:
+			e.width = d["w"]
+			e.lanes_fwd = 1
+			e.lanes_back = 1
 		nodes[e.a].y = pts[0].y
 		nodes[e.b].y = pts[pts.size() - 1].y
+	for i: int in Flyover.closed_edges(path):
+		if i < edges.size():
+			edges[i].closed = true # side ramps not built yet: no traffic, route or hail
 	_seg_grid_built = false
 	_spawn_grid_built = false
 

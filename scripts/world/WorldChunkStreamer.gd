@@ -816,6 +816,8 @@ func _buildings(blds: Array, dress: Dictionary = {}, walls: Array = [], plot_wal
 	var roofs: PackedVector3Array = PackedVector3Array()
 	holder.set_meta("roofs", roofs)
 	for b: Dictionary in blds:
+		if b.has("x"):
+			continue # a footprint only: ShowroomKit.gd draws it (it still counts in the walk mask)
 		var flat: Array = b["p"]
 		var pts: PackedVector2Array = PackedVector2Array()
 		for i: int in range(0, flat.size(), 2):
