@@ -9,7 +9,11 @@ data/world/dress; its own rows carry a fifth field (MARK), so a second run repla
 import json
 import math
 import random
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from build_street_signs import TriGrid  # noqa: E402
 
 WORLD = Path(__file__).resolve().parents[2] / "data" / "world"
 # Wall runs (from the OSM outline), inset from the corners and gates; the side faces the street.
@@ -63,6 +67,7 @@ def main() -> int:
     keys = {chunk_of(x, z) for x in (x0 - 20, x1 + 20) for z in (z0 - 20, z1 + 20)}
     keys |= {chunk_of(x, z) for x, z, *_ in ((1830.0, -531.0), (1940.0, -574.0))}
     dress, blds, homes = {}, [], []
+    drawn = TriGrid()  # the drawn carriageway, which can be wider than the graph's width
     for i, j in keys:
         f = WORLD / "dress" / f"c_{i}_{j}.json"
         if f.exists():
@@ -75,11 +80,30 @@ def main() -> int:
             dress[(i, j)] = d
         c = WORLD / "chunks" / f"c_{i}_{j}.json"
         if c.exists():
-            for b in json.loads(c.read_text()).get("blds", []):
+            chunk = json.loads(c.read_text())
+            for kind, part in chunk.get("surf", {}).items():
+                if kind.removesuffix("_up") in ("road", "lane", "junction", "centre"):
+                    v, idx = part["v"], part["i"]
+                    for t in range(0, len(idx), 3):
+                        drawn.add(*[(v[2 * idx[t + m]], v[2 * idx[t + m] + 1]) for m in range(3)])
+            for b in chunk.get("blds", []):
                 p = b["p"]
                 blds.append(list(zip(p[0::2], p[1::2])))
                 if b.get("t") in ("ah", "hs", "ih", "tn", "ap") and b.get("fw"):
                     homes.append((blds[-1], b["fw"][0][0]))
+    # The hand-built street pieces (tools/art/temple_street.py): nothing parks into them.
+    for m in json.loads((WORLD / "landmark_models.json").read_text())["models"]:
+        if not m["id"].startswith("triplicane_"):
+            continue
+        mc, ms = math.cos(m["yaw"]), math.sin(m["yaw"])
+        for cx, _cy, cz, sx, _sy, sz, byaw in m["boxes"]:
+            c, s = math.cos(byaw), math.sin(byaw)
+            rect = []
+            for ux, uz in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                lx, lz = ux * (sx * 0.5 + 0.35), uz * (sz * 0.5 + 0.35)
+                px, pz = cx + lx * c + lz * s, cz - lx * s + lz * c
+                rect.append((m["x"] + px * mc + pz * ms, m["z"] - px * ms + pz * mc))
+            blds.append(rect)
     for x, z in BARRICADES:
         d = dress.get(chunk_of(x, z))
         if d is not None:
@@ -134,7 +158,7 @@ def main() -> int:
             d += rng.choice((0.8, 0.85, 0.9, 1.0, 3.2))
             x, z = ax + ux * d + nx * OUT_M, az + uz * d + nz * OUT_M
             yaw = math.atan2(-nx, -nz) + rng.uniform(0.25, 0.55)  # nose to the wall, at a slant
-            if free(x, z, 0.3):
+            if free(x, z, 0.3) and not drawn.hit(x, z, 0.15):
                 put(x, z, yaw, 0)
 
     for a, b, half in roads:
@@ -161,7 +185,7 @@ def main() -> int:
                     continue
                 if any(math.hypot(x - jx, z - jz) < 9.0 + hl for jx, jz in junctions):
                     continue
-                if free(x, z, hl):
+                if free(x, z, hl) and not drawn.hit(x, z, 0.0):
                     put(x, z, math.atan2(ux * side, uz * side), kind)
 
     for (i, j), d in dress.items():

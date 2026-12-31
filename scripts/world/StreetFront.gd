@@ -15,6 +15,8 @@ const TRADE_BOARDS: Array[Vector2i] = [Vector2i(0, 2), Vector2i(2, 3), Vector2i(
 const SIGN_COLS: int = 4
 const SIGN_ROWS: int = 8
 const DIR: String = "res://assets/textures/street/"
+## Real shop names at their map positions (tools/osm/place_real_names.py).
+const REAL_PLACES: String = "res://data/world/real_places.json"
 const GRANITE: Color = Color(0.52, 0.5, 0.47)
 const WOOD: Color = Color(0.4, 0.26, 0.15)
 const STEEL: Color = Color(0.3, 0.32, 0.34)
@@ -36,6 +38,8 @@ var _signs: StandardMaterial3D
 var _night_wait: float = 0.0
 var _service: PackedVector3Array = PackedVector3Array() # where a service cable meets a front
 var cables: int = 0
+var real_boards: Array[MeshInstance3D] = []
+var _real: StandardMaterial3D
 var _roads: Array = [] # [a, b, half width] near REGION
 var _cells: Dictionary = {} # Vector2i -> [solid, signs, cloth] as SurfaceTool
 var _cloth: ShaderMaterial
@@ -59,6 +63,7 @@ func _process(delta: float) -> void:
 		_night_wait = 1.0
 		var night: float = 1.0 - smoothstep(-0.05, 0.2, Atmosphere.sun_height(GameState.shift_minute))
 		_signs.emission_energy_multiplier = 0.6 * night
+		_real.emission_energy_multiplier = 0.6 * night
 		_cloth.set_shader_parameter("day", 1.0 - night)
 
 static func _hash(n: int) -> int:
@@ -96,6 +101,7 @@ func _build() -> void:
 	_pandal()
 	_cables()
 	_commit()
+	_real_places()
 
 ## The same bays the facade builds (WorldChunkStreamer._front_wall), so that every new board and
 ## awning sits on the shop painted behind it.
@@ -273,6 +279,38 @@ func _cable(a: Vector3, b: Vector3, sag: float) -> void:
 		_quad(st, [prev, p, p + up, prev + up], side, col, uv)
 		_quad(st, [prev, p, p + up, prev + up], -side, col, uv)
 		prev = p
+
+## One mesh a board (they are far apart), each drawn only near by.
+func _real_places() -> void:
+	_real = StandardMaterial3D.new()
+	_real.albedo_texture = load(DIR + "real_signs.png")
+	_real.emission_enabled = true
+	_real.emission_texture = _real.albedo_texture
+	_real.emission_energy_multiplier = 0.0
+	_real.roughness = 0.5
+	var data: Dictionary = JSON.parse_string(FileAccess.open(REAL_PLACES, FileAccess.READ).get_as_text())
+	var cell: Vector2 = Vector2(1.0 / float(data["cols"]), 1.0 / float(data["rows"]))
+	for b: Dictionary in data["boards"]:
+		var w: float = float(b["w"]) * 0.5
+		var h: float = float(b["h"]) * 0.5
+		var n: int = int(b["cell"])
+		var u0: Vector2 = Vector2(n % int(data["cols"]), n / int(data["cols"])) * cell
+		var out: Vector3 = Vector3(sin(float(b["yaw"])), 0.0, cos(float(b["yaw"])))
+		var f: Array = [Vector3.ZERO, Vector3.UP.cross(out), out]
+		var st: SurfaceTool = SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var q: Array = [_w(f, -w, h, 0.0), _w(f, w, h, 0.0), _w(f, w, -h, 0.0), _w(f, -w, -h, 0.0)]
+		_quad(st, q, out, Color.WHITE, [u0, u0 + Vector2(cell.x, 0), u0 + cell, u0 + Vector2(0, cell.y)])
+		var mi: MeshInstance3D = MeshInstance3D.new()
+		mi.mesh = st.commit()
+		mi.material_override = _real
+		mi.position = Vector3(float(b["x"]), float(b["y"]), float(b["z"]))
+		mi.visibility_range_end = VISIBLE_M
+		mi.visibility_range_end_margin = ViewRange.margin(VISIBLE_M)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.set_meta("place", str(b["name"]))
+		real_boards.append(mi)
+		add_child(mi)
 
 # --- geometry ------------------------------------------------------------------------------------
 

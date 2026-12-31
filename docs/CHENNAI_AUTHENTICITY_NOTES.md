@@ -52,8 +52,17 @@ Check both renderers: the Mobile renderer on phones and GL Compatibility.
 - `scripts/world/StreetFront.gd` adds name boards, cloth awnings, goods, ledges, umbrella stalls and the
   east gate pandal; `shaders/street_cloth.gdshader` moves the cloth with the wind and the auto's wake
   (a shader look, not a cloth solver; other vehicles do not disturb it).
-- Shop names are invented (`tools/art/make_street_front.py`). Never copy a real business name.
+- Shop names are invented (`tools/art/make_street_front.py`), except the few the owner asked for by name
+  (below).
 - Parked cars and share autos: `tools/osm/place_temple_parking.py` (lanes stay open); extra overhead cables are drawn by StreetFront.
 - East gate police barricades and doorstep kolams: same script.
 - Render checks must use the Mobile renderer (`--rendering-method mobile`, needs mesa-vulkan-drivers here):
   the Compatibility renderer drew parked vertex-painted cars as flat shapes (fixed in RoadsideParking).
+
+## Real places round the temple and on Triplicane High Road (31 Dec 2026, owner request)
+- `tools/art/temple_street.py`: the Athangi Swami Thirumaligai and its neighbours on South Mada Street, the
+  16-pillared mandapam, temple car and shed, police outpost, crowd railings and bamboo arch. Modelled by
+  hand; Street View was looked at only, nothing kept or traced.
+- `tools/osm/place_real_names.py`: real business names (`data/world/real_places.json`). **Before a store
+  release, get the owners' permission or change the names in that script and re-run it.** No logos, no
+  private people's names.

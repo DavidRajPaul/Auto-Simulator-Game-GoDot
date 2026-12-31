@@ -43,7 +43,10 @@ func _run() -> void:
 	var worst: float = 100.0
 	var tris: int = 0
 	var meshes: int = 0
+	_check("Real shop names stand at their places", front.real_boards.size() >= 8, str(front.real_boards.size()))
 	for mi: MeshInstance3D in front.get_children():
+		if mi in front.real_boards:
+			continue
 		meshes += 1
 		var v: PackedVector3Array = (mi.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 		tris += v.size() / 3

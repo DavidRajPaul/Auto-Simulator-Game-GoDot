@@ -150,6 +150,8 @@ The Marina lighthouse is **procedural** (`scripts/world/LandmarkKit.gd`) because
 
 `assets/models/landmarks/` (Nov 27, our own work, no licence terms): **San Thome Basilica** (`santhome_basilica.glb`, ~27k tris), the **Kapaleeshwarar temple** (`kapaleeshwarar_temple.glb`, ~98k tris: east 7-tier rajagopuram, west gopuram, shrine vimanas, mandapams, flagstaff, Nandi) and the tank's **neerazhi mandapam** (`kapaleeshwarar_tank_mandapam.glb`). Built by `tools/art/make_landmarks.py` from the owner's photos and published dimensions; one vertex-coloured mesh each (one draw call), placed by `data/world/landmark_models.json` through `scripts/world/LandmarkModels.gd`.
 
+`landmarks/triplicane_south_mada.glb` and `triplicane_east_end.glb` (31 Dec, our own work): the South Mada Street block and the temple's east corner, built by `tools/art/temple_street.py`. `textures/street/real_signs.png`: name boards of real places, made by `tools/osm/place_real_names.py` (our bundled fonts; the names belong to their owners, see docs/CHENNAI_AUTHENTICITY_NOTES.md).
+
 Credits: `models/CREDITS_models.md`, `models/city/CREDITS_city.md`, `models/people/CREDITS_people.md`, `models/people/CREDITS_static.md`, `models/traffic/CREDITS_static.md`.
 
 ### ✨ FX — `assets/fx/` (232 KB)

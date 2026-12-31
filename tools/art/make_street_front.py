@@ -2,7 +2,8 @@
 """Textures for StreetFront.gd: invented shop-name boards, cloth weave and a plaster/wood bump.
 
 Every name here is made up in the local style (Dec 31 owner request: realistic, but no real
-business). Do not replace one with a shop seen on a map or in a photo.
+business). The few real names the owner asked for later that day live apart, in
+tools/osm/place_real_names.py; keep this list invented.
 """
 from pathlib import Path
 
