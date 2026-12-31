@@ -709,3 +709,7 @@ plays it end to end.
 ### Ambient activity foundation (1.1)
 
 See [Ambient Activity Engine](docs/AMBIENT_ACTIVITY_ENGINE.md) for the opt-in pooled activity scheduler, budgets, tests and integration contract. PR #186 merged the unwired foundation; the tea kadai integration uses one pooled tea master while preserving static furnishing and its existing activation rules. Real-device acceptance remains pending.
+
+### Parotta kadai PBR showcase (art prototype)
+
+See [Parotta Showcase](docs/PAROTTA_SHOWCASE.md) for the original procedural PBR atlas and static furnished test scene. No map placement, master animation, or audio integration yet. Visual and device acceptance remain pending.
