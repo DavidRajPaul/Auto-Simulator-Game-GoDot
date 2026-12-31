@@ -59,6 +59,11 @@ PASSES = (
      "min_depth": MIN_DEPTH, "floors": ((0.6, 3, 3), (0.9, 6, 3), (1.01, 9, 3))},
     {"flag": 5, "roads": None, "box": (1740.0, -640.0, 2080.0, -460.0), "zone": "mylapore", "widths": (4.0, 8.0),
      "depths": (7.0, 13.0), "min_depth": 4.0, "floors": ((0.18, 1, 1), (0.5, 2, 1), (0.85, 3, 1), (1.01, 4, 1))},
+    # Dec 31: no gaps along Mylapore's Mada Streets (shops and houses up to the footpath).
+    {"flag": 6, "roads": ("South Mada Street", "East Mada Street", "North Mada Street", "West Mada Street"),
+     "box": (940.0, 1570.0, 1360.0, 1910.0), "zone": "mylapore", "widths": (4.0, 9.0), "depths": (7.0, 13.0),
+     "min_depth": 4.0, "floors": ((0.2, 1, 1), (0.65, 2, 1), (1.01, 3, 1)),
+     "water_margin": 10.0},  # the temple tank's side of the street stays open
 )
 
 
@@ -123,6 +128,9 @@ def frontage(cfg: dict) -> None:
         for poly in areas.get(kind, []):
             if len(poly) >= 3:
                 db.polygon([px(float(q[0]), float(q[1])) for q in poly], fill=1)
+                if kind == "water" and cfg.get("water_margin"):
+                    ring = [px(float(q[0]), float(q[1])) for q in poly]
+                    db.line(ring + ring[:1], fill=1, width=int(2 * cfg["water_margin"] / CELL))
     for model in load(WORLD / "landmark_models.json").get("models", []):
         for key in ("clear", "clear_fill"):
             if len(model.get(key, [])) >= 3:

@@ -152,6 +152,8 @@ The Marina lighthouse is **procedural** (`scripts/world/LandmarkKit.gd`) because
 
 `landmarks/triplicane_south_mada.glb` and `triplicane_east_end.glb` (31 Dec, our own work): the South Mada Street block and the temple's east corner, built by `tools/art/temple_street.py`. `textures/street/real_signs.png`: name boards of real places, made by `tools/osm/place_real_names.py` (our bundled fonts; the names belong to their owners, see docs/CHENNAI_AUTHENTICITY_NOTES.md).
 
+`landmarks/mylapore_mada_hotels.glb` (31 Dec, our own design, nothing copied from map imagery or photos): two separate buildings for Vasanta Bhavan and Hotel Karpagam on South Mada Street, built by `tools/art/mylapore_street.py`.
+
 Credits: `models/CREDITS_models.md`, `models/city/CREDITS_city.md`, `models/people/CREDITS_people.md`, `models/people/CREDITS_static.md`, `models/traffic/CREDITS_static.md`.
 
 ### ✨ FX — `assets/fx/` (232 KB)

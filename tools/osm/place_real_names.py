@@ -37,13 +37,13 @@ SHOPS = [
 # Mylapore's Mada Streets, from published addresses (news and shop listings, not from a map
 # service). Door numbers give the street, not the spot: "t" (0 = west end) is an ESTIMATE to be
 # corrected by someone who knows the street. "side": +1 = south kerb, -1 = north kerb.
-# South Mada door numbers (published): Cothas 1, Ratna Cafe 37, Vasanta Bhavan 41, Hotel Karpagam 41.
+# South Mada door numbers (published): Ratna Cafe 37, Vasanta Bhavan 41, Hotel Karpagam 41.
 # Assumes numbering starts at the east end.
 STREETS = [
+    # East Mada: t counts from the south end. Cothas moved here from South Mada in March 2026.
+    {"ta": "காளத்தி ரோஸ் மில்க் கடை", "en": "KALATHI ROSE MILK SHOP", "street": "East Mada Street", "t": 0.12, "side": 1, "style": 0},
     {"ta": "ரத்னா கஃபே", "en": "RATNA CAFE", "street": "South Mada Street", "t": 0.66, "side": 1, "style": 3},
-    {"ta": "நம்ம வீடு வசந்த பவன்", "en": "NAMMA VEEDU VASANTA BHAVAN", "street": "South Mada Street", "t": 0.55, "side": 1, "style": 0},
-    {"ta": "ஹோட்டல் கற்பகம் இன்டர்நேஷனல்", "en": "HOTEL KARPAGAM INTERNATIONAL", "above": "NAMMA VEEDU VASANTA BHAVAN", "street": "South Mada Street", "t": 0.55, "side": 1, "style": 6},
-    {"ta": "கோத்தாஸ் காபி", "en": "COTHAS COFFEE", "street": "South Mada Street", "t": 0.90, "side": 1, "style": 3},
+    {"ta": "கோத்தாஸ் காபி", "en": "COTHAS COFFEE", "street": "East Mada Street", "t": 0.55, "side": 1, "style": 3},
     {"ta": "நியூ மயிலை ஸ்டேஷனரி", "en": "NEW MYLAI STATIONERY", "street": "South Mada Street", "t": 0.30, "side": 1, "style": 1},
     {"ta": "டப்பா செட்டி கடை", "en": "DABBA CHETTY SHOP", "street": "North Mada Street", "t": 0.25, "side": -1, "style": 2},
     {"ta": "செல்வி ஸ்டோர்ஸ்", "en": "SELVI STORES", "street": "North Mada Street", "t": 0.50, "side": -1, "style": 5},
@@ -51,6 +51,10 @@ STREETS = [
 ]
 # Boards on the hand-built fronts (tools/art/temple_street.py): x along that model, height, out.
 BUILT = [
+    {"ta": "ஹோட்டல் கற்பகம் இன்டர்நேஷனல்", "en": "HOTEL KARPAGAM INTERNATIONAL", "model": "mylapore_mada_hotels",
+     "local": (-7.3, 3.75, -0.36), "w": 6.4, "h": 1.0, "style": 6},
+    {"ta": "நம்ம வீடு வசந்த பவன்", "en": "NAMMA VEEDU VASANTA BHAVAN", "model": "mylapore_mada_hotels",
+     "local": (4.5, 3.75, -0.36), "w": 5.8, "h": 1.0, "style": 0},
     {"ta": "ஸ்ரீ பார்த்தசாரதி சுவாமி ஸ்டோர்ஸ்", "en": "SRI PARTHASARATHY SWAMY STORES", "model": "triplicane_south_mada",
      "local": (15.55, 2.85, -0.14), "w": 2.7, "h": 0.7, "style": 4},
     {"ta": "ஸ்ரீமத் அத்தங்கி ஸ்வாமி திருமாளிகை", "en": "", "model": "triplicane_south_mada",
