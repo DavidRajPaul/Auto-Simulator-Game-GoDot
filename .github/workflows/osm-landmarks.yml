@@ -1,0 +1,33 @@
+name: OSM Landmark Outlines
+
+# Downloads landmark site outlines (tools/osm/fetch_landmark_outlines.py) and commits them
+# to the branch it runs on.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - tools/osm/fetch_landmark_outlines.py
+      - .github/workflows/osm-landmarks.yml
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Fetch outlines (Overpass)
+        working-directory: tools/osm
+        run: python3 fetch_landmark_outlines.py
+      - name: Commit results
+        run: |
+          git config user.name "osm-import[bot]"
+          git config user.email "osm-import@users.noreply.github.com"
+          git add data/osm/landmark_outlines.json
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "data(osm): landmark outlines (© OpenStreetMap contributors, ODbL)"
+          git pull --rebase
+          git push
