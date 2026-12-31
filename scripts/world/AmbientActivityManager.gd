@@ -230,8 +230,9 @@ func _candidates(player: Vector3, hour: float, dt: float, visibility: Callable) 
 				if site.hidden_s >= maxf(0.0, budget.offscreen_grace_seconds):
 					continue
 		if active and pool.switch_margin_m >= 0.0:
-			var biased: float = maxf(0.0, sqrt(distance_sq) - pool.switch_margin_m)
-			site.score = biased * biased
+			var biased: float = sqrt(distance_sq) - pool.switch_margin_m
+			# Preserve the sign: within the switch margin even a zero-distance challenger loses.
+			site.score = biased * absf(biased)
 		else:
 			site.score = distance_sq * (held if active else 1.0)
 		result.append(site)

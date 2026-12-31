@@ -131,7 +131,7 @@ func _sync_sites() -> void:
 	for i: int in stalls.size():
 		if not _registered[i]:
 			continue
-		if not is_instance_valid(stalls[i]):
+		if not is_instance_valid(stalls[i]) or not stalls[i].is_inside_tree():
 			manager.unregister_site(_site_id(i))
 			_registered[i] = false
 			continue
