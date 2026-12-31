@@ -71,7 +71,7 @@ func raise_decks(path: String) -> void:
 		e.length = total
 		e.raised = true
 		# The two-way deck is narrower than the street it rises from: one lane each way inside its walls.
-		if str(d["flyover"]) == Flyover.USMAN:
+		if Flyover.CITY.has(str(d["flyover"])):
 			e.width = d["w"]
 			e.lanes_fwd = 1
 			e.lanes_back = 1

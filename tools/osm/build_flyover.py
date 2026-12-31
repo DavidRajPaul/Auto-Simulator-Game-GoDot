@@ -34,8 +34,14 @@ USMAN_FEET = [(-2875, 494), (-3052, 2212)]
 # The Burkit Road side ramps sit on top of the main deck in the map: closed until they are built.
 USMAN_CLOSED = [((-3104, 1483), (-3048, 1295)), ((-3117, 1512), (-3104, 1483)),
                 ((-2998, 1129), (-3026, 1241)), ((-3026, 1241), (-3028, 1256))]
+# North Usman Road to Mahalingapuram Main Road: the two mapped bridge ways and the short approaches.
+MAHALINGAPURAM_FEET = [(-2705, -317), (-2628, -749)]
+MAHALINGAPURAM = [((-2705, -317), (-2702, -329)), ((-2702, -329), (-2662, -473)),
+                  ((-2662, -473), (-2629, -728)), ((-2629, -728), (-2628, -749))]
 FLYOVERS = [{"name": "Anna Flyover", "edges": ANNA, "feet": FEET},
-            {"name": "Usman Road Flyover", "edges": USMAN, "feet": USMAN_FEET, "w": 8.5, "lamps": 2.5}]
+            {"name": "Usman Road Flyover", "edges": USMAN, "feet": USMAN_FEET, "w": 8.5, "lamps": 2.5},
+            {"name": "Mahalingapuram Flyover", "edges": MAHALINGAPURAM, "feet": MAHALINGAPURAM_FEET, "w": 7.5,
+             "lamps": 2.5}]
 
 
 def near(p, q) -> bool:
@@ -282,6 +288,8 @@ def main() -> int:
     extras = scenery(graph, [d for d in decks if d["flyover"] == "Anna Flyover"])
     usman = [d for d in decks if d["flyover"] == "Usman Road Flyover"]
     extras["usman"] = usman_road.build(graph, usman, {d["edge"] for d in usman} | set(closed))
+    mahalingapuram = [d for d in decks if d["flyover"] == "Mahalingapuram Flyover"]
+    extras["usman"]["under"] += usman_road.under_deck(graph, mahalingapuram)
     extras["closed"] = closed
     extras.update({"_note": "made by tools/osm/build_flyover.py", "decks": decks})
     (WORLD / "flyovers.json").write_text(json.dumps(extras, separators=(",", ":")) + "\n")

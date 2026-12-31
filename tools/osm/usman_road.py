@@ -49,13 +49,13 @@ def seg_gap(x, z, a, b):
 class Ground:
     """The ground roads near the flyover, for keeping buildings and stalls off them."""
 
-    def __init__(self, graph, skip, south=1550):
+    def __init__(self, graph, skip, box=(-3250, -2750, 350, 1550)):
         self.segs = []
         for i, e in enumerate(graph["edges"]):
             if i in skip:
                 continue
             for a, b in zip(e["pts"], e["pts"][1:]):
-                if -3250 < a[0] < -2750 and 350 < a[1] < south:
+                if box[0] < a[0] < box[1] and box[2] < a[1] < box[3]:
                     self.segs.append((a, b, e["w"] / 2))
 
     def gap(self, x, z):
@@ -257,7 +257,10 @@ def _cross(graph, decks, step):
 def under_deck(graph, decks):
     """The space under the bridge: a railed strip (each side as wide as the roads leave) full of
     parked two-wheelers. Returns the rail samples [x, z, ux, uz, left, right] (0 = no rail)."""
-    ground = Ground(graph, {d["edge"] for d in decks}, south=2300)
+    xs = [p[0] for d in decks for p in d["pts"]]
+    zs = [p[2] for d in decks for p in d["pts"]]
+    box = (min(xs) - 150, max(xs) + 150, min(zs) - 100, max(zs) + 100)
+    ground = Ground(graph, {d["edge"] for d in decks}, box)
     rails = []
     for x, y, z, ux, uz in _cross(graph, decks, 2.5):
         width = []
@@ -291,13 +294,12 @@ def under_deck(graph, decks):
     for path in sorted((WORLD / "dress").glob("*.json")):
         data = json.loads(path.read_text())
         rows = data.get("parking", [])
-        keep = [r for r in rows if not (abs(r[0] + 2970) < 300 and abs(r[1] - 1350) < 950
-                                        and _under(r[0], r[1], decks))]
+        keep = [r for r in rows if not _under(r[0], r[1], decks)]
         new = keep + bikes.get(path.stem, [])
         if new != rows:
             data["parking"] = new
             path.write_text(json.dumps(data, separators=(",", ":")))
-    print(f"usman: {sum(map(len, bikes.values()))} two-wheelers parked under the deck")
+    print(f"{sum(map(len, bikes.values()))} two-wheelers parked under a deck")
     return rails
 
 

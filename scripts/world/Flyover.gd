@@ -24,6 +24,8 @@ const ARCH_WALL: Color = Color(0.8, 0.68, 0.47)
 const GLASS: Color = Color(0.2, 0.24, 0.3)
 const DARK: Color = Color(0.16, 0.16, 0.17)
 const USMAN: String = "Usman Road Flyover"
+## Two-way city bridges built with the T. Nagar kit (divider, heritage posts, railed underside).
+const CITY: Array[String] = [USMAN, "Mahalingapuram Flyover"]
 const STEEL: Color = Color(0.36, 0.46, 0.56)
 const IRON: Color = Color(0.09, 0.09, 0.1)
 const BARRICADE: Color = Color(0.93, 0.42, 0.06)
@@ -94,7 +96,7 @@ func build(path: String, graph: RoadGraph, road_material: Material) -> void:
 	for usman: bool in [false, true]:
 		_decks.clear()
 		for d: Dictionary in all:
-			if (str(d["flyover"]) == USMAN) == usman:
+			if CITY.has(str(d["flyover"])) == usman:
 				_decks.append({"pts": d["pts"], "half": float(d["w"]) * 0.5})
 		if not _decks.is_empty():
 			_build_one(data, road_material, usman)

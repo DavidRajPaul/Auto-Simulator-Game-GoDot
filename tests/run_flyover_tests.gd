@@ -15,7 +15,7 @@ func _ready() -> void:
 	var graph: RoadGraph = RoadGraph.from_json_file("res://data/world/road_graph.json")
 	var decks: Array[Dictionary] = Flyover.read("res://data/world/flyovers.json")
 	var usman: Array[Dictionary] = decks.filter(func(d: Dictionary) -> bool: return d["flyover"] == Flyover.USMAN)
-	_check("both flyovers have decks", decks.size() == 16 and usman.size() == 8, "%d %d" % [decks.size(), usman.size()])
+	_check("all three flyovers have decks", decks.size() == 20 and usman.size() == 8, "%d %d" % [decks.size(), usman.size()])
 	var top: float = 0.0
 	var steepest: float = 0.0
 	var all_raised: bool = true
@@ -58,13 +58,13 @@ func _ready() -> void:
 			# Driving along the deck meets no wall at bumper height. A two-way deck has its divider down
 			# the middle, so look along each side of it.
 			var lane: Vector3 = Vector3.ZERO
-			if d["flyover"] == Flyover.USMAN:
+			if Flyover.CITY.has(d["flyover"]):
 				lane = (pts[k + 1] - p).cross(Vector3.UP).normalized() * 2.0
 			var a: Vector3 = pts[k] + lane + Vector3.UP * 0.55
 			var b: Vector3 = pts[k + 1] + lane + Vector3.UP * 0.55
 			if not space.intersect_ray(PhysicsRayQueryParameters3D.create(a, b)).is_empty():
 				walls.append(str(Vector3i(p)))
-	for d: Dictionary in usman:
+	for d: Dictionary in decks.filter(func(d: Dictionary) -> bool: return Flyover.CITY.has(d["flyover"])):
 		var ei: int = d["edge"]
 		for lane: int in graph.sub_lane_count(ei, 1):
 			if absf(graph.sub_lane_offset(ei, 1, lane)) > float(d["w"]) * 0.5 - 0.6:
@@ -78,7 +78,8 @@ func _ready() -> void:
 		var e: RoadGraph.Edge = graph.edges[ei]
 		var by_gemini: bool = absf(e.points[0].x + 900.0) <= 500.0 and absf(e.points[0].z + 350.0) <= 500.0
 		var by_usman: bool = absf(e.points[0].x + 2970.0) <= 250.0 and absf(e.points[0].z - 1350.0) <= 900.0
-		if e.raised or e.closed or not (by_gemini or by_usman):
+		var by_mahalingapuram: bool = absf(e.points[0].x + 2665.0) <= 100.0 and absf(e.points[0].z + 530.0) <= 260.0
+		if e.raised or e.closed or not (by_gemini or by_usman or by_mahalingapuram):
 			continue
 		var s: float = 6.0
 		while s < e.length - 6.0:
