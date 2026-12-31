@@ -25,6 +25,8 @@ from make_street_front import LATIN, STYLES, TAMIL, fitted  # noqa: E402
 WORLD = ROOT / "data" / "world"
 ORIGIN_LAT, ORIGIN_LON = 13.049, 80.259
 W, H, COLS, ROWS = 512, 128, 2, 9
+BW, BH = 256, 512  # one side-projecting (blade) sign, drawn under the boards in the same atlas
+STREET_FRONT = (1740.0, -640.0, 2080.0, -460.0)  # StreetFront.REGION: it hangs its own awnings
 
 # Shops: map position (lat, lon); the board snaps to the nearest front wall there.
 SHOPS = [
@@ -67,9 +69,30 @@ BUILT = [
 PLAIN = [((194, 212, 230), (34, 44, 120))]  # painted straight on the mutt's wall
 
 
-def atlas(entries, boards) -> None:
+def blade_cell(p: dict) -> Image.Image:
+    """A tall sign: one word a line, Tamil above English."""
+    bg, fg = (STYLES + PLAIN)[p["style"]]
+    cell = Image.new("RGB", (BW, BH), bg)
+    d = ImageDraw.Draw(cell)
+    d.rectangle([6, 6, BW - 7, BH - 7], outline=fg, width=4)
+    lines = [(w, TAMIL, 58) for w in p["ta"].split()] + [(w, LATIN, 36) for w in p["en"].split()]
+    step = min(72, (BH - 48) / len(lines))
+    top = (BH - step * len(lines)) / 2
+    for k, (word, face, size) in enumerate(lines):
+        d.text((BW / 2, top + step * (k + 0.5)), word, font=fitted(d, word, face, min(size, int(step * 0.8)), BW - 30),
+               fill=fg, anchor="mm", stroke_width=1, stroke_fill=fg)
+    return cell
+
+
+def atlas(entries, boards) -> float:
     """Each cell is drawn at its board's own shape, then fitted to the cell, so text never squashes."""
-    img = Image.new("RGB", (COLS * W, ROWS * H))
+    blades = [b for b in boards if "blade" in b]
+    per_row = COLS * W // BW
+    img = Image.new("RGB", (COLS * W, ROWS * H + math.ceil(len(blades) / per_row) * BH))
+    for n, b in enumerate(blades):
+        x, y = (n % per_row) * BW, ROWS * H + (n // per_row) * BH
+        img.paste(blade_cell(entries[b["cell"]]), (x, y))
+        b["blade_uv"] = [x / img.width, y / img.height, BW / img.width, BH / img.height]
     for board in boards:
         i = board["cell"]
         p = entries[i]
@@ -86,6 +109,7 @@ def atlas(entries, boards) -> None:
             d.text((cw / 2, 96), en, font=fitted(d, en, LATIN, 40, cw - 30), fill=fg, anchor="mm", stroke_width=1, stroke_fill=fg)
         img.paste(cell.resize((W, H), Image.LANCZOS), ((i % COLS) * W, (i // COLS) * H))
     img.save(ROOT / "assets" / "textures" / "street" / "real_signs.png")
+    return img.height / H  # "rows": one board cell's height as a fraction of the image
 
 
 def walls_near(x: float, z: float):
@@ -97,6 +121,8 @@ def walls_near(x: float, z: float):
             if not f.exists():
                 continue
             for b in json.loads(f.read_text()).get("blds", []):
+                if b.get("sb"):
+                    continue
                 pts = list(zip(b["p"][0::2], b["p"][1::2]))
                 area = sum(pts[k - 1][0] * pts[k][1] - pts[k][0] * pts[k - 1][1] for k in range(len(pts)))
                 for wall in b.get("fw", []):
@@ -215,15 +241,24 @@ def main() -> None:
             yaw = math.atan2(n[0], n[1])
         boards.append({"name": p["en"] or p["ta"], "x": round(x, 2), "y": round(y, 2), "z": round(z, 2),
                        "yaw": round(yaw, 4), "w": round(w, 2), "h": round(h, 2), "cell": i})
+        if "model" not in p and "above" not in p:
+            out_x, out_z = math.sin(yaw), math.cos(yaw)
+            mx, mz = (a[0] + c_[0]) / 2, (a[1] + c_[1]) / 2
+            if height >= 6.3:  # a sign sticking out near one end of the wall
+                t = 0.35 / length
+                boards[-1]["blade"] = [round(a[0] + (c_[0] - a[0]) * t, 2), 5.15, round(a[1] + (c_[1] - a[1]) * t, 2)]
+            if not (STREET_FRONT[0] <= mx <= STREET_FRONT[2] and STREET_FRONT[1] <= mz <= STREET_FRONT[3]):
+                boards[-1]["awning"] = [round(mx, 2), round(mz, 2), round(min(length - 0.2, 7.0), 2),
+                                        [round(v / 255, 3) for v in (STYLES + PLAIN)[p["style"]][0]]]
         if "street" in p and "above" not in p:
             # A plain band over the names painted into the facade, the whole width of the wall:
             # [x, y, z, width, height]. It sits behind the awnings.
             boards[-1]["band"] = [round((a[0] + c_[0]) / 2 + n[0] * 0.2, 2), 3.25,
                                   round((a[1] + c_[1]) / 2 + n[1] * 0.2, 2), round(length - 0.1, 2), 1.74]
     mark_open([(walls_of[p["en"]], p["front"]) for p in entries if "front" in p and p["en"] in walls_of])
-    atlas(entries, boards)
+    rows = atlas(entries, boards)
     (WORLD / "real_places.json").write_text(json.dumps(
-        {"_note": "made by tools/osm/place_real_names.py", "cols": COLS, "rows": ROWS, "boards": boards},
+        {"_note": "made by tools/osm/place_real_names.py", "cols": COLS, "rows": rows, "boards": boards},
         indent=1, ensure_ascii=False) + "\n")
     print(f"{len(boards)} name boards")
 

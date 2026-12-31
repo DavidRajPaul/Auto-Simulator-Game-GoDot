@@ -43,11 +43,16 @@ func _run() -> void:
 	var worst: float = 100.0
 	var tris: int = 0
 	var meshes: int = 0
+	var far_meshes: int = 0 # awnings over named shops elsewhere (Mylapore, Triplicane High Road)
 	_check("Real shop names stand at their places", front.real_boards.size() >= 8, str(front.real_boards.size()))
 	for mi: MeshInstance3D in front.get_children():
 		if mi in front.real_boards:
 			continue
-		meshes += 1
+		var mid: Vector3 = mi.mesh.get_aabb().get_center()
+		if StreetFront.REGION.grow(StreetFront.CELL_M).has_point(Vector2(mid.x, mid.z)):
+			meshes += 1
+		else:
+			far_meshes += 1
 		var v: PackedVector3Array = (mi.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 		tris += v.size() / 3
 		for p: Vector3 in v:
@@ -56,6 +61,7 @@ func _run() -> void:
 	_check("Nothing below head height stands on a carriageway", worst > 0.0, "%.2f m" % worst)
 	_check("Triangle budget (under 90k in the whole area)", tris < 90000, str(tris))
 	_check("Few meshes, so few draw calls", meshes <= 60, str(meshes))
+	_check("Named shops elsewhere add few meshes", far_meshes <= 40, str(far_meshes))
 	for s: Vector3 in StreetFront.STALLS:
 		_check("Stall at %d, %d is off the road" % [int(s.x), int(s.y)], front.clearance(Vector2(s.x, s.y)) > 1.1,
 			"%.2f" % front.clearance(Vector2(s.x, s.y)))

@@ -100,6 +100,7 @@ func _build() -> void:
 		_stall(Vector3(s.x, 0.0, s.y), s.z)
 	_pandal()
 	_cables()
+	_real_cloth()
 	_commit()
 	_real_places()
 
@@ -281,6 +282,36 @@ func _cable(a: Vector3, b: Vector3, sag: float) -> void:
 		_quad(st, [prev, p, p + up, prev + up], -side, col, uv)
 		prev = p
 
+## Cloth awnings (they move with the wind and the auto) over the named shops away from the temple,
+## and the brackets of their side signs.
+func _real_cloth() -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.open(REAL_PLACES, FileAccess.READ).get_as_text())
+	for b: Dictionary in data["boards"]:
+		var out: Vector3 = Vector3(sin(float(b["yaw"])), 0.0, cos(float(b["yaw"])))
+		var side: Vector3 = Vector3.UP.cross(out)
+		if b.has("awning"):
+			var a: Array = b["awning"]
+			var col: Color = Color(float(a[3][0]), float(a[3][1]), float(a[3][2]))
+			_awning([Vector3(float(a[0]), 0.0, float(a[1])), side, out], float(a[2]), 2.85, 2.4, 1.2, col,
+				col.lerp(Color(0.92, 0.9, 0.82), 0.7), float(int(b["cell"]) % 10) / 10.0)
+		if b.has("blade"):
+			var p: Vector3 = Vector3(float(b["blade"][0]), 0.0, float(b["blade"][2]))
+			var y: float = float(b["blade"][1])
+			for dy: float in [-0.8, 0.8]:
+				_box([p, side, out], Vector3(0.0, y + dy, 0.12), Vector3(0.05, 0.05, 0.24), STEEL)
+
+## A sign that sticks out from the wall, readable from both ways along the street.
+func _blade(st: SurfaceTool, b: Dictionary, origin: Vector3, out: Vector3) -> void:
+	var at: Vector3 = Vector3(float(b["blade"][0]), float(b["blade"][1]), float(b["blade"][2])) - origin + out * 0.65
+	var u0: Vector2 = Vector2(float(b["blade_uv"][0]), float(b["blade_uv"][1]))
+	var size: Vector2 = Vector2(float(b["blade_uv"][2]), float(b["blade_uv"][3]))
+	for n: Vector3 in [Vector3.UP.cross(out), -Vector3.UP.cross(out)]:
+		var right: Vector3 = Vector3.UP.cross(n) * 0.45
+		var up: Vector3 = Vector3(0.0, 0.95, 0.0)
+		var c: Vector3 = at + n * 0.03
+		_quad(st, [c - right + up, c + right + up, c + right - up, c - right - up], n, Color.WHITE,
+			[u0, u0 + Vector2(size.x, 0), u0 + size, u0 + Vector2(0, size.y)])
+
 ## One mesh a board (they are far apart), each drawn only near by.
 func _real_places() -> void:
 	_real = StandardMaterial3D.new()
@@ -309,6 +340,8 @@ func _real_places() -> void:
 			var bg: Vector2 = u0 + cell * Vector2(0.004, 0.02)
 			_quad(st, [at + _w(f, -bw, bh, 0.0), at + _w(f, bw, bh, 0.0), at + _w(f, bw, -bh, 0.0), at + _w(f, -bw, -bh, 0.0)],
 				out, Color.WHITE, [bg, bg, bg, bg])
+		if b.has("blade"):
+			_blade(st, b, Vector3(float(b["x"]), float(b["y"]), float(b["z"])), out)
 		var mi: MeshInstance3D = MeshInstance3D.new()
 		mi.mesh = st.commit()
 		mi.material_override = _real

@@ -63,7 +63,10 @@ PASSES = (
     {"flag": 6, "roads": ("South Mada Street", "East Mada Street", "North Mada Street", "West Mada Street"),
      "box": (940.0, 1570.0, 1360.0, 1910.0), "zone": "mylapore", "widths": (4.0, 9.0), "depths": (7.0, 13.0),
      "min_depth": 4.0, "floors": ((0.2, 1, 1), (0.65, 2, 1), (1.01, 3, 1)),
-     "water_margin": 10.0},  # the temple tank's side of the street stays open
+     "water_margin": 10.0,  # the temple tank's side of the street stays open
+     # Plots the fill skips because a street prop stands in front: a house set back behind it
+     # (East Mada tea stall, beside Kalathi). Corners: front, front, back, back.
+     "set_back": [[(1305.2, 1854.7), (1301.5, 1864.5), (1307.1, 1866.6), (1310.8, 1856.8)]]},
 )
 
 
@@ -273,6 +276,8 @@ def frontage(cfg: dict) -> None:
                     depth -= 2.0
                 k = end + 1 if placed else k + 2
 
+    lots += [(q, math.dist(q[0], q[1])) for q in cfg.get("set_back", [])]
+
     # Write the lots, removing infill they overlap.
     def tri_area(q):
         return sum(q[i - 1][0] * q[i][1] - q[i][0] * q[i - 1][1] for i in range(len(q))) / 2.0
@@ -312,6 +317,8 @@ def frontage(cfg: dict) -> None:
         floors = next(base + int(heights_rng.random() * spread) for limit, base, spread in cfg["floors"] if r < limit)
         bld = {"p": [round(v, 2) for p in q for v in p], "h": round(floors * 3.2 + heights_rng.uniform(0.2, 1.2), 2), "k": "",
                "z": zone, "s": heights_rng.randrange(9973), "f": flag}
+        if any(set(map(tuple, q)) == set(s) for s in cfg.get("set_back", [])):
+            bld["sb"] = 1  # behind a street prop: no named shop goes here
         f = WORLD / "chunks" / f"c_{int(math.floor(cx / size))}_{int(math.floor(cz / size))}.json"
         if f not in chunks:
             continue

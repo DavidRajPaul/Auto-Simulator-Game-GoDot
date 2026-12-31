@@ -1371,7 +1371,7 @@ func _front_wall(m: MeshBuf, a: Vector2, c: Vector2, n2: Vector2, h: float, tint
 		_quad(m, p0, p1, 0.0, ground_top, n, tint, Vector2(0.0, 0.0), Vector2(1.0, ground_top / FLOOR_M), gcell)
 		var is_shop: bool = BuildingStyles.SHOPS.has(gcell)
 		# Round the temple, StreetFront.gd hangs cloth awnings instead of this flat one.
-		if rich and is_shop and bay_w >= 2.6 and not (dressing_enabled and StreetFront.REGION.has_point(p0)):
+		if rich and is_shop and bay_w >= 2.6 and not st.has("open") and not (dressing_enabled and StreetFront.REGION.has_point(p0)):
 			if BuildingStyles.h01(seed_i + k * 5, 53) < 0.6:
 				var col: Color = AWNING_COLOURS[int(BuildingStyles.h01(seed_i + k * 11, 54) * float(AWNING_COLOURS.size())) % AWNING_COLOURS.size()]
 				_awning(m, p0 + along * 0.12, p1 - along * 0.12, n2, 2.95, 2.5, 1.35, col)
