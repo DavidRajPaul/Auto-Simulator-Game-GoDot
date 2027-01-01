@@ -434,6 +434,9 @@ func _ready() -> void:
 	_build_areas()
 	SignalBus.surface_height_provider = surface_height
 	SignalBus.road_condition_provider = drawn_road_condition
+	# Optional cinematic effects (off unless switched on in Settings on the High preset).
+	add_child(RoadReflection.new(self, _street_mat))
+	add_child(SunShafts.new(self))
 	SignalBus.walkable_provider = is_walkable
 	SignalBus.street_spots_provider = street_spots
 	SignalBus.ground_snap_requested.connect(request_ground_snap)
@@ -678,6 +681,7 @@ func _build_chunk(k: Vector2i) -> Node3D:
 		var mi: MeshInstance3D = MeshInstance3D.new()
 		mi.name = "Roads"
 		mi.mesh = mesh
+		mi.layers = RoadReflection.UNREFLECTED_LAYER
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(mi)
 	var blds: Array = data.get("blds", [])
@@ -2626,6 +2630,7 @@ func _build_ground() -> void:
 	_ground_mat.set_shader_parameter("fixed_colour", GROUND_COLOUR)
 	plane.material = _ground_mat
 	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.layers = RoadReflection.UNREFLECTED_LAYER
 	mi.mesh = plane
 	mi.position = Vector3((float(b[0]) + float(b[2])) * 0.5, GROUND_VISUAL_Y, (float(b[1]) + float(b[3])) * 0.5)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

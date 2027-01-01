@@ -4,6 +4,11 @@ extends Node
 ##   ROAD_LOCS=a,b     subset of LOCS      ROAD_WEATHER=a,b  subset of WEATHER
 ##   ROAD_CAMS=a,b     close,driver,chase  ROAD_GFX=0|1|2    graphics preset (default 1)
 ##   ROAD_BENCH=N      instead of pictures, time N frames per view (software GPU: relative only)
+##   ROAD_FX=a,b       switch on reflections and/or shafts (needs ROAD_GFX=2)
+##   ROAD_YAW=rad      override the heading (the sunset sun is at 1.91, the sunrise sun at -1.91)
+##   ROAD_TAG=name     appended to the picture names
+##   ROAD_CLIP=N       instead of stills, N driver-eye frames along a camera path with a swerve
+##                     (first weather, each location), for before/after clips
 ## Traffic, people and the HUD are hidden so two builds differ only in what they draw of the city.
 ##   xvfb-run -a godot --path . --rendering-method mobile --fixed-fps 60 res://tests/shot_road.tscn
 
@@ -25,6 +30,7 @@ const WEATHER: Dictionary = {
 	"after_rain": [780.0, 0.25, false, 1.0],
 	"night": [1290.0, 0.0, false, 0.0],
 	"rain_night": [1290.0, 1.0, true, 1.0],
+	"wet_evening": [1060.0, 0.2, false, 1.0],
 }
 const CAMS: PackedStringArray = ["close", "driver", "chase"]
 
@@ -42,6 +48,9 @@ func _run() -> void:
 	seed(20270101)
 	GameState.reset_profile()
 	GameState.set_setting("graphics", int(OS.get_environment("ROAD_GFX")) if OS.has_environment("ROAD_GFX") else 1)
+	var fx: PackedStringArray = OS.get_environment("ROAD_FX").split(",")
+	GameState.settings["fx_reflections"] = "reflections" in fx
+	GameState.settings["fx_light_shafts"] = "shafts" in fx
 	_city = (load("res://scenes/main_chennai.tscn") as PackedScene).instantiate()
 	add_child(_city)
 	for i: int in 20:
@@ -64,7 +73,7 @@ func _run() -> void:
 	for loc: String in _list("ROAD_LOCS", PackedStringArray(LOCS.keys())):
 		var l: Array = LOCS[loc]
 		var at: Vector3 = Vector3(float(l[0]), 0.0, float(l[1]))
-		var basis: Basis = Basis(Vector3.UP, float(l[2]))
+		var basis: Basis = Basis(Vector3.UP, float(OS.get_environment("ROAD_YAW")) if OS.has_environment("ROAD_YAW") else float(l[2]))
 		var fwd: Vector3 = -basis.z
 		SignalBus.teleport_requested.emit(Transform3D(basis, at + Vector3(0, 0.9, 0)))
 		SignalBus.player_pose_updated.emit(at, fwd)
@@ -77,6 +86,9 @@ func _run() -> void:
 			(c as CanvasLayer).visible = false
 		for w: String in _list("ROAD_WEATHER", PackedStringArray(WEATHER.keys())):
 			_weather(WEATHER[w] as Array)
+			if OS.has_environment("ROAD_CLIP"):
+				await _clip(WEATHER[w] as Array, at, fwd, out.path_join("%s%s" % [loc, OS.get_environment("ROAD_TAG")]))
+				break
 			for cam_name: String in _list("ROAD_CAMS", CAMS):
 				_place(cam_name, at, fwd)
 				auto.visible = cam_name == "chase"
@@ -86,24 +98,54 @@ func _run() -> void:
 				if bench > 0:
 					var gpu: PackedFloat64Array = PackedFloat64Array()
 					var cpu: PackedFloat64Array = PackedFloat64Array()
+					var draws: float = 0.0
+					var mirror: Array[Node] = _city.find_children("*", "SubViewport", true, false).filter(
+						func(n: Node) -> bool: return n.get_parent() is RoadReflection)
+					var mirror_ms: float = 0.0
+					if not mirror.is_empty():
+						RenderingServer.viewport_set_measure_render_time((mirror[0] as SubViewport).get_viewport_rid(), true)
 					for i: int in bench:
 						_hold(WEATHER[w] as Array)
 						await get_tree().process_frame
 						gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(vp))
 						cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(vp))
+						draws = maxf(draws, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+						if not mirror.is_empty():
+							mirror_ms = maxf(mirror_ms, RenderingServer.viewport_get_measured_render_time_gpu((mirror[0] as SubViewport).get_viewport_rid()))
 					gpu.sort()
 					cpu.sort()
-					print("BENCH,%s,%s,%s,gpu_med=%.2f,gpu_p95=%.2f,cpu_med=%.2f,draws=%d,prims=%d,mem_mb=%.0f,tex_mb=%.1f" % [
+					print("BENCH,%s,%s,%s,gpu_med=%.2f,gpu_p95=%.2f,cpu_med=%.2f,draws_max=%d,mirror_ms=%.2f,prims=%d,mem_mb=%.0f,tex_mb=%.1f" % [
 						loc, w, cam_name, gpu[bench / 2], gpu[int(bench * 0.95)], cpu[bench / 2],
-						Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+						draws, mirror_ms,
 						Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
 						Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
 						Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0])
 				else:
 					await RenderingServer.frame_post_draw
-					get_viewport().get_texture().get_image().save_png(out.path_join("%s__%s__%s.png" % [loc, w, cam_name]))
+					get_viewport().get_texture().get_image().save_png(out.path_join("%s__%s__%s%s.png" % [loc, w, cam_name, OS.get_environment("ROAD_TAG")]))
 					print("SHOT ", loc, " ", w, " ", cam_name)
 	get_tree().quit(0)
+
+## The camera drives 0.35 m a frame and looks left then right on the way, streaming as it goes.
+func _clip(w: Array, at: Vector3, fwd: Vector3, dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	var frames: int = int(OS.get_environment("ROAD_CLIP"))
+	for c: Node in _city.find_children("*", "CanvasLayer", true, false):
+		(c as CanvasLayer).visible = false
+	(_city.get_node("AutoRickshaw") as Node3D).visible = false
+	var pos: Vector3 = at
+	for i: int in frames + 10:
+		var turn: float = 0.45 * sin(TAU * float(maxi(i - 10, 0)) / float(frames))
+		var ahead: Vector3 = fwd.rotated(Vector3.UP, turn)
+		if i >= 10:
+			pos += fwd.rotated(Vector3.UP, turn * 0.15) * 0.35
+		SignalBus.player_pose_updated.emit(pos, fwd)
+		_place("driver", pos, ahead)
+		_hold(w)
+		await get_tree().process_frame
+		if i >= 10:
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png(dir.path_join("f%04d.png" % (i - 10)))
 
 func _weather(w: Array) -> void:
 	GameState.shift_minute = float(w[0])
@@ -115,6 +157,8 @@ func _weather(w: Array) -> void:
 	for nm: String in ["MonsoonFX", "RainSplashes"]:
 		for n: Node in _city.find_children(nm, "", true, false):
 			n.set("rain", 1.0 if bool(w[2]) else 0.0)
+	for n: Node in _city.find_children("SunShafts", "", true, false):
+		n.set("_rain", float(w[1]))
 
 func _hold(w: Array) -> void:
 	GameState.shift_minute = float(w[0])

@@ -35,6 +35,16 @@ varying float cond;
 varying vec2 lane;
 varying float half_lanes;
 
+// Mirrored-camera road reflections (High preset, opt-in): RoadReflection.gd compiles a second
+// copy of this shader with ROAD_REFLECTIONS defined. Without it none of this is compiled.
+#ifdef ROAD_REFLECTIONS
+uniform sampler2D reflection_texture : source_color, filter_linear, repeat_disable;
+uniform mat4 reflection_matrix;
+uniform float reflection_height = 0.06;
+uniform float reflection_amount = 0.0;
+varying vec3 wpos3;
+#endif
+
 float hash21(vec2 p) {
 	p = fract(p * vec2(0.1031, 0.1030));
 	p += dot(p, p.yx + 33.33);
@@ -86,6 +96,9 @@ void vertex() {
 	tint = fixed_kind >= 0.0 ? fixed_colour : srgb_to_linear(COLOR.rgb);
 	cond = fixed_kind >= 0.0 ? 0.0 : UV.y;
 	lane = UV2;
+#ifdef ROAD_REFLECTIONS
+	wpos3 = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+#endif
 	half_lanes = fixed_kind >= 0.0 ? 0.0 : COLOR.a * 8.0;
 }
 
@@ -277,6 +290,20 @@ void fragment() {
 			float f = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 			float fresnel = 0.02 + 0.98 * f * f * f * f * f;
 			EMISSION = sheen_colour * fresnel * wet * mix(0.16 + 0.16 * smooth_spot, 0.5, puddle);
+#ifdef ROAD_REFLECTIONS
+			// Buildings, traffic, trees and lamps. Puddles mirror sharply; asphalt breaks them up
+			// and stretches them. Outside the captured picture the sky sheen above remains.
+			vec4 clip = reflection_matrix * vec4(wpos3.x, reflection_height, wpos3.z, 1.0);
+			if (reflection_amount > 0.0 && clip.w > 0.0) {
+				vec2 ruv = clip.xy / clip.w * vec2(0.5, -0.5) + 0.5;
+				ruv += vec2(m.r - 0.5, (d.r - 0.5) * 4.0) * 0.03 * (1.0 - puddle);
+				vec2 edge = smoothstep(vec2(0.0), vec2(0.07), ruv) * smoothstep(vec2(0.0), vec2(0.07), 1.0 - ruv);
+				float amount = reflection_amount * wet * edge.x * edge.y * (1.0 - smoothstep(30.0, 55.0, length(VERTEX)));
+				float strength = mix((0.04 + 0.35 * fresnel) * (0.12 + 0.88 * smooth_spot), 0.35 + 0.5 * fresnel, puddle);
+				EMISSION = mix(EMISSION, textureLod(reflection_texture, ruv, 0.0).rgb * strength, amount);
+				ALBEDO *= 1.0 - 0.3 * amount * strength;
+			}
+#endif
 		}
 	} else {
 		ALBEDO = col * mix(1.0, 0.78, wet);

@@ -53,6 +53,7 @@ func _run() -> void:
 	_test_birds()
 	_test_road_condition()
 	_test_road_index_and_wear()
+	_test_cinematic_effects()
 	_test_wind()
 	_test_steering()
 	await _test_living_city()
@@ -309,6 +310,27 @@ func _test_road_index_and_wear() -> void:
 		"%.3f vs %.3f" % [grid.condition(80.0, 13.3), drawn])
 	_check("No road, no reading", grid.condition(-20.0, -20.0) < 0.0 and grid.condition(5.0, 35.0) < 0.0)
 	s.free()
+
+func _test_cinematic_effects() -> void:
+	var off: Dictionary = {"graphics": 2}
+	var on: Dictionary = {"graphics": 2, "fx_reflections": true, "fx_light_shafts": true}
+	_check("Cinematic effects start switched off", not bool(GameState.settings["fx_reflections"]) and not bool(GameState.settings["fx_light_shafts"])
+		and not RoadReflection.wanted(off) and not SunShafts.wanted(off))
+	_check("…and only run on the High preset", RoadReflection.wanted(on) and SunShafts.wanted(on)
+		and not RoadReflection.wanted(on.merged({"graphics": 1}, true)) and not SunShafts.wanted(on.merged({"graphics": 1}, true)))
+	_check("No sun shafts at night, at noon or in heavy rain", SunShafts.weather_strength(1290.0, 0.0, 0.0) == 0.0
+		and SunShafts.weather_strength(735.0, 0.0, 0.0) == 0.0 and SunShafts.weather_strength(1060.0, 1.0, 1.0) == 0.0)
+	_check("Sun shafts at a low sun, stronger in wet air", SunShafts.weather_strength(1060.0, 0.0, 0.0) > 0.4
+		and SunShafts.weather_strength(1060.0, 0.0, 1.0) > SunShafts.weather_strength(1060.0, 0.0, 0.0))
+	_check("Reflections stop before the draw budget and don't flicker at its edge", RoadReflection.within_budget(70, 55, true)
+		and not RoadReflection.within_budget(111, 55, true) and RoadReflection.within_budget(82, 55, true)
+		and not RoadReflection.within_budget(82, 55, false))
+	var code: String = (load("res://shaders/street_surface.gdshader") as Shader).code
+	var variant: String = RoadReflection.variant_code(code)
+	_check("Reflections are a separate shader build", variant.contains("#define ROAD_REFLECTIONS") and not code.contains("#define ROAD_REFLECTIONS"))
+	var eye: Transform3D = Transform3D(Basis.looking_at(Vector3(0, -0.2, -1).normalized()), Vector3(3, 2.06, 5))
+	var m: Transform3D = RoadReflection.mirrored(eye, RoadReflection.ROAD_Y)
+	_check("The mirror camera sits as far below the road and looks up", is_equal_approx(m.origin.y, -1.94) and -m.basis.z.y > 0.0, str(m.origin))
 
 func _test_road_condition() -> void:
 	var clean: int = 0
