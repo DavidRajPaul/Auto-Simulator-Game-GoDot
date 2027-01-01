@@ -25,7 +25,7 @@ const GLASS: Color = Color(0.2, 0.24, 0.3)
 const DARK: Color = Color(0.16, 0.16, 0.17)
 const USMAN: String = "Usman Road Flyover"
 ## Two-way city bridges built with the T. Nagar kit (divider, heritage posts, railed underside).
-const CITY: Array[String] = [USMAN, "Mahalingapuram Flyover", "Kodambakkam Railway Flyover", BAZULLA, GOPATHI, SATHYAM, ROYAPETTAH, MUSIC, ALWARPET]
+const CITY: Array[String] = [USMAN, "Mahalingapuram Flyover", "Kodambakkam Railway Flyover", BAZULLA, GOPATHI, SATHYAM, ROYAPETTAH, MUSIC, ALWARPET, MOOPANAR]
 const KODAMBAKKAM: String = "Kodambakkam Railway Flyover"
 const MAHALINGAPURAM: String = "Mahalingapuram Flyover"
 const BAZULLA: String = "Bazulla Flyover"
@@ -34,6 +34,7 @@ const SATHYAM: String = "Sathyam Flyover"
 const ROYAPETTAH: String = "Royapettah Flyover"
 const MUSIC: String = "Music Academy Flyover"
 const ALWARPET: String = "Alwarpet Flyover"
+const MOOPANAR: String = "G.K. Moopanar Flyover"
 const BAZULLA_TAIL: String = "Bazulla Flyover south-west landing" ## Scenery past the map edge.
 const BAZULLA_HALF: float = 2.5
 const TURN_GAP: Vector2 = Vector2(-3076.0, -3060.0) ## x range left open in Bazulla's fence.
@@ -72,6 +73,7 @@ var sathyam: SathyamKit
 var royapettah: RoyapettahKit
 var music: MusicAcademyKit
 var alwarpet: AlwarpetKit
+var moopanar: MoopanarKit
 var thiruvika: ThiruVikaKit
 var _bridge: SurfaceTool ## Surfaces drawn with the procedural bridge shader.
 var _bridge_mat: ShaderMaterial
@@ -196,6 +198,10 @@ func _build_one(data: Dictionary, road_material: Material, usman: bool) -> void:
 		alwarpet.name = "Alwarpet"
 		add_child(alwarpet)
 		alwarpet.begin()
+		moopanar = MoopanarKit.new()
+		moopanar.name = "Moopanar"
+		add_child(moopanar)
+		moopanar.begin()
 		thiruvika = ThiruVikaKit.new()
 		thiruvika.name = "ThiruVika"
 		add_child(thiruvika)
@@ -241,6 +247,8 @@ func _build_one(data: Dictionary, road_material: Material, usman: bool) -> void:
 		_faces.append_array(music.faces)
 		alwarpet.finish(data.get("alwarpet", {}) as Dictionary)
 		_faces.append_array(alwarpet.faces)
+		moopanar.finish(data.get("moopanar", {}) as Dictionary)
+		_faces.append_array(moopanar.faces)
 		thiruvika.finish(data.get("thiruvika", {}) as Dictionary)
 		_faces.append_array(thiruvika.faces)
 		_finish_usman(data.get("usman", {}) as Dictionary)
@@ -316,7 +324,8 @@ func _deck(index: int, road: SurfaceTool, body: SurfaceTool) -> void:
 				_delineators(a, b, lift)
 			elif not y_shaped and not painted and railed == null: # one-way decks: the fence between the arms is drawn below
 				_divider(body, a, b, lift)
-			_girders(body, a, b, la, lb, half + (fa + fb) * 0.5)
+			if railed == null or railed != moopanar: # Moopanar paints its own girders
+				_girders(body, a, b, la, lb, half + (fa + fb) * 0.5)
 		elif fposmod(run, 8.0) < 4.0:
 			_strip(road, a, b, la, lb, 0.0, 0.12, paint_lift)
 		var lower: int = _median_partner(index, k)
@@ -1203,7 +1212,7 @@ func _usman_furniture(body: SurfaceTool) -> void:
 				var p: Vector3 = line[k]
 				_pool(Vector3(p.x, p.y + DRAW_LIFT + 0.04, p.z), 4.2)
 	for d: Dictionary in _decks:
-		if str(d.get("name", "")) in [KODAMBAKKAM, BAZULLA, GOPATHI, SATHYAM, ROYAPETTAH, MUSIC, ALWARPET]:
+		if str(d.get("name", "")) in [KODAMBAKKAM, BAZULLA, GOPATHI, SATHYAM, ROYAPETTAH, MUSIC, ALWARPET, MOOPANAR]:
 			continue
 		var pts: PackedVector3Array = d["pts"]
 		for k: int in range(1, pts.size()):
@@ -1310,6 +1319,7 @@ func _update_usman() -> void:
 	royapettah.set_night(GameState.shift_minute, GameState.is_raining)
 	music.set_night(GameState.shift_minute, GameState.is_raining)
 	alwarpet.set_night(GameState.shift_minute, GameState.is_raining)
+	moopanar.set_night(GameState.shift_minute, GameState.is_raining)
 	thiruvika.set_night(GameState.shift_minute, GameState.is_raining)
 	if _rail_mat != null:
 		_rail_mat.emission_energy_multiplier = SignGlow.energy(GameState.shift_minute, GameState.is_raining)
@@ -1319,6 +1329,8 @@ func _update_usman() -> void:
 func _railed(flyover: String) -> SathyamKit:
 	if flyover == SATHYAM:
 		return sathyam
+	if flyover == MOOPANAR:
+		return moopanar
 	if flyover == ALWARPET:
 		return alwarpet
 	if flyover == MUSIC:

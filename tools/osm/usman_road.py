@@ -867,6 +867,21 @@ def thiruvika(graph, decks, line):
     return peters_road(graph, decks, THIRUVIKA_MARKS, THIRUVIKA_MARK, "thiruvika", 2033, False, line, 11.0)
 
 
+MOOPANAR_MARKS = [  # s from the north foot, side 1=east/-1=west, kind, w, d, near offset
+    (6, -1, "archshow", 24.0, 12.0, 11), (8, 1, "sheets", 30.0, 6.0, 11), (36, 1, "carshow", 28.0, 14.0, 11),
+    (34, -1, "grove", 20.0, 6.0, 11), (52, -1, "pergola", 22.0, 12.0, 11), (66, 1, "kitchen", 24.0, 6.0, 11),
+    (76, -1, "whiteflats", 20.0, 12.0, 11), (102, -1, "bank", 24.0, 14.0, 11), (124, 1, "meeting", 18.0, 9.0, 11),
+    (165, -1, "cafe", 22.0, 12.0, 11), (205, -1, "arena", 24.0, 14.0, 11), (262, -1, "towerblock", 20.0, 14.0, 11),
+    (302, -1, "prashanth", 30.0, 12.0, 11), (310, 1, "grove", 40.0, 6.0, 11), (344, -1, "creamflats", 26.0, 12.0, 11),
+    (352, 1, "grove", 30.0, 6.0, 11), (384, -1, "gableflats", 28.0, 14.0, 11), (392, 1, "tower", 24.0, 18.0, 12),
+]
+MOOPANAR_MARK = 4210
+
+
+def moopanar(graph, decks, line):
+    return peters_road(graph, decks, MOOPANAR_MARKS, MOOPANAR_MARK, "moopanar", 2039, False, line, 11.0)
+
+
 def royapettah(graph, decks):
     return peters_road(graph, decks, ROYAPETTAH_MARKS, ROYAPETTAH_MARK, "royapettah", 1411, False)
 

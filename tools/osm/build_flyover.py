@@ -74,6 +74,10 @@ ROYAPETTAH = [((299, -564), (310, -562)), ((310, -562), (799, -515)), ((815, -51
 MUSIC_EAST, MUSIC_WEST = ((-137, 358), (348, 443)), ((348, 453), (-138, 366))
 MUSIC_FEET = [MUSIC_EAST[0], MUSIC_EAST[1], MUSIC_WEST[0], MUSIC_WEST[1]]
 MUSIC = [MUSIC_EAST, MUSIC_WEST]
+# G. K. Moopanar flyover: one two-way deck from Turnbulls Road up to Cenotaph Road.
+MOOPANAR = [((-1456, 2324), (-1429, 1956)), ((-1429, 1956), (-1427, 1921))]
+MOOPANAR_FEET = [(-1427, 1921), (-1456, 2324)]
+MOOPANAR_LINE = [(-1426.6, 1921.0), (-1428.9, 1956.0), (-1436.7, 2056.9), (-1446.4, 2236.6), (-1455.9, 2324.4)]
 # Alwarpet flyover: one southbound deck from TTK Road down to C. P. Ramaswamy Road.
 ALWARPET = [((-69, 917), (-75, 927)), ((-75, 927), (-246, 1206)), ((-246, 1206), (-217, 1489)), ((-217, 1489), (-216, 1503))]
 ALWARPET_FEET = [(-69, 917), (-216, 1503)]
@@ -99,7 +103,8 @@ FLYOVERS = [{"name": "Anna Flyover", "edges": ANNA, "feet": FEET},
             {"name": "Sathyam Flyover", "edges": SATHYAM, "feet": SATHYAM_FEET, "w": 7.5, "lamps": 2.5},
             {"name": "Royapettah Flyover", "edges": ROYAPETTAH, "feet": ROYAPETTAH_FEET, "w": 7.5, "lamps": 2.5},
             {"name": "Music Academy Flyover", "edges": MUSIC, "feet": MUSIC_FEET, "w": 7.0, "lamps": 2.5},
-            {"name": "Alwarpet Flyover", "edges": ALWARPET, "feet": ALWARPET_FEET, "w": 7.5, "lamps": 2.5}]
+            {"name": "Alwarpet Flyover", "edges": ALWARPET, "feet": ALWARPET_FEET, "w": 7.5, "lamps": 2.5},
+            {"name": "G.K. Moopanar Flyover", "edges": MOOPANAR, "feet": MOOPANAR_FEET, "w": 7.5, "lamps": 2.5}]
 
 
 def near(p, q) -> bool:
@@ -397,6 +402,7 @@ def ramp_room(graph, feet, key) -> list:
 
 TWIN_LAT = 10.0  # service road centre from the middle of a pair of decks
 ALWARPET_LAT = 7.0
+MOOPANAR_LAT = 7.5
 
 
 def twin_room(graph) -> list:
@@ -424,6 +430,12 @@ def alwarpet_room(graph) -> list:
     names = ("Alwarpet Flyover", "TTK Road", "Mowbrays Road", "CP Ramaswamy Road", "")
     ids = [i for i, e in enumerate(graph["edges"]) if i not in deck and e.get("n", "") in names and 6.0 <= e["w"] <= 6.6]
     return push_out(graph, line, ids, ALWARPET_LAT, "alwarpet")
+
+
+def moopanar_room(graph) -> list:
+    """Moves Cenotaph Road and Turnbulls Road out from under the G. K. Moopanar ramps."""
+    ids = [i for i, e in enumerate(graph["edges"]) if e.get("n") in ("Cenotaph Road", "Turnbulls Road") and e["w"] <= 6.6]
+    return push_out(graph, MOOPANAR_LINE, ids, MOOPANAR_LAT, "moopanar")
 
 
 def thiruvika_room(graph) -> list:
@@ -560,6 +572,7 @@ def main() -> int:
     music_verge = twin_room(graph)
     alwarpet_verge = alwarpet_room(graph)
     tvk_verge = thiruvika_room(graph)
+    moopanar_verge = moopanar_room(graph)
     moved = [e for e, old in zip(graph["edges"], before) if e["pts"] != old]
     print(f"{clear_signs(moved)} street boards removed from moved roads")
     decks = []
@@ -659,6 +672,18 @@ def main() -> int:
     extras["usman"]["under"] += strip
     # Orange traffic barriers along the west side of the strip under the deck.
     extras["alwarpet"]["barriers"] = [[round(x - uz * w, 2), round(z + ux * w, 2), ux, uz] for x, z, ux, uz, _l, w in strip if w > 0]
+    gkm = [d for d in decks if d["flyover"] == "G.K. Moopanar Flyover"]
+    line = sorted({tuple(p) for d in gkm for p in d["pts"]}, key=lambda p: p[2])  # north to south
+    print(f"moopanar: {usman_road.clear_under(gkm)} buildings removed from under the deck")
+    print(f"moopanar: {usman_road.mark_bridged(gkm)} road triangles filed under the bridge")
+    print("cleared from Moopanar:", clear_dressing(gkm, 2.5))
+    extras["moopanar"] = usman_road.moopanar(graph, gkm, line)
+    extras["moopanar"]["verge"] = moopanar_verge
+    # The planted strip under the high deck, left open where Chamiers Road crosses.
+    extras["moopanar"]["median"] = [[x, z] for x, z in resample([(p[0], p[2]) for p in line if p[1] > 3.0])[::2]
+                                    if not 2130.0 < z < 2180.0]
+    extras["moopanar"]["kiosk"] = [-1439.6, 2128.0]
+    extras["moopanar"]["pillar"] = [-1431.4, 1936.0, -0.07, 1.0]
     extras["thiruvika"] = thiruvika(graph)
     extras["thiruvika"]["verge"] = tvk_verge
     extras["rail"]["walls"], extras["rail"]["masts"] = usman_road.railway_walls(graph, extras["rail"]["tracks"], decks)

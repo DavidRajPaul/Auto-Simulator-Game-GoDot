@@ -15,7 +15,7 @@ func _ready() -> void:
 	var graph: RoadGraph = RoadGraph.from_json_file("res://data/world/road_graph.json")
 	var decks: Array[Dictionary] = Flyover.read("res://data/world/flyovers.json")
 	var usman: Array[Dictionary] = decks.filter(func(d: Dictionary) -> bool: return d["flyover"] == Flyover.USMAN)
-	_check("all ten flyovers have decks", decks.size() == 51 and usman.size() == 8, "%d %d" % [decks.size(), usman.size()])
+	_check("all eleven flyovers have decks", decks.size() == 53 and usman.size() == 8, "%d %d" % [decks.size(), usman.size()])
 	var top: float = 0.0
 	var steepest: float = 0.0
 	var all_raised: bool = true
@@ -78,7 +78,7 @@ func _ready() -> void:
 	GameState.shift_minute = 1170.0
 	fly._update_usman()
 	var dark: Array[String] = []
-	for sheet: String in ["GopathiSigns", "GopathiHoardings", "RailWall", "SathyamSigns", "RoyapettahSigns", "MusicAcademySigns", "AlwarpetSigns", "ThiruVikaSigns"]:
+	for sheet: String in ["GopathiSigns", "GopathiHoardings", "RailWall", "SathyamSigns", "RoyapettahSigns", "MusicAcademySigns", "AlwarpetSigns", "ThiruVikaSigns", "MoopanarSigns"]:
 		var board: MeshInstance3D = fly.find_child(sheet, true, false) as MeshInstance3D
 		var mat: StandardMaterial3D = (board.mesh.surface_get_material(0) if board.material_override == null else board.material_override) as StandardMaterial3D
 		if not mat.emission_enabled or mat.emission_energy_multiplier <= 0.0:
