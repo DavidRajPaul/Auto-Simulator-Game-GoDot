@@ -205,11 +205,15 @@ func _ready() -> void:
 	SignalBus.quest_cinematic_changed.connect(_on_quest_cinematic)
 	for node_id: int in graph.nodes.size():
 		var big_arms: int = 0
+		var arms: int = 0
 		for edge_id: int in graph.node_edges[node_id]:
 			var edge: RoadGraph.Edge = graph.edges[edge_id]
+			if edge.closed:
+				continue
+			arms += 1
 			if SIGNAL_ROADS.has(edge.road_class) and edge.width >= SIGNAL_MIN_WIDTH_M:
 				big_arms += 1
-		if graph.node_edges[node_id].size() >= 3 and big_arms >= 2:
+		if arms >= 3 and big_arms >= 2:
 			_signal_nodes.append(node_id)
 			if _ticket_rng.randf() < 0.25:
 				_enforced_signal_nodes[node_id] = true

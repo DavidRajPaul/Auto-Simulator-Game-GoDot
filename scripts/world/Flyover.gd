@@ -72,6 +72,7 @@ var sathyam: SathyamKit
 var royapettah: RoyapettahKit
 var music: MusicAcademyKit
 var alwarpet: AlwarpetKit
+var thiruvika: ThiruVikaKit
 var _bridge: SurfaceTool ## Surfaces drawn with the procedural bridge shader.
 var _bridge_mat: ShaderMaterial
 var _usman: bool = false
@@ -195,6 +196,10 @@ func _build_one(data: Dictionary, road_material: Material, usman: bool) -> void:
 		alwarpet.name = "Alwarpet"
 		add_child(alwarpet)
 		alwarpet.begin()
+		thiruvika = ThiruVikaKit.new()
+		thiruvika.name = "ThiruVika"
+		add_child(thiruvika)
+		thiruvika.begin()
 	for i: int in _decks.size():
 		_deck(i, road, body)
 	if usman:
@@ -236,6 +241,8 @@ func _build_one(data: Dictionary, road_material: Material, usman: bool) -> void:
 		_faces.append_array(music.faces)
 		alwarpet.finish(data.get("alwarpet", {}) as Dictionary)
 		_faces.append_array(alwarpet.faces)
+		thiruvika.finish(data.get("thiruvika", {}) as Dictionary)
+		_faces.append_array(thiruvika.faces)
 		_finish_usman(data.get("usman", {}) as Dictionary)
 		return
 	_ad_mat = StandardMaterial3D.new()
@@ -1303,6 +1310,7 @@ func _update_usman() -> void:
 	royapettah.set_night(GameState.shift_minute, GameState.is_raining)
 	music.set_night(GameState.shift_minute, GameState.is_raining)
 	alwarpet.set_night(GameState.shift_minute, GameState.is_raining)
+	thiruvika.set_night(GameState.shift_minute, GameState.is_raining)
 	if _rail_mat != null:
 		_rail_mat.emission_energy_multiplier = SignGlow.energy(GameState.shift_minute, GameState.is_raining)
 	_bridge_mat.set_shader_parameter("night", night)

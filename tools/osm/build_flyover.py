@@ -77,6 +77,15 @@ MUSIC = [MUSIC_EAST, MUSIC_WEST]
 # Alwarpet flyover: one southbound deck from TTK Road down to C. P. Ramaswamy Road.
 ALWARPET = [((-69, 917), (-75, 927)), ((-75, 927), (-246, 1206)), ((-246, 1206), (-217, 1489)), ((-217, 1489), (-216, 1503))]
 ALWARPET_FEET = [(-69, 917), (-216, 1503)]
+# Thiru Vi Ka (Royapettah High Road) as it stands during the Metro works: the south half is up and
+# ends in a broken edge short of Radhakrishnan Salai, the north half is gone. None of it is driven.
+TVK_CLOSED = [((917, 604), (956, 668)), ((840, 450), (917, 604)), ((807, 298), (840, 450)), ((965, 687), (956, 668)),
+              ((956, 668), (971, 683)), ((806, 271), (807, 298)), ((807, 298), (797, 275))]
+TVK_LINE = [(806, 271), (807, 298), (814, 318), (824, 350), (836, 414), (840, 450), (846, 472), (856, 495),
+            (866, 514), (917, 604), (956, 668), (965, 687)]  # north to south
+TVK_DECK = [(965, 687), (956, 668), (917, 604), (866, 514)]  # the standing half, south foot first
+TVK_WORKS = [(808, 303), (814, 318), (824, 350), (836, 414), (840, 450), (843, 462)]  # north of the junction
+TVK_LAT = 7.5
 # The west foot of Kodambakkam meets the service road at Varadarajapet Main Road: not in the extract.
 APPROACHES = [((-3331, -559), (-3359, -560), "Arcot Road")]
 FLYOVERS = [{"name": "Anna Flyover", "edges": ANNA, "feet": FEET},
@@ -417,6 +426,59 @@ def alwarpet_room(graph) -> list:
     return push_out(graph, line, ids, ALWARPET_LAT, "alwarpet")
 
 
+def thiruvika_room(graph) -> list:
+    """Makes room down the middle of Royapettah High Road for the standing deck and the works."""
+    ids = [i for i, e in enumerate(graph["edges"]) if e.get("n") == "Thiru Vi Ka Sundaram High Road" and e["w"] <= 6.6]
+    return push_out(graph, TVK_LINE, ids, TVK_LAT, "thiruvika")
+
+
+def thiruvika(graph) -> dict:
+    """The standing half with its heights, the works strip and the buildings along both sides."""
+    ids = [next(i for i, e in enumerate(graph["edges"]) if near(e["pts"][0], a) and near(e["pts"][-1], b)) for a, b in TVK_CLOSED]
+    s, deck = 0.0, []
+    for k, p in enumerate(resample(TVK_DECK)):
+        if k:
+            s += math.dist((deck[-1][0], deck[-1][2]), p)
+        deck.append((round(p[0], 2), round(HEIGHT_M * smooth(s / RAMP_M), 3), round(p[1], 2)))
+    body = [{"pts": deck, "w": 8.0, "edge": ids[0]}]
+    works = [(round(x, 2), 1.0, round(z, 2)) for x, z in resample(TVK_WORKS)]
+    strip = [{"pts": works, "w": 9.6, "edge": ids[2]}]
+    print(f"thiruvika: {usman_road.clear_under(body + strip)} buildings removed from the middle")
+    print(f"thiruvika: {usman_road.mark_bridged(body)} road triangles filed under the deck")
+    print("cleared from Thiru Vi Ka:", clear_dressing(body + strip, 2.5))
+    drop_booths(graph, set(ids))
+    line = [(x, 0.0, z) for x, z in resample(TVK_LINE)]
+    # Every old edge counts as part of the middle, so frontages are kept off the line, not off them.
+    whole = [{"pts": line, "w": 8.0, "edge": i} for i in ids[:1]] + [{"pts": [], "w": 0.0, "edge": i} for i in ids[1:]]
+    out = usman_road.thiruvika(graph, whole, line)
+    usman_road.under_deck(graph, body + [{"pts": [], "w": 0.0, "edge": i} for i in ids[1:]])  # parks the bikes
+    out["deck"] = [list(p) for p in deck]
+    out["works"] = [[p[0], p[2]] for p in works]
+    return out
+
+
+def drop_booths(graph, shut: set) -> None:
+    """A police booth at a junction that only served closed roads goes, from both files."""
+    def arms(node: int) -> int:
+        return sum(1 for i, e in enumerate(graph["edges"]) if i not in shut and node in (e["a"], e["b"]))
+
+    touched = {graph["edges"][i][end] for i in shut for end in ("a", "b")}
+    path = WORLD / "police_booths.json"
+    data = json.loads(path.read_text())
+    gone = [b for b in data["booths"] if b[4] in touched and arms(b[4]) < 3]
+    if not gone:
+        return
+    data["booths"] = [b for b in data["booths"] if b not in gone]
+    path.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False))
+    for dress in (WORLD / "dress").glob("c_*.json"):
+        rows = json.loads(dress.read_text())
+        keep = [r for r in rows.get("booths", []) if not any(math.dist((r[0], r[1]), (b[0], b[1])) < 0.5 for b in gone)]
+        if len(keep) != len(rows.get("booths", [])):
+            rows["booths"] = keep
+            dress.write_text(json.dumps(rows, separators=(",", ":")))
+    print(f"thiruvika: {len(gone)} police booths removed")
+
+
 def push_out(graph, line, ids, clear_lat, key) -> list:
     """Moves the edges `ids` to at least `clear_lat` from `line`."""
     total = sum(math.dist(a, b) for a, b in zip(line, line[1:]))
@@ -497,6 +559,7 @@ def main() -> int:
     roy_verge = ramp_room(graph, ROYAPETTAH_FEET, "royapettah")
     music_verge = twin_room(graph)
     alwarpet_verge = alwarpet_room(graph)
+    tvk_verge = thiruvika_room(graph)
     moved = [e for e, old in zip(graph["edges"], before) if e["pts"] != old]
     print(f"{clear_signs(moved)} street boards removed from moved roads")
     decks = []
@@ -536,7 +599,7 @@ def main() -> int:
                 rows.append([round(p[0], 2), round(HEIGHT_M * smooth(d / RAMP_M), 3), round(p[1], 2)])
             decks.append({"flyover": fly["name"], "edge": i, "w": fly.get("w", e["w"]), "pts": rows})
     closed = []
-    for a, b in USMAN_CLOSED + BAZULLA_CLOSED:
+    for a, b in USMAN_CLOSED + BAZULLA_CLOSED + TVK_CLOSED:
         found = [i for i, e in enumerate(graph["edges"]) if near(e["pts"][0], a) and near(e["pts"][-1], b)]
         if len(found) != 1:
             print(f"closed edge {a} → {b} matched {len(found)}", file=sys.stderr)
@@ -596,6 +659,8 @@ def main() -> int:
     extras["usman"]["under"] += strip
     # Orange traffic barriers along the west side of the strip under the deck.
     extras["alwarpet"]["barriers"] = [[round(x - uz * w, 2), round(z + ux * w, 2), ux, uz] for x, z, ux, uz, _l, w in strip if w > 0]
+    extras["thiruvika"] = thiruvika(graph)
+    extras["thiruvika"]["verge"] = tvk_verge
     extras["rail"]["walls"], extras["rail"]["masts"] = usman_road.railway_walls(graph, extras["rail"]["tracks"], decks)
     extras["closed"] = closed
     extras.update({"_note": "made by tools/osm/build_flyover.py", "decks": decks})

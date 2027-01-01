@@ -39,7 +39,7 @@ func _ready() -> void:
 	_check("showrooms stand beside it", fly.showrooms != null and fly.showrooms.count >= 18,
 		str(fly.showrooms.count if fly.showrooms != null else 0))
 	var shut: PackedInt32Array = Flyover.closed_edges("res://data/world/flyovers.json")
-	_check("side ramps and the outbound Bazulla arm are closed", shut.size() == 10 and graph.edges[shut[0]].closed, str(shut))
+	_check("side ramps, the outbound Bazulla arm and the half-demolished Thiru Vi Ka are closed", shut.size() == 17 and graph.edges[shut[0]].closed, str(shut))
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	var space: PhysicsDirectSpaceState3D = fly.get_world_3d().direct_space_state
@@ -78,7 +78,7 @@ func _ready() -> void:
 	GameState.shift_minute = 1170.0
 	fly._update_usman()
 	var dark: Array[String] = []
-	for sheet: String in ["GopathiSigns", "GopathiHoardings", "RailWall", "SathyamSigns", "RoyapettahSigns", "MusicAcademySigns", "AlwarpetSigns"]:
+	for sheet: String in ["GopathiSigns", "GopathiHoardings", "RailWall", "SathyamSigns", "RoyapettahSigns", "MusicAcademySigns", "AlwarpetSigns", "ThiruVikaSigns"]:
 		var board: MeshInstance3D = fly.find_child(sheet, true, false) as MeshInstance3D
 		var mat: StandardMaterial3D = (board.mesh.surface_get_material(0) if board.material_override == null else board.material_override) as StandardMaterial3D
 		if not mat.emission_enabled or mat.emission_energy_multiplier <= 0.0:

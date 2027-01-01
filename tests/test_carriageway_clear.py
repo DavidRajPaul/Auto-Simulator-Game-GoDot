@@ -41,7 +41,10 @@ def main() -> int:
                 road.add(*tri)
                 if not kind.endswith("_up"):
                     ground.add(*tri)
-    decks = json.loads((WORLD / "flyovers.json").read_text())["decks"]
+    data = json.loads((WORLD / "flyovers.json").read_text())
+    decks = data["decks"]
+    # The half-demolished Thiru Vi Ka deck is scenery, but bikes park under it the same way.
+    decks += [{"pts": data["thiruvika"]["deck"], "w": 7.0}] if "thiruvika" in data else []
     bad: dict[str, list] = {k: [] for k in ITEMS}
     total = 0
     for f in sorted(glob.glob(str(WORLD / "dress" / "c_*.json"))):

@@ -852,6 +852,21 @@ def alwarpet(graph, decks, line):
     return peters_road(graph, decks, ALWARPET_MARKS, ALWARPET_MARK, "alwarpet", 2027, False, line, 11.0)
 
 
+THIRUVIKA_MARKS = [  # s from the north foot, side 1=east/-1=west, kind, w, d, near offset
+    (24, 1, "hotel", 30.0, 16.0, 11), (45, -1, "house", 20.0, 10.0, 11), (78, -1, "cornerglass", 24.0, 12.0, 11),
+    (105, 1, "house", 18.0, 10.0, 11), (135, 1, "glasshosp", 30.0, 14.0, 12), (170, 1, "arched", 26.0, 12.0, 11),
+    (180, -1, "sheets", 22.0, 8.0, 11), (258, 1, "marine", 20.0, 12.0, 11), (262, -1, "cornerglass", 22.0, 12.0, 11),
+    (295, 1, "showroom", 28.0, 14.0, 11), (298, -1, "clinic", 24.0, 12.0, 11), (335, 1, "frame", 18.0, 10.0, 11),
+    (368, 1, "institute", 34.0, 12.0, 11), (385, -1, "house", 22.0, 10.0, 11), (412, 1, "tealfence", 42.0, 6.0, 11),
+    (428, -1, "lab", 26.0, 14.0, 11),
+]
+THIRUVIKA_MARK = 4209
+
+
+def thiruvika(graph, decks, line):
+    return peters_road(graph, decks, THIRUVIKA_MARKS, THIRUVIKA_MARK, "thiruvika", 2033, False, line, 11.0)
+
+
 def royapettah(graph, decks):
     return peters_road(graph, decks, ROYAPETTAH_MARKS, ROYAPETTAH_MARK, "royapettah", 1411, False)
 
