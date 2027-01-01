@@ -25,9 +25,10 @@ const GLASS: Color = Color(0.2, 0.24, 0.3)
 const DARK: Color = Color(0.16, 0.16, 0.17)
 const USMAN: String = "Usman Road Flyover"
 ## Two-way city bridges built with the T. Nagar kit (divider, heritage posts, railed underside).
-const CITY: Array[String] = [USMAN, "Mahalingapuram Flyover", "Kodambakkam Railway Flyover"]
+const CITY: Array[String] = [USMAN, "Mahalingapuram Flyover", "Kodambakkam Railway Flyover", BAZULLA]
 const KODAMBAKKAM: String = "Kodambakkam Railway Flyover"
 const MAHALINGAPURAM: String = "Mahalingapuram Flyover"
+const BAZULLA: String = "Bazulla Flyover"
 const FOOTPATH_M: float = 1.15
 const CRASH_H: float = 0.8
 const ORANGE_POST: Color = Color(0.93, 0.36, 0.08)
@@ -242,7 +243,7 @@ func _deck(index: int, road: SurfaceTool, body: SurfaceTool) -> void:
 		if _usman:
 			if walked:
 				_delineators(a, b, lift)
-			else:
+			elif str(_decks[index].get("name", "")) != BAZULLA: # two one-way decks: no median
 				_divider(body, a, b, lift)
 			_girders(body, a, b, la, lb, half + (fa + fb) * 0.5)
 		elif fposmod(run, 8.0) < 4.0:
@@ -860,7 +861,7 @@ func _peg(base: Vector3, y: float, r: float, tall: float, col: Color, kind: floa
 func _led_lamps(body: SurfaceTool) -> void:
 	var run: float = 14.0
 	for d: Dictionary in _decks:
-		if str(d.get("name", "")) != KODAMBAKKAM:
+		if not str(d.get("name", "")) in [KODAMBAKKAM, BAZULLA]:
 			continue
 		var pts: PackedVector3Array = d["pts"]
 		for k: int in range(1, pts.size()):
@@ -873,7 +874,10 @@ func _led_lamps(body: SurfaceTool) -> void:
 			for side: float in [-1.0, 1.0]:
 				lamp_count += 1
 				var inward: Vector3 = left * -side
-				var base: Vector3 = at + left * (side * (float(d["half"]) + PARAPET_W + _footpath(at.y) * 0.75))
+				var walk: float = _footpath(at.y) if str(d["name"]) == KODAMBAKKAM else 0.0
+				if walk == 0.0 and side < 0.0 and str(d["name"]) == BAZULLA:
+					continue # one row of lamps is enough on a one-way deck
+				var base: Vector3 = at + left * (side * (float(d["half"]) + PARAPET_W * 0.5 + walk * 0.75))
 				var foot: Vector3 = Vector3(base.x, 0.0, base.z)
 				_round(body, foot, 0.09, at.y, at.y + 7.0, Color(0.55, 0.57, 0.58), 6)
 				var last: Vector3 = base + Vector3.UP * 7.0
@@ -928,7 +932,7 @@ func _usman_furniture(body: SurfaceTool) -> void:
 	var foot_posts: Array[float] = []
 	_led_lamps(body)
 	for d: Dictionary in _decks:
-		if str(d.get("name", "")) == KODAMBAKKAM:
+		if str(d.get("name", "")) in [KODAMBAKKAM, BAZULLA]:
 			continue
 		var pts: PackedVector3Array = d["pts"]
 		for k: int in range(1, pts.size()):

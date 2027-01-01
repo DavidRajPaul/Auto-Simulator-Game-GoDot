@@ -73,8 +73,9 @@ func raise_decks(path: String) -> void:
 		# The two-way deck is narrower than the street it rises from: one lane each way inside its walls.
 		if Flyover.CITY.has(str(d["flyover"])):
 			e.width = d["w"]
-			e.lanes_fwd = 1
-			e.lanes_back = 1
+			if str(d["flyover"]) != Flyover.BAZULLA: # a one-way deck keeps its mapped lanes
+				e.lanes_fwd = 1
+				e.lanes_back = 1
 		nodes[e.a].y = pts[0].y
 		nodes[e.b].y = pts[pts.size() - 1].y
 	for i: int in Flyover.closed_edges(path):

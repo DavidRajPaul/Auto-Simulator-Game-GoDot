@@ -351,6 +351,17 @@ def arcot(graph, decks):
     return {**out, "shops": shops}
 
 
+def clear_under(decks, step=10.0):
+    """Removes buildings standing where a deck or its ramp runs."""
+    lots = []
+    for d in decks:
+        for a, b in zip(d["pts"], d["pts"][1:]):
+            length = math.hypot(b[0] - a[0], b[2] - a[2])
+            if length > 0.5:
+                lots.append((b[0], b[2], (b[0] - a[0]) / length, (b[2] - a[2]) / length, d["w"] + 1.0, length))
+    return clear(lots)
+
+
 def platform_shops(lots, ground, umbrellas):
     """Kerb stalls on the pavement in front of the showrooms (no new nodes or draw calls)."""
     rng = random.Random(1231)

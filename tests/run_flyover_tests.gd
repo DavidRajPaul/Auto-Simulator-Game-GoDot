@@ -15,7 +15,7 @@ func _ready() -> void:
 	var graph: RoadGraph = RoadGraph.from_json_file("res://data/world/road_graph.json")
 	var decks: Array[Dictionary] = Flyover.read("res://data/world/flyovers.json")
 	var usman: Array[Dictionary] = decks.filter(func(d: Dictionary) -> bool: return d["flyover"] == Flyover.USMAN)
-	_check("all four flyovers have decks", decks.size() == 22 and usman.size() == 8, "%d %d" % [decks.size(), usman.size()])
+	_check("all five flyovers have decks", decks.size() == 28 and usman.size() == 8, "%d %d" % [decks.size(), usman.size()])
 	var top: float = 0.0
 	var steepest: float = 0.0
 	var all_raised: bool = true
@@ -39,7 +39,7 @@ func _ready() -> void:
 	_check("showrooms stand beside it", fly.showrooms != null and fly.showrooms.count >= 18,
 		str(fly.showrooms.count if fly.showrooms != null else 0))
 	var shut: PackedInt32Array = Flyover.closed_edges("res://data/world/flyovers.json")
-	_check("the unbuilt side ramps are closed", shut.size() == 4 and graph.edges[shut[0]].closed, str(shut))
+	_check("the unbuilt side ramps are closed", shut.size() == 7 and graph.edges[shut[0]].closed, str(shut))
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	var space: PhysicsDirectSpaceState3D = fly.get_world_3d().direct_space_state

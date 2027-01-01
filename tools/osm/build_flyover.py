@@ -41,12 +41,21 @@ MAHALINGAPURAM = [((-2705, -317), (-2702, -329)), ((-2702, -329), (-2662, -473))
 # Kodambakkam bridge over the suburban railway: the one mapped bridge way and its short east approach.
 KODAMBAKKAM_FEET = [(-3331, -559), (-2707, -537)]
 KODAMBAKKAM = [((-3331, -559), (-2710, -537)), ((-2710, -537), (-2707, -537))]
+# Bazulla: Railway Border Road round to North Usman Road, one way. Its west arm towards
+# Rangarajapuram runs into it near Usman Road and is closed until the two can be built as one.
+BAZULLA_FEET = [(-3132, -205), (-2819, 168)]
+BAZULLA = [((-3132, -205), (-3132, -194)), ((-3132, -194), (-3133, -188)), ((-3133, -188), (-3139, 65)),
+           ((-3139, 65), (-2866, 165)), ((-2866, 165), (-2845, 166)), ((-2845, 166), (-2819, 168))]
+BAZULLA_CLOSED = [((-2868, 169), (-3092, 144)), ((-3092, 144), (-3160, 200)), ((-2910, 156), (-2845, 166))]
+# The west foot of Kodambakkam meets the service road at Varadarajapet Main Road: not in the extract.
+APPROACHES = [((-3331, -559), (-3359, -560), "Arcot Road")]
 FLYOVERS = [{"name": "Anna Flyover", "edges": ANNA, "feet": FEET},
             {"name": "Usman Road Flyover", "edges": USMAN, "feet": USMAN_FEET, "w": 8.5, "lamps": 2.5},
             {"name": "Mahalingapuram Flyover", "edges": MAHALINGAPURAM, "feet": MAHALINGAPURAM_FEET, "w": 7.5,
              "lamps": 2.5},
             {"name": "Kodambakkam Railway Flyover", "edges": KODAMBAKKAM, "feet": KODAMBAKKAM_FEET, "w": 8.4, "footpaths": 3.2,
-             "lamps": 2.5}]
+             "lamps": 2.5},
+            {"name": "Bazulla Flyover", "edges": BAZULLA, "feet": BAZULLA_FEET, "w": 7.5, "lamps": 2.5}]
 
 
 def near(p, q) -> bool:
@@ -242,8 +251,20 @@ def scenery(graph: dict, decks: list) -> dict:
     return out
 
 
+def join(graph) -> None:
+    """Adds the short roads the extract is missing, at the end so edge numbers do not move."""
+    for p, q, name in APPROACHES:
+        a, b = (min(range(len(graph["nodes"])), key=lambda i: math.dist(graph["nodes"][i], t)) for t in (p, q))
+        if any({e["a"], e["b"]} == {a, b} for e in graph["edges"]):
+            continue
+        graph["edges"].append({"a": a, "b": b, "pts": [graph["nodes"][a], graph["nodes"][b]], "w": 8.4,
+                               "lf": 1, "lb": 1, "c": "primary", "n": name})
+        (WORLD / "road_graph.json").write_text(json.dumps(graph, separators=(",", ":"), ensure_ascii=False))
+
+
 def main() -> int:
     graph = json.loads((WORLD / "road_graph.json").read_text())
+    join(graph)
     decks = []
     for fly in FLYOVERS:
         picked = []
@@ -281,7 +302,7 @@ def main() -> int:
                 rows.append([round(p[0], 2), round(HEIGHT_M * smooth(d / RAMP_M), 3), round(p[1], 2)])
             decks.append({"flyover": fly["name"], "edge": i, "w": fly.get("w", e["w"]), "pts": rows})
     closed = []
-    for a, b in USMAN_CLOSED:
+    for a, b in USMAN_CLOSED + BAZULLA_CLOSED:
         found = [i for i, e in enumerate(graph["edges"]) if near(e["pts"][0], a) and near(e["pts"][-1], b)]
         if len(found) != 1:
             print(f"closed edge {a} → {b} matched {len(found)}", file=sys.stderr)
@@ -300,6 +321,8 @@ def main() -> int:
     extras["rail"] = usman_road.railway()
     extras["usman"]["under"] += usman_road.under_deck(graph, kodambakkam, [usman_road.RAIL_X, (-3150.0, -3122.0)])  # and a drawn junction
     extras["arcot"] = usman_road.arcot(graph, kodambakkam)
+    bazulla = [d for d in decks if d["flyover"] == "Bazulla Flyover"]
+    print(f"bazulla: {usman_road.clear_under(bazulla)} buildings removed from under the decks")
     extras["closed"] = closed
     extras.update({"_note": "made by tools/osm/build_flyover.py", "decks": decks})
     (WORLD / "flyovers.json").write_text(json.dumps(extras, separators=(",", ":")) + "\n")
