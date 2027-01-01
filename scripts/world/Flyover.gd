@@ -25,12 +25,13 @@ const GLASS: Color = Color(0.2, 0.24, 0.3)
 const DARK: Color = Color(0.16, 0.16, 0.17)
 const USMAN: String = "Usman Road Flyover"
 ## Two-way city bridges built with the T. Nagar kit (divider, heritage posts, railed underside).
-const CITY: Array[String] = [USMAN, "Mahalingapuram Flyover", "Kodambakkam Railway Flyover", BAZULLA, GOPATHI, SATHYAM]
+const CITY: Array[String] = [USMAN, "Mahalingapuram Flyover", "Kodambakkam Railway Flyover", BAZULLA, GOPATHI, SATHYAM, ROYAPETTAH]
 const KODAMBAKKAM: String = "Kodambakkam Railway Flyover"
 const MAHALINGAPURAM: String = "Mahalingapuram Flyover"
 const BAZULLA: String = "Bazulla Flyover"
 const GOPATHI: String = "Gopathi Narayana Flyover"
 const SATHYAM: String = "Sathyam Flyover"
+const ROYAPETTAH: String = "Royapettah Flyover"
 const BAZULLA_TAIL: String = "Bazulla Flyover south-west landing" ## Scenery past the map edge.
 const BAZULLA_HALF: float = 2.5
 const TURN_GAP: Vector2 = Vector2(-3076.0, -3060.0) ## x range left open in Bazulla's fence.
@@ -66,6 +67,7 @@ var bazulla: BazullaKit
 var _rail_mat: StandardMaterial3D
 var gopathi: GopathiKit
 var sathyam: SathyamKit
+var royapettah: RoyapettahKit
 var _bridge: SurfaceTool ## Surfaces drawn with the procedural bridge shader.
 var _bridge_mat: ShaderMaterial
 var _usman: bool = false
@@ -177,6 +179,10 @@ func _build_one(data: Dictionary, road_material: Material, usman: bool) -> void:
 		sathyam.name = "Sathyam"
 		add_child(sathyam)
 		sathyam.begin()
+		royapettah = RoyapettahKit.new()
+		royapettah.name = "Royapettah"
+		add_child(royapettah)
+		royapettah.begin()
 	for i: int in _decks.size():
 		_deck(i, road, body)
 	if usman:
@@ -212,6 +218,8 @@ func _build_one(data: Dictionary, road_material: Material, usman: bool) -> void:
 		_faces.append_array(gopathi.faces)
 		sathyam.finish(data.get("sathyam", {}) as Dictionary)
 		_faces.append_array(sathyam.faces)
+		royapettah.finish(data.get("royapettah", {}) as Dictionary)
+		_faces.append_array(royapettah.faces)
 		_finish_usman(data.get("usman", {}) as Dictionary)
 		return
 	_ad_mat = StandardMaterial3D.new()
@@ -277,11 +285,11 @@ func _deck(index: int, road: SurfaceTool, body: SurfaceTool) -> void:
 		var walked: bool = str(_decks[index].get("name", "")) == KODAMBAKKAM
 		var y_shaped: bool = str(_decks[index].get("name", "")).begins_with(BAZULLA)
 		var painted: bool = str(_decks[index].get("name", "")) == GOPATHI
-		var railed: bool = str(_decks[index].get("name", "")) == SATHYAM
+		var railed: SathyamKit = _railed(str(_decks[index].get("name", "")))
 		var fa: float = _footpath(a.y) if walked else 0.0
 		var fb: float = _footpath(b.y) if walked else 0.0
 		if _usman:
-			if walked or railed:
+			if walked or railed != null:
 				_delineators(a, b, lift)
 			elif not y_shaped and not painted: # one-way decks: the fence between the arms is drawn below
 				_divider(body, a, b, lift)
@@ -316,8 +324,8 @@ func _deck(index: int, road: SurfaceTool, body: SurfaceTool) -> void:
 			if walked:
 				_bridge_side(body, a, b, la * side, lb * side, half, fa, fb, run, seg)
 				continue
-			if railed:
-				sathyam.edge(a, b, la * side, lb * side, half, run, seg, SOLID_BELOW_M)
+			if railed != null:
+				railed.edge(a, b, la * side, lb * side, half, run, seg, SOLID_BELOW_M)
 				continue
 			if painted:
 				gopathi.parapet(a, b, la * side, lb * side, half, run, seg, SOLID_BELOW_M)
@@ -360,9 +368,9 @@ func _deck(index: int, road: SurfaceTool, body: SurfaceTool) -> void:
 				pier_count += 1
 				gopathi.pier(b + (lb * (divided * absf(mb) * 0.5) if divided != 0.0 else Vector3.ZERO), lb,
 					b.y - SLAB_M, half + (absf(mb) * 0.5 if divided != 0.0 else 0.0))
-			elif railed:
+			elif railed != null:
 				pier_count += 1
-				sathyam.flared_pier(b, lb, b.y - SLAB_M, half)
+				railed.flared_pier(b, lb, b.y - SLAB_M, half)
 			elif y_shaped:
 				_fan_pier(b + (lb * (divided * absf(mb) * 0.5) if divided != 0.0 else Vector3.ZERO), lb,
 					b.y - SLAB_M, half + (absf(mb) * 0.5 if divided != 0.0 else 0.0))
@@ -1149,8 +1157,9 @@ func _usman_furniture(body: SurfaceTool) -> void:
 	var side: float = 1.0
 	var foot_posts: Array[float] = []
 	_led_lamps(body)
-	for d: Dictionary in _decks: # Sathyam: curved-arm street lights along the north edge
-		if str(d.get("name", "")) != SATHYAM:
+	for d: Dictionary in _decks: # Peters Road: curved-arm street lights along the north edge
+		var kit: SathyamKit = _railed(str(d.get("name", "")))
+		if kit == null:
 			continue
 		var line: PackedVector3Array = d["pts"]
 		var since: float = 0.0
@@ -1161,11 +1170,11 @@ func _usman_furniture(body: SurfaceTool) -> void:
 				var inward: Vector3 = _left(line, k)
 				if inward.z < 0.0:
 					inward = -inward
-				sathyam.lamp(line[k] - inward * (float(d["half"]) + 0.4), inward)
+				kit.lamp(line[k] - inward * (float(d["half"]) + 0.4), inward)
 				var p: Vector3 = line[k]
 				_pool(Vector3(p.x, p.y + DRAW_LIFT + 0.04, p.z), 4.2)
 	for d: Dictionary in _decks:
-		if str(d.get("name", "")) in [KODAMBAKKAM, BAZULLA, GOPATHI, SATHYAM]:
+		if str(d.get("name", "")) in [KODAMBAKKAM, BAZULLA, GOPATHI, SATHYAM, ROYAPETTAH]:
 			continue
 		var pts: PackedVector3Array = d["pts"]
 		for k: int in range(1, pts.size()):
@@ -1269,6 +1278,13 @@ func _update_usman() -> void:
 	bazulla.set_night(GameState.shift_minute, GameState.is_raining)
 	gopathi.set_night(GameState.shift_minute, GameState.is_raining)
 	sathyam.set_night(GameState.shift_minute, GameState.is_raining)
+	royapettah.set_night(GameState.shift_minute, GameState.is_raining)
 	if _rail_mat != null:
 		_rail_mat.emission_energy_multiplier = SignGlow.energy(GameState.shift_minute, GameState.is_raining)
 	_bridge_mat.set_shader_parameter("night", night)
+
+## The kit for the two Peters Road flyovers, or null.
+func _railed(flyover: String) -> SathyamKit:
+	if flyover == SATHYAM:
+		return sathyam
+	return royapettah if flyover == ROYAPETTAH else null

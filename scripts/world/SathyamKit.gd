@@ -17,7 +17,10 @@ const POST_M: float = 2.4
 const CELLS: Dictionary = {"tyre": 0, "supplements": 1, "travels": 2, "guest": 16, "hq": 17, "bank": 18, "haleem": 19,
 	"cafe": 20}
 
-var _edge_run: Dictionary = {}
+## Node names, sign sheet and colours: RoyapettahKit changes these.
+var prefix: String = "Sathyam"
+var sheet: String = "res://assets/textures/sathyam_signs.png"
+var rail_color: Color = RAIL_YELLOW
 
 ## One side of the deck, `la` and `lb` pointing out of it.
 func edge(a: Vector3, b: Vector3, la: Vector3, lb: Vector3, half: float, run: float, seg: float, solid_below: float) -> void:
@@ -31,27 +34,37 @@ func edge(a: Vector3, b: Vector3, la: Vector3, lb: Vector3, half: float, run: fl
 	_quad(_trim, ia + curb, ib + curb, ib, ia, tone)
 	_quad(_trim, ia + curb, ib + curb, ob + curb, oa + curb, tone)
 	for y: float in [0.5, 0.82, RAIL_H]:
-		_beam(ia + la * 0.16 + Vector3.UP * y, ib + lb * 0.16 + Vector3.UP * y, 0.045, RAIL_YELLOW)
+		_beam(ia + la * 0.16 + Vector3.UP * y, ib + lb * 0.16 + Vector3.UP * y, 0.045, rail_color)
 	var fwd: Vector3 = (b - a).normalized()
 	var along: float = POST_M - fposmod(run, POST_M)
 	while along <= seg:
 		var t: float = along / maxf(seg, 0.01)
 		var p: Vector3 = ia.lerp(ib, t) + la * 0.16
-		_box(_trim, Vector3(p.x, 0.0, p.z), fwd * 0.08, la * 0.08, p.y, p.y + RAIL_H + 0.1, RAIL_YELLOW.darkened(0.08), false)
+		_box(_trim, Vector3(p.x, 0.0, p.z), fwd * 0.08, la * 0.08, p.y, p.y + RAIL_H + 0.1, rail_color.darkened(0.08), false)
 		along += POST_M
 	faces.append_array(PackedVector3Array([ia, ib, ib + Vector3.UP * RAIL_H, ia, ib + Vector3.UP * RAIL_H, ia + Vector3.UP * RAIL_H]))
 	if minf(a.y, b.y) < solid_below:
-		# The ramp's retaining wall, laid in courses of grey block.
-		_quad(_trim, oa - Vector3.UP * a.y, ob - Vector3.UP * b.y, ob + curb, oa + curb, BLOCK)
-		for i: int in int(seg / 0.8) + 1:
-			var t: float = (i * 0.8 + fposmod(-run, 0.8)) / maxf(seg, 0.01)
-			if t > 1.0:
-				continue
-			var p: Vector3 = oa.lerp(ob, t) + la * 0.02
-			_box(_trim, Vector3(p.x, 0.0, p.z), fwd * 0.012, la * 0.012, 0.0, p.y, BLOCK.darkened(0.35), false)
+		_ramp_wall(a, b, oa, ob, la, run, seg)
 		faces.append_array(PackedVector3Array([oa - Vector3.UP * a.y, ob - Vector3.UP * b.y, ob, oa - Vector3.UP * a.y, ob, oa]))
 		return
-	# Above the parking: the ribbed white edge panels, the drain pipe and the beam's shadow.
+	_span(a, b, oa, ob, la, lb, half, seg)
+
+## The ramp's retaining wall, laid in courses of grey block.
+func _ramp_wall(a: Vector3, b: Vector3, oa: Vector3, ob: Vector3, la: Vector3, run: float, seg: float) -> void:
+	var curb: Vector3 = Vector3.UP * 0.24
+	var fwd: Vector3 = (b - a).normalized()
+	_quad(_trim, oa - Vector3.UP * a.y, ob - Vector3.UP * b.y, ob + curb, oa + curb, BLOCK)
+	for i: int in int(seg / 0.8) + 1:
+		var t: float = (i * 0.8 + fposmod(-run, 0.8)) / maxf(seg, 0.01)
+		if t > 1.0:
+			continue
+		var p: Vector3 = oa.lerp(ob, t) + la * 0.02
+		_box(_trim, Vector3(p.x, 0.0, p.z), fwd * 0.012, la * 0.012, 0.0, p.y, BLOCK.darkened(0.35), false)
+
+## Above the parking: the ribbed white edge panels, the drain pipe and the beam's shadow.
+func _span(a: Vector3, b: Vector3, oa: Vector3, ob: Vector3, la: Vector3, lb: Vector3, half: float, seg: float) -> void:
+	var curb: Vector3 = Vector3.UP * 0.24
+	var fwd: Vector3 = (b - a).normalized()
 	var drop: Vector3 = Vector3.UP * 0.55
 	_quad(_trim, oa - drop, ob - drop, ob + curb, oa + curb, PANEL)
 	for i: int in int(seg / 0.5):
@@ -124,24 +137,24 @@ func finish(info: Dictionary) -> void:
 		_gantry(Vector3(float(g[0]), 0.0, float(g[1])), Vector3(float(g[2]), 0.0, float(g[3])))
 	_plaster = ShaderMaterial.new()
 	_plaster.shader = load("res://assets/shaders/bridge_pbr.gdshader") as Shader
-	_commit("SathyamWalls", _trim, _plaster)
+	_commit(prefix + "Walls", _trim, _plaster)
 	var glass: StandardMaterial3D = StandardMaterial3D.new()
 	glass.vertex_color_use_as_albedo = true
 	glass.vertex_color_is_srgb = true
 	glass.roughness = 0.12
 	glass.metallic = 0.5
 	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_commit("SathyamGlass", _panes, glass)
+	_commit(prefix + "Glass", _panes, glass)
 	var lit: StandardMaterial3D = StandardMaterial3D.new()
 	lit.albedo_color = Color(0.34, 0.3, 0.24)
 	lit.emission_enabled = true
 	lit.emission = Color(1.0, 0.76, 0.45)
 	lit.emission_energy_multiplier = 0.0
 	lit.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_commit("SathyamLit", _lamps, lit)
+	_commit(prefix + "Lit", _lamps, lit)
 	_lit.append(lit)
-	for entry: Array in [["SathyamSigns", _boards, "res://assets/textures/sathyam_signs.png"],
-			["SathyamHoardings", _hoards, "res://assets/textures/arcot_billboards.png"]]:
+	for entry: Array in [[prefix + "Signs", _boards, sheet],
+			[prefix + "Hoardings", _hoards, "res://assets/textures/arcot_billboards.png"]]:
 		var picture: Texture2D = load(entry[2]) as Texture2D
 		_commit(entry[0], entry[1], _material(picture, picture, 0.6, 0.0))
 

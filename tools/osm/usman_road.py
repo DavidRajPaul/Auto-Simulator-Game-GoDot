@@ -158,7 +158,10 @@ def place(line, ground, deck_w):
 
 def clear(lots):
     removed = 0
-    for path in sorted((WORLD / "chunks").glob("c_-*_*.json")):
+    # Only the chunks within reach of a lot: testing the whole map took minutes.
+    near = {f"c_{math.floor((l[0] + dx) / 250)}_{math.floor((l[1] + dz) / 250)}"
+            for l in lots for dx in (-200, 0, 200) for dz in (-200, 0, 200)}
+    for path in sorted(p for p in (WORLD / "chunks").glob("c_*.json") if p.stem in near):
         data = json.loads(path.read_text())
         blds = [b for b in data.get("blds", []) if not b.get("x")]
         old = [b for b in data.get("blds", []) if b.get("x")]  # earlier footprints stay
@@ -182,7 +185,7 @@ def clear(lots):
         if len(keep) + len(marks) != len(data.get("blds", [])) or marks != old:
             data["blds"] = keep + marks
             path.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False))
-    for path in sorted((WORLD / "dress").glob("c_-*_*.json")):
+    for path in sorted(p for p in (WORLD / "dress").glob("c_*.json") if p.stem in near):
         data = json.loads(path.read_text())
         changed = False
         for key in CLEAR_KEYS:
@@ -195,7 +198,7 @@ def clear(lots):
             data["wires"] = [w for w in data.get("wires", [])
                              if not any(within(w[0], w[1], l, 0.8, 3.0) or within(w[2], w[3], l, 0.8, 3.0) for l in lots)]
             path.write_text(json.dumps(data, separators=(",", ":")))
-    for path in sorted((WORLD / "plots").glob("c_-*_*.json")):
+    for path in sorted(p for p in (WORLD / "plots").glob("c_*.json") if p.stem in near):
         data = json.loads(path.read_text())
         changed = False
         for key in ("walls", "gates"):
@@ -305,7 +308,7 @@ def arcot(graph, decks):
     ground = Ground(graph, {d["edge"] for d in decks}, (pts[0][0] - 150, pts[-1][0] + 150, min(zs) - 100, max(zs) + 100))
     keep = keep_points()
     taken = []
-    for path in (WORLD / "chunks").glob("c_-*_*.json"):
+    for path in (WORLD / "chunks").glob("c_*.json"):
         for b in json.loads(path.read_text()).get("blds", []):
             if b.get("x") and pts[0][0] - 60 < b["p"][0] < pts[-1][0] + 60 and min(zs) - 80 < b["p"][1] < max(zs) + 80:
                 taken.append(list(zip(b["p"][0::2], b["p"][1::2])))
@@ -621,7 +624,7 @@ def under_deck(graph, decks, keep_out=()):
                 continue
             off = min(f - 1.1, 2.3)
             bx, bz = x + uz * side * off, z - ux * side * off
-            if ground.gap(bx, bz) < 1.15 or math.hypot(bx + 3108.65, bz - 1575.15) < 2.5:  # a drawn junction wider than its road
+            if ground.gap(bx, bz) < 1.15 or math.hypot(bx + 3108.65, bz - 1575.15) < 2.5 or math.hypot(bx - 540.7, bz + 537.2) < 2.5:  # a drawn junction wider than its road
                 continue
             yaw = math.atan2(uz * side, -ux * side) + rng.uniform(-0.18, 0.18)
             key = f"c_{math.floor(bx / 250)}_{math.floor(bz / 250)}"
@@ -780,9 +783,56 @@ SATHYAM_MARKS = [  # (s, side, kind, width, depth, nearest offset from the deck'
 SATHYAM_MARK = 4205
 
 
+ROYAPETTAH_MARKS = [  # as SATHYAM_MARKS; s from the west foot
+    (75, 1, "college", 24.0, 12.0, 10), (132, 1, "grove", 60.0, 6.0, 10), (200, 1, "ymca", 22.0, 10.0, 10),
+    (224, 1, "chapel", 18.0, 12.0, 10), (277, 1, "metro", 26.0, 10.0, 10), (305, 1, "towers", 30.0, 14.0, 10),
+    (382, 1, "flats", 20.0, 12.0, 10), (407, 1, "glass", 14.0, 12.0, 10), (428, 1, "greyhouse", 13.0, 10.0, 10),
+    (447, 1, "tiled", 13.0, 9.0, 10), (486, 1, "bluetop", 14.0, 10.0, 10),
+    (24, -1, "xerox", 10.0, 8.0, 10), (82, -1, "arched", 18.0, 11.0, 10), (103, -1, "chambers", 16.0, 12.0, 10),
+    (122, -1, "mahal", 18.0, 12.0, 10), (141, -1, "hotel", 15.0, 12.0, 10), (212, -1, "fins", 24.0, 12.0, 10),
+    (292, -1, "hospital", 66.0, 12.0, 10), (355, -1, "toilet", 10.0, 6.0, 10), (376, -1, "fuel", 17.0, 11.0, 10),
+    (394, -1, "orange", 10.0, 10.0, 10), (405, -1, "balcony", 10.0, 10.0, 10), (418, -1, "lattice", 11.0, 11.0, 10),
+    (436, -1, "old", 14.0, 10.0, 10), (476, -1, "hardware", 22.0, 8.0, 10),
+]
+
+
+ROYAPETTAH_MARK = 4206
+
+
+def royapettah(graph, decks):
+    return peters_road(graph, decks, ROYAPETTAH_MARKS, ROYAPETTAH_MARK, "royapettah", 1411, False)
+
+
 def sathyam(graph, decks):
+    return peters_road(graph, decks, SATHYAM_MARKS, SATHYAM_MARK, "sathyam", 1305, True)
+
+
+def back_off_booths(graph, box):
+    """A police booth whose junction moved with a service road steps back from it again."""
+    path = WORLD / "police_booths.json"
+    data = json.loads(path.read_text())
+    for b in data["booths"]:
+        if not (box[0] < b[0] < box[1] and box[2] < b[1] < box[3]):
+            continue
+        node = graph["nodes"][b[4]]
+        away = math.dist((b[0], b[1]), (node[0], node[-1]))
+        if away >= 6.4:
+            continue
+        x, z = (round(n + (v - n) * 7.0 / away, 2) for v, n in ((b[0], node[0]), (b[1], node[-1])))
+        dress = WORLD / "dress" / f"c_{math.floor(b[0] / 250)}_{math.floor(b[1] / 250)}.json"
+        d = json.loads(dress.read_text())
+        for row in d.get("booths", []):
+            if row[:2] == b[:2]:
+                row[:2] = [x, z]
+        dress.write_text(json.dumps(d, separators=(",", ":")))
+        b[:2] = [x, z]
+        print(f"police booth moved back to {x}, {z}")
+    path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+
+
+def peters_road(graph, decks, table, mark, tag, seed, with_gantry):
     """The buildings beside Peters Road in street order, shop houses between them, the gantry."""
-    line = decks[0]["pts"]
+    line = sorted({(p[0], p[1], p[2]) for d in decks for p in d["pts"]})  # one carriageway, west to east
     xs, zs = [p[0] for p in line], [p[2] for p in line]
     ground = Ground(graph, {d["edge"] for d in decks}, (min(xs) - 90, max(xs) + 90, min(zs) - 90, max(zs) + 90))
     keep = keep_points()
@@ -818,13 +868,13 @@ def sathyam(graph, decks):
                 "w": round(w, 1), "d": round(d, 1), **more}
 
     shifts = sorted(range(-14, 15, 2), key=abs)
-    for s, side, kind, w, d, near in SATHYAM_MARKS:
+    for s, side, kind, w, d, near in table:
         lot = put(s, side, w, d, shifts, near) or put(s, side, w * 0.7, d * 0.75, shifts, near)
         if lot:
             marks.append(row(lot, kind=kind))
         else:
-            print(f"sathyam: no room for {kind}")
-    rng = random.Random(1305)
+            print(f"{tag}: no room for {kind}")
+    rng = random.Random(seed)
     length = sum(math.hypot(b[0] - a[0], b[2] - a[2]) for a, b in zip(line, line[1:]))
     for widths in ((10.0, 8.0), (6.0, 4.5)):
         for side in (1, -1):
@@ -841,17 +891,18 @@ def sathyam(graph, decks):
     gantry = []
     x, z, ux, uz = _at(line, 0.0)
     gx = x - 22.0
-    for k in range(0, 60):
+    for k in range(0, 60 if with_gantry else 0):
         gz = z - 6.0 - k * 0.2
         if ground.gap(gx, gz) >= 0.3 and ground.gap(gx, gz + 1.0) < 0.3:
             gantry.append([round(gx, 2), round(gz, 2), 0.0, 1.0])
             break
     removed = clear(lots)
+    back_off_booths(graph, (min(xs) - 30, max(xs) + 30, min(zs) - 30, max(zs) + 30))
     # The game's own trees: behind the college wall, and wherever the kerb has room for one.
     trees: dict = {}
     spots = []
     for m in marks:
-        if m["kind"] == "wall":
+        if m["kind"] in ("wall", "grove"):
             for i in range(int(m["w"] / 5.0)):
                 u, v = i * 5.0 - m["w"] / 2 + 2.5, -3.5 - rng.random() * 2.0
                 spots.append((m["x"] + m["oz"] * u + m["ox"] * v, m["z"] - m["ox"] * u + m["oz"] * v, 1.1))
@@ -871,7 +922,7 @@ def sathyam(graph, decks):
     for tx, tz, size in spots:
         key = f"c_{math.floor(tx / 250)}_{math.floor(tz / 250)}"
         trees.setdefault(key, []).append([round(tx, 2), round(tz, 2), rng.choice((0, 0, 2, 3, 4)),
-                                          round(size * rng.uniform(0.85, 1.15), 2), SATHYAM_MARK])
+                                          round(size * rng.uniform(0.85, 1.15), 2), mark])
     # Barricades standing where the service roads moved to.
     for path in sorted((WORLD / "dress").glob("c_*.json")):
         data = json.loads(path.read_text())
@@ -884,12 +935,12 @@ def sathyam(graph, decks):
     for path in sorted((WORLD / "dress").glob("c_*.json")):
         data = json.loads(path.read_text())
         old = data.get("trees", [])
-        new = [t for t in old if t[4] != SATHYAM_MARK] + trees.get(path.stem, [])
+        new = [t for t in old if t[4] != mark] + trees.get(path.stem, [])
         if new != old:
             data["trees"] = new
             path.write_text(json.dumps(data, separators=(",", ":")))
-    print(f"sathyam: {len(spots)} trees")
-    print(f"sathyam: {len(marks)} landmarks, {len(houses)} frontages, gantry {len(gantry)}, {removed} buildings replaced")
+    print(f"{tag}: {len(spots)} trees")
+    print(f"{tag}: {len(marks)} landmarks, {len(houses)} frontages, gantry {len(gantry)}, {removed} buildings replaced")
     return {"marks": marks, "shops": houses, "gantry": gantry}
 
 
