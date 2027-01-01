@@ -19,8 +19,9 @@ const float MAX_TEXELS_PER_PIXEL = 4.0;
 // hundreds, so a UV test caught real roofs and stretched them across the sky.
 uniform float clock_hour = 12.0;
 
-// Shop awnings: UV2.x = 100 + sway weight (0 fixed at the wall, 1 the flap's free hem) and
-// UV.x = 0.3 + outward heading in degrees. Position-only motion, so shared edges stay joined.
+// Moving cloth (shop awnings, stall tarps and umbrellas, balcony washing, festival flags): UV2.x = 100 + sway weight (0 fixed at the wall, 1 the flap's free hem) and
+// UV.x = 0.3 + outward heading in degrees (+360 = hung cloth, swings outward only).
+// Position-only motion, so shared edges stay joined.
 global uniform float wind_strength;
 global uniform float wind_gust;
 const float FLAP_M = 0.1;   // hem travel in a strong wind
@@ -49,6 +50,7 @@ void vertex() {
 	if (UV2.x > 50.0) {
 		float w = UV2.x - 100.0;
 		cell = vec2(7.0, 0.0);
+		float hung = step(360.0, floor(UV.x));
 		float heading = radians(floor(UV.x));
 		vec3 out_dir = vec3(cos(heading), 0.0, sin(heading));
 		vec3 along = vec3(-out_dir.z, 0.0, out_dir.x);
@@ -60,6 +62,7 @@ void vertex() {
 		float a1 = phase - TIME * 3.1;
 		float a2 = phase * 1.7 - TIME * 4.7 + 1.9;
 		float wave = 0.7 * sin(a1) + 0.3 * sin(a2);
+		wave = mix(wave, 0.5 + 0.5 * wave, hung);
 		float slope = (0.7 * WAVE_K * cos(a1) + 0.3 * WAVE_K * 1.7 * cos(a2)) * amp * w;
 		VERTEX += (out_dir * 0.8 + vec3(0.0, 0.45, 0.0)) * wave * amp * w;
 		// Tilt the normal with the ripple so the light shows the folds.

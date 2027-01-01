@@ -222,6 +222,8 @@ const AWNING_SEG_M: float = 0.45
 const AWNING_W_MID: float = 0.55
 const AWNING_W_LIP: float = 0.3
 const CLOTH_UV2: float = 100.0
+const WASHING_SWAY: float = 0.8
+const FLAG_SWAY: float = 1.4
 const AC_COLOUR: Color = Color(0.9, 0.9, 0.87)
 const AC_DEPTH_M: float = 0.55       # how far an AC unit stands out from the wall
 const AC_EMBED_M: float = 0.02      # its back sits this far into the wall, so no gap shows
@@ -1517,8 +1519,12 @@ func _balcony(m: MeshBuf, at: Vector2, along: Vector2, n2: Vector2, floor_y: flo
 		var w: float = 0.3 + BuildingStyles.h01(seed_i, 60 + k) * 0.35
 		var drop: float = 0.35 + BuildingStyles.h01(seed_i, 70 + k) * 0.35
 		var cloth: Color = BuildingStyles.WASHING[int(BuildingStyles.h01(seed_i, 80 + k) * float(BuildingStyles.WASHING.size())) % BuildingStyles.WASHING.size()]
-		_face(m, [face_at + a3 * x - Vector3(0.0, drop, 0.0), face_at + a3 * (x + w) - Vector3(0.0, drop, 0.0),
-			face_at + a3 * (x + w), face_at + a3 * x], n, cloth)
+		# Held along the rail, free at the hem; two strips so the hem can ripple.
+		for part: int in 2:
+			var l: Vector3 = face_at + a3 * (x + w * 0.5 * float(part))
+			var r: Vector3 = face_at + a3 * (x + w * 0.5 * float(part + 1))
+			var fall: Vector3 = Vector3(0.0, drop, 0.0)
+			_cloth_quad(m, [l - fall, r - fall, r, l], [WASHING_SWAY, WASHING_SWAY, 0.0, 0.0], n, cloth, _cloth_uv(n2, true))
 		x += w + 0.1 + BuildingStyles.h01(seed_i, 90 + k) * 0.3
 		k += 1
 
@@ -2004,8 +2010,16 @@ func _bunting(m: MeshBuf, a: Vector3, b: Vector3, seed_i: int) -> void:
 		var col: Color = palette[(k + seed_i) % palette.size()]
 		var e0: Vector3 = prev.lerp(p, 0.1)
 		var e1: Vector3 = prev.lerp(p, 0.9)
-		_tri_facing(m, e0, e1, mid, across, col)
-		_tri_facing(m, e0, e1, mid, -across, col)
+		# Top edge stays on the cord; only the free tip flutters.
+		var flag_uv: Vector2 = _cloth_uv(Vector2(across.x, across.z), false)
+		for side: float in [1.0, -1.0]:
+			var face_n: Vector3 = across * side
+			var tri: Array[Vector3] = [e0, e1, mid]
+			var ws: Array[float] = [0.0, 0.0, FLAG_SWAY]
+			if (e1 - e0).cross(mid - e0).dot(face_n) > 0.0:
+				tri = [e1, e0, mid]
+			for i: int in 3:
+				m.add(tri[i], face_n, col, flag_uv, Vector2(CLOTH_UV2 + ws[i], PLAIN_CELL.y))
 		prev = p
 
 ## Reads the baked tank (one vertex-coloured surface) into flat triangle arrays.
@@ -2041,10 +2055,17 @@ func _stall(m: MeshBuf, s: Array) -> void:
 	var v: PackedVector3Array = kit["v"]
 	var nn: PackedVector3Array = kit["n"]
 	var col: PackedColorArray = kit["c"]
+	var sway: PackedVector2Array = kit["w"]
+	var cloth_uv: Vector2 = _cloth_uv(Vector2(n, c), false) # the stall's front (+Z) after yaw
 	for i: int in v.size():
 		var p: Vector3 = v[i]
 		var q: Vector3 = nn[i]
-		m.add(at + Vector3(p.x * c + p.z * n, p.y + ground, -p.x * n + p.z * c), Vector3(q.x * c + q.z * n, q.y, -q.x * n + q.z * c), col[i], PLAIN_UV, PLAIN_CELL)
+		# Every corner of a cloth triangle needs the cloth encoding, tied-down ones too:
+		# mixing it with PLAIN_UV sweeps the atlas lookup and speckles the cloth.
+		var wt: float = sway[i].x
+		var cloth: bool = sway[i].y > 0.5
+		m.add(at + Vector3(p.x * c + p.z * n, p.y + ground, -p.x * n + p.z * c), Vector3(q.x * c + q.z * n, q.y, -q.x * n + q.z * c), col[i],
+			cloth_uv if cloth else PLAIN_UV, Vector2(CLOTH_UV2 + wt, PLAIN_CELL.y) if cloth else PLAIN_CELL)
 
 ## Push-cart shop (tools/osm/build_beach_carts.py): [x, z, yaw, variant, name, ground y,
 ## open hour, close hour]. Merged into the chunk mesh; a solid box so the auto bumps it. The
@@ -2240,8 +2261,7 @@ func _ledge(m: MeshBuf, a: Vector2, c: Vector2, n2: Vector2, y: float, out: floa
 func _awning(m: MeshBuf, a: Vector2, c: Vector2, n2: Vector2, y_wall: float, y_out: float, out: float, col: Color) -> void:
 	var n: Vector3 = Vector3(n2.x, 0.0, n2.y)
 	var up: Vector3 = (Vector3.UP * out + n * (y_wall - y_out)).normalized()
-	# The outward heading rides in whole numbers on PLAIN_UV.x (the facade lookup is unchanged).
-	var uv: Vector2 = PLAIN_UV + Vector2(float(posmod(roundi(rad_to_deg(n2.angle())), 360)), 0.0)
+	var uv: Vector2 = _cloth_uv(n2, false)
 	var nx: int = clampi(ceili(a.distance_to(c) / AWNING_SEG_M), 3, 8)
 	var wall_a: Vector3 = Vector3(a.x, y_wall, a.y)
 	var wall_c: Vector3 = Vector3(c.x, y_wall, c.y)
@@ -2259,6 +2279,12 @@ func _awning(m: MeshBuf, a: Vector2, c: Vector2, n2: Vector2, y_wall: float, y_o
 			_cloth_quad(m, [w0, w1, m1, m0], [0.0, 0.0, AWNING_W_MID, AWNING_W_MID], up * side, face_col, uv)
 			_cloth_quad(m, [m0, m1, o1, o0], [AWNING_W_MID, AWNING_W_MID, AWNING_W_LIP, AWNING_W_LIP], up * side, face_col, uv)
 		_cloth_quad(m, [o0 + drop, o1 + drop, o1, o0], [1.0, 1.0, AWNING_W_LIP, AWNING_W_LIP], n, col.darkened(0.1), uv)
+
+## PLAIN_UV for a moving vertex: the outward heading rides in whole degrees on UV.x (the facade
+## lookup is unchanged). +360 = hung cloth, which only swings away from what is behind it.
+static func _cloth_uv(outward: Vector2, hung: bool) -> Vector2:
+	var deg: int = posmod(roundi(rad_to_deg(outward.angle())), 360) + (360 if hung else 0)
+	return PLAIN_UV + Vector2(float(deg), 0.0)
 
 ## _face for moving cloth: a sway weight per corner, carried as CLOTH_UV2 + weight in UV2.x.
 func _cloth_quad(m: MeshBuf, q: Array[Vector3], w: Array[float], want_n: Vector3, col: Color, uv: Vector2) -> void:
