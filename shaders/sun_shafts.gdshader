@@ -36,6 +36,9 @@ void fragment() {
 	for (int i = 0; i < STEPS; i++) {
 		float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
 		vec3 c = textureLod(screen_tex, uv, 0.0).rgb;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+		c *= c; // its screen copy is display-encoded: back to roughly linear, or walls glow too
+#endif
 		light += smoothstep(0.2, 0.75, dot(c, vec3(0.299, 0.587, 0.114))) * weight * inside;
 		total += weight;
 		weight *= 0.88;
