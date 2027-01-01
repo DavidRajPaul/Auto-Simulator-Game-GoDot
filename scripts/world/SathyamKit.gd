@@ -21,6 +21,7 @@ const CELLS: Dictionary = {"tyre": 0, "supplements": 1, "travels": 2, "guest": 1
 var prefix: String = "Sathyam"
 var sheet: String = "res://assets/textures/sathyam_signs.png"
 var rail_color: Color = RAIL_YELLOW
+var twin: bool = false ## two one-way decks side by side, each with its own outer edge
 
 ## One side of the deck, `la` and `lb` pointing out of it.
 func edge(a: Vector3, b: Vector3, la: Vector3, lb: Vector3, half: float, run: float, seg: float, solid_below: float) -> void:

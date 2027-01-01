@@ -799,6 +799,24 @@ ROYAPETTAH_MARKS = [  # as SATHYAM_MARKS; s from the west foot
 ROYAPETTAH_MARK = 4206
 
 
+MUSIC_MARKS = [  # as SATHYAM_MARKS; s from the west foot
+    (14, 1, "gatewall", 24.0, 6.0, 12), (36, 1, "grace", 16.0, 12.0, 12), (58, 1, "siteframe", 18.0, 10.0, 12),
+    (78, 1, "commerce", 18.0, 12.0, 12), (100, 1, "tyres", 20.0, 12.0, 12), (130, 1, "netted", 22.0, 12.0, 12),
+    (158, 1, "oldflats", 20.0, 10.0, 12), (205, 1, "academy", 40.0, 22.0, 13), (282, 1, "tower", 30.0, 18.0, 13),
+    (348, 1, "mural", 30.0, 4.0, 12), (385, 1, "hotel", 30.0, 16.0, 14), (440, 1, "lodge", 30.0, 14.0, 13),
+    (20, -1, "samson", 18.0, 12.0, 12), (84, -1, "bank", 16.0, 11.0, 12), (118, -1, "bamboo", 30.0, 8.0, 12),
+    (155, -1, "school", 26.0, 14.0, 12), (215, -1, "diner", 28.0, 14.0, 12), (292, -1, "quotes", 62.0, 18.0, 12),
+    (370, -1, "quotes", 62.0, 8.0, 12), (452, -1, "glasstower", 26.0, 14.0, 13),
+]
+
+
+MUSIC_MARK = 4207
+
+
+def music(graph, decks, line):
+    return peters_road(graph, decks, MUSIC_MARKS, MUSIC_MARK, "music", 1607, False, line, 12.0)
+
+
 def royapettah(graph, decks):
     return peters_road(graph, decks, ROYAPETTAH_MARKS, ROYAPETTAH_MARK, "royapettah", 1411, False)
 
@@ -830,13 +848,13 @@ def back_off_booths(graph, box):
     path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
 
 
-def peters_road(graph, decks, table, mark, tag, seed, with_gantry):
+def peters_road(graph, decks, table, mark, tag, seed, with_gantry, middle=None, near_m=10.0):
     """The buildings beside Peters Road in street order, shop houses between them, the gantry."""
-    line = sorted({(p[0], p[1], p[2]) for d in decks for p in d["pts"]})  # one carriageway, west to east
+    line = middle or sorted({(p[0], p[1], p[2]) for d in decks for p in d["pts"]})  # one carriageway, west to east
     xs, zs = [p[0] for p in line], [p[2] for p in line]
     ground = Ground(graph, {d["edge"] for d in decks}, (min(xs) - 90, max(xs) + 90, min(zs) - 90, max(zs) + 90))
     keep = keep_points()
-    pts = [(p[0], p[2]) for p in line]
+    pts = [(p[0], p[2]) for d in decks for p in d["pts"]]
     lots, marks, houses = [], [], []
 
     def free(lot):
@@ -881,7 +899,7 @@ def peters_road(graph, decks, table, mark, tag, seed, with_gantry):
             s = 4.0
             while s < length:
                 for w in widths:
-                    lot = put(s, side, w, min(w, 8.0), (0,), 10)
+                    lot = put(s, side, w, min(w, 8.0), (0,), near_m)
                     if lot:
                         houses.append(row(lot, floors=rng.choice((2, 3, 3, 4, 4, 5)), style=rng.randrange(8),
                                           sign=rng.randrange(16), blade=-1,
@@ -910,7 +928,7 @@ def peters_road(graph, decks, table, mark, tag, seed, with_gantry):
     while s < length:
         for side in (1, -1):
             x, z, ux, uz = _at(line, s)
-            for off in (10.5, 11.5, 12.5, 13.5):
+            for off in (near_m + k for k in (0.5, 1.5, 2.5, 3.5, 4.5, 5.5)):
                 tx, tz = x + uz * side * off, z - ux * side * off
                 if 0.5 < ground.gap(tx, tz) < 2.5 and not any(within(tx, tz, o, 1.0) for o in lots) \
                         and all(math.dist((tx, tz), (p[0], p[1])) > 9.0 for p in spots):

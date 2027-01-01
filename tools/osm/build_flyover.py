@@ -70,6 +70,10 @@ SATHYAM = [((-349, -621), (130, -578))]
 # Royapettah flyover, the next one east on Peters Road.
 ROYAPETTAH_FEET = [(299, -564), (825, -512)]
 ROYAPETTAH = [((299, -564), (310, -562)), ((310, -562), (799, -515)), ((815, -513), (799, -515)), ((825, -512), (815, -513))]
+# Music Academy flyover on Cathedral Road: a one-way deck each way, side by side.
+MUSIC_EAST, MUSIC_WEST = ((-137, 358), (348, 443)), ((348, 453), (-138, 366))
+MUSIC_FEET = [MUSIC_EAST[0], MUSIC_EAST[1], MUSIC_WEST[0], MUSIC_WEST[1]]
+MUSIC = [MUSIC_EAST, MUSIC_WEST]
 # The west foot of Kodambakkam meets the service road at Varadarajapet Main Road: not in the extract.
 APPROACHES = [((-3331, -559), (-3359, -560), "Arcot Road")]
 FLYOVERS = [{"name": "Anna Flyover", "edges": ANNA, "feet": FEET},
@@ -81,7 +85,8 @@ FLYOVERS = [{"name": "Anna Flyover", "edges": ANNA, "feet": FEET},
             {"name": "Bazulla Flyover", "edges": BAZULLA, "feet": BAZULLA_FEET, "w": 5.0, "lamps": 2.5},
             {"name": "Gopathi Narayana Flyover", "edges": GOPATHI, "feet": GOPATHI_FEET, "w": 7.0, "lamps": 2.5},
             {"name": "Sathyam Flyover", "edges": SATHYAM, "feet": SATHYAM_FEET, "w": 7.5, "lamps": 2.5},
-            {"name": "Royapettah Flyover", "edges": ROYAPETTAH, "feet": ROYAPETTAH_FEET, "w": 7.5, "lamps": 2.5}]
+            {"name": "Royapettah Flyover", "edges": ROYAPETTAH, "feet": ROYAPETTAH_FEET, "w": 7.5, "lamps": 2.5},
+            {"name": "Music Academy Flyover", "edges": MUSIC, "feet": MUSIC_FEET, "w": 7.0, "lamps": 2.5}]
 
 
 def near(p, q) -> bool:
@@ -377,12 +382,102 @@ def ramp_room(graph, feet, key) -> list:
     return old_data.get(key, {}).get("verge", [])
 
 
+TWIN_LAT = 10.0  # service road centre from the middle of a pair of decks
+
+
+def twin_room(graph) -> list:
+    """Cathedral Road's ground carriageways run closer than the twin decks and their walls need:
+    moves them out to TWIN_LAT and narrows them. Returns the quads of extra asphalt."""
+    def edge(ends):
+        return next(i for i, e in enumerate(graph["edges"]) if near(e["pts"][0], ends[0]) and near(e["pts"][-1], ends[1]))
+
+    main_ids = {edge(MUSIC_EAST), edge(MUSIC_WEST)}
+    east = resample(graph["edges"][edge(MUSIC_EAST)]["pts"])
+    west = resample(graph["edges"][edge(MUSIC_WEST)]["pts"])
+    line = []
+    for p in east:
+        q = min(west, key=lambda q: math.dist(p, q))
+        line.append(((p[0] + q[0]) / 2, (p[1] + q[1]) / 2))
+    total = sum(math.dist(a, b) for a, b in zip(line, line[1:]))
+
+    def frame(p):
+        best, s0 = None, 0.0
+        for a, b in zip(line, line[1:]):
+            dx, dz = b[0] - a[0], b[1] - a[1]
+            length = math.hypot(dx, dz)
+            if length == 0.0:
+                continue
+            t = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (length * length)))
+            d = math.dist(p, (a[0] + t * dx, a[1] + t * dz))
+            if best is None or d < best[0]:
+                best = (d, s0 + t * length, ((p[1] - a[1]) * dx - (p[0] - a[0]) * dz) / length, -dz / length, dx / length)
+            s0 += length
+        return best
+
+    def moved(p):
+        _d, s, lat, nx, nz = frame(p)
+        if not (5.0 < s < total - 5.0 and 2.0 < abs(lat) < TWIN_LAT - 0.05):
+            return None
+        push = math.copysign(TWIN_LAT, lat) - lat
+        return [round(p[0] + nx * push, 2), round(p[1] + nz * push, 2)]
+
+    quads, changed = [], False
+    ids = [i for i, e in enumerate(graph["edges"]) if e.get("n") == "Music Academy Flyover" and i not in main_ids and e["w"] >= 6.0]
+    for i in ids:
+        e = graph["edges"][i]
+        old = [list(p) for p in e["pts"]]
+        new = [moved(p) or p for p in old]
+        if new == old:
+            continue
+        changed = True
+        for (a, b), (c, d) in zip(zip(old, old[1:]), zip(new, new[1:])):
+            if math.dist(a, b) < 2.0:
+                continue
+            ring = []
+            for p, q in ((a, c), (b, d)):
+                _d, _s, lat, nx, nz = frame(p)
+                out = math.copysign(1.0, lat)
+                _d2, _s2, new_lat, _x, _z = frame(q)
+                for reach in (abs(lat) + e["w"] / 2 - 0.1, max(abs(new_lat) + ROOM_W / 2, abs(lat) + e["w"] / 2)):
+                    ring.append([p[0] + nx * out * (reach - abs(lat)), p[1] + nz * out * (reach - abs(lat))])
+            quads.append([round(v, 2) for p in (ring[0], ring[1], ring[3], ring[2]) for v in p])
+        e["pts"] = new
+        e["w"] = min(e["w"], ROOM_W)
+    for i, node in enumerate(graph["nodes"]):
+        if any(i in (graph["edges"][k]["a"], graph["edges"][k]["b"]) for k in ids):
+            to = moved(node)
+            if to:
+                graph["nodes"][i] = to
+    # Every edge ending on a moved node follows it.
+    for e in graph["edges"]:
+        e["pts"][0], e["pts"][-1] = graph["nodes"][e["a"]], graph["nodes"][e["b"]]
+    if changed:
+        (WORLD / "road_graph.json").write_text(json.dumps(graph, separators=(",", ":"), ensure_ascii=False))
+        return quads
+    return json.loads((WORLD / "flyovers.json").read_text()).get("music", {}).get("verge", [])
+
+
+def clear_signs(edges) -> int:
+    """A service road that moved can run into a street-name board: drops those."""
+    path = WORLD / "street_signs.json"
+    rows = json.loads(path.read_text())
+    keep = [r for r in rows if not any(seg_gap(r[0], r[1], a[0], a[1], b[0], b[1]) < e["w"] / 2 + 0.3
+                                       for e in edges for a, b in zip(e["pts"], e["pts"][1:]))]
+    if len(keep) != len(rows):
+        path.write_text(json.dumps(keep, ensure_ascii=False, separators=(",", ":")))
+    return len(rows) - len(keep)
+
+
 def main() -> int:
     graph = json.loads((WORLD / "road_graph.json").read_text())
     join(graph)
     reshape_bazulla(graph)
+    before = [[list(p) for p in e["pts"]] for e in graph["edges"]]
     verge = ramp_room(graph, SATHYAM_FEET, "sathyam")
     roy_verge = ramp_room(graph, ROYAPETTAH_FEET, "royapettah")
+    music_verge = twin_room(graph)
+    moved = [e for e, old in zip(graph["edges"], before) if e["pts"] != old]
+    print(f"{clear_signs(moved)} street boards removed from moved roads")
     decks = []
     for fly in FLYOVERS:
         picked = []
@@ -461,6 +556,14 @@ def main() -> int:
     extras["royapettah"] = usman_road.royapettah(graph, royapettah)
     extras["royapettah"]["verge"] = roy_verge
     extras["usman"]["under"] += usman_road.under_deck(graph, royapettah)
+    music = [d for d in decks if d["flyover"] == "Music Academy Flyover"]
+    line = usman_road.centre_line(music)
+    print(f"music: {usman_road.clear_under(music)} buildings removed from under the decks")
+    print(f"music: {usman_road.mark_bridged(music)} road triangles filed under the bridge")
+    extras["music"] = usman_road.music(graph, music, line)
+    extras["music"]["verge"] = music_verge
+    extras["usman"]["under"] += usman_road.under_deck(graph, [{"pts": line, "w": 14.0, "edge": music[0]["edge"]},
+                                                              {"pts": [], "w": 0.0, "edge": music[1]["edge"]}])
     extras["rail"]["walls"], extras["rail"]["masts"] = usman_road.railway_walls(graph, extras["rail"]["tracks"], decks)
     extras["closed"] = closed
     extras.update({"_note": "made by tools/osm/build_flyover.py", "decks": decks})

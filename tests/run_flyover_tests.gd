@@ -15,7 +15,7 @@ func _ready() -> void:
 	var graph: RoadGraph = RoadGraph.from_json_file("res://data/world/road_graph.json")
 	var decks: Array[Dictionary] = Flyover.read("res://data/world/flyovers.json")
 	var usman: Array[Dictionary] = decks.filter(func(d: Dictionary) -> bool: return d["flyover"] == Flyover.USMAN)
-	_check("all eight flyovers have decks", decks.size() == 45 and usman.size() == 8, "%d %d" % [decks.size(), usman.size()])
+	_check("all nine flyovers have decks", decks.size() == 47 and usman.size() == 8, "%d %d" % [decks.size(), usman.size()])
 	var top: float = 0.0
 	var steepest: float = 0.0
 	var all_raised: bool = true
@@ -71,19 +71,19 @@ func _ready() -> void:
 			if absf(graph.sub_lane_offset(ei, 1, lane)) > float(d["w"]) * 0.5 - 0.6:
 				wide.append("%d lane %d" % [ei, lane])
 	var wrong_way: Array[int] = []
-	for d: Dictionary in decks.filter(func(d: Dictionary) -> bool: return d["flyover"] == Flyover.GOPATHI):
+	for d: Dictionary in decks.filter(func(d: Dictionary) -> bool: return d["flyover"] in [Flyover.GOPATHI, Flyover.MUSIC]):
 		if not graph.is_one_way(d["edge"]):
 			wrong_way.append(d["edge"])
-	_check("each Gopathi carriageway runs one way only", wrong_way.is_empty(), str(wrong_way))
+	_check("each twin carriageway runs one way only", wrong_way.is_empty(), str(wrong_way))
 	GameState.shift_minute = 1170.0
 	fly._update_usman()
 	var dark: Array[String] = []
-	for sheet: String in ["GopathiSigns", "GopathiHoardings", "RailWall", "SathyamSigns", "RoyapettahSigns"]:
+	for sheet: String in ["GopathiSigns", "GopathiHoardings", "RailWall", "SathyamSigns", "RoyapettahSigns", "MusicAcademySigns"]:
 		var board: MeshInstance3D = fly.find_child(sheet, true, false) as MeshInstance3D
 		var mat: StandardMaterial3D = (board.mesh.surface_get_material(0) if board.material_override == null else board.material_override) as StandardMaterial3D
 		if not mat.emission_enabled or mat.emission_energy_multiplier <= 0.0:
 			dark.append(sheet)
-	_check("Gopathi, Sathyam and Royapettah boards and track adverts glow at night", dark.is_empty(), str(dark))
+	_check("Gopathi, Peters Road and Cathedral Road boards and track adverts glow at night", dark.is_empty(), str(dark))
 	_check("traffic lanes stay inside the deck", wide.is_empty(), str(wide.slice(0, 6)))
 	_check("the whole deck carries the wheels", gaps.is_empty(), "%d %s" % [gaps.size(), str(gaps.slice(0, 6))])
 	_check("no parapet or pier blocks a carriageway", walls.is_empty(), "%d %s" % [walls.size(), str(walls.slice(0, 6))])

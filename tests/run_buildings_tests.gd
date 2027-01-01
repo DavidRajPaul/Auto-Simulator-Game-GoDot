@@ -94,7 +94,8 @@ func _test_world_data() -> void:
 				continue
 			typed += 1
 			var t: String = str(b["t"])
-			counts[t] = int(counts.get(t, 0)) + 1
+			if not b.has("x"): # hidden flyover footprints are drawn by the kits, not shops
+				counts[t] = int(counts.get(t, 0)) + 1
 			if b.has("fw"):
 				fronted += 1
 				for w: Array in (b["fw"] as Array):
