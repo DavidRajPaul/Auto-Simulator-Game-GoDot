@@ -217,6 +217,11 @@ const MUMTY: Vector3 = Vector3(2.4, 2.4, 2.4)
 const TANK_COLOURS: Array[Color] = [Color(0.07, 0.07, 0.08), Color(0.07, 0.07, 0.08), Color(0.07, 0.07, 0.08), Color(0.12, 0.3, 0.6), Color(0.92, 0.92, 0.9)]
 const AWNING_COLOURS: Array[Color] = [Color(0.13, 0.35, 0.78), Color(0.1, 0.5, 0.3), Color(0.8, 0.18, 0.15),
 	Color(0.95, 0.75, 0.1), Color(0.9, 0.9, 0.88), Color(0.15, 0.55, 0.75), Color(0.55, 0.2, 0.5)]
+# Awning cloth (see _awning): segment width, sway weights and the UV2.x marker the shader reads.
+const AWNING_SEG_M: float = 0.45
+const AWNING_W_MID: float = 0.55
+const AWNING_W_LIP: float = 0.3
+const CLOTH_UV2: float = 100.0
 const AC_COLOUR: Color = Color(0.9, 0.9, 0.87)
 const AC_DEPTH_M: float = 0.55       # how far an AC unit stands out from the wall
 const AC_EMBED_M: float = 0.02      # its back sits this far into the wall, so no gap shows
@@ -2228,16 +2233,43 @@ func _ledge(m: MeshBuf, a: Vector2, c: Vector2, n2: Vector2, y: float, out: floa
 	_face(m, [Vector3(a.x, y - t, a.y), Vector3(c.x, y - t, c.y), Vector3(co.x, y - t, co.y), Vector3(ao.x, y - t, ao.y)], Vector3.DOWN, col.darkened(0.2))
 	_face(m, [Vector3(ao.x, y - t, ao.y), Vector3(co.x, y - t, co.y), Vector3(co.x, y, co.y), Vector3(ao.x, y, ao.y)], n, col)
 
-## Sloped shop awning (tarpaulin / tin) with a front valance.
+## Sloped shop awning (cloth) with a front valance. It moves in the city wind: every vertex
+## carries a sway weight (0 = fixed to the wall) that building_facade.gdshader reads. The shader
+## moves a vertex by its position, weight and outward direction only, so the top, the underside and
+## the flap, which share positions along their edges, can never open a gap between them.
 func _awning(m: MeshBuf, a: Vector2, c: Vector2, n2: Vector2, y_wall: float, y_out: float, out: float, col: Color) -> void:
 	var n: Vector3 = Vector3(n2.x, 0.0, n2.y)
-	var ao: Vector2 = a + n2 * out
-	var co: Vector2 = c + n2 * out
 	var up: Vector3 = (Vector3.UP * out + n * (y_wall - y_out)).normalized()
-	var top: Array[Vector3] = [Vector3(a.x, y_wall, a.y), Vector3(c.x, y_wall, c.y), Vector3(co.x, y_out, co.y), Vector3(ao.x, y_out, ao.y)]
-	_face(m, top, up, col)
-	_face(m, top, -up, col.darkened(0.35))
-	_face(m, [Vector3(ao.x, y_out - 0.28, ao.y), Vector3(co.x, y_out - 0.28, co.y), Vector3(co.x, y_out, co.y), Vector3(ao.x, y_out, ao.y)], n, col.darkened(0.1))
+	# The outward heading rides in whole numbers on PLAIN_UV.x (the facade lookup is unchanged).
+	var uv: Vector2 = PLAIN_UV + Vector2(float(posmod(roundi(rad_to_deg(n2.angle())), 360)), 0.0)
+	var nx: int = clampi(ceili(a.distance_to(c) / AWNING_SEG_M), 3, 8)
+	var wall_a: Vector3 = Vector3(a.x, y_wall, a.y)
+	var wall_c: Vector3 = Vector3(c.x, y_wall, c.y)
+	var lip: Vector3 = n * out - Vector3(0.0, y_wall - y_out, 0.0)
+	var drop: Vector3 = Vector3(0.0, -0.28, 0.0)
+	for i: int in nx:
+		var w0: Vector3 = wall_a.lerp(wall_c, float(i) / float(nx))
+		var w1: Vector3 = wall_a.lerp(wall_c, float(i + 1) / float(nx))
+		var m0: Vector3 = w0 + lip * 0.5
+		var m1: Vector3 = w1 + lip * 0.5
+		var o0: Vector3 = w0 + lip
+		var o1: Vector3 = w1 + lip
+		for side: float in [1.0, -1.0]:
+			var face_col: Color = col if side > 0.0 else col.darkened(0.35)
+			_cloth_quad(m, [w0, w1, m1, m0], [0.0, 0.0, AWNING_W_MID, AWNING_W_MID], up * side, face_col, uv)
+			_cloth_quad(m, [m0, m1, o1, o0], [AWNING_W_MID, AWNING_W_MID, AWNING_W_LIP, AWNING_W_LIP], up * side, face_col, uv)
+		_cloth_quad(m, [o0 + drop, o1 + drop, o1, o0], [1.0, 1.0, AWNING_W_LIP, AWNING_W_LIP], n, col.darkened(0.1), uv)
+
+## _face for moving cloth: a sway weight per corner, carried as CLOTH_UV2 + weight in UV2.x.
+func _cloth_quad(m: MeshBuf, q: Array[Vector3], w: Array[float], want_n: Vector3, col: Color, uv: Vector2) -> void:
+	var n: Vector3 = (q[1] - q[0]).cross(q[3] - q[0])
+	if n.dot(want_n) < 0.0:
+		q = [q[3], q[2], q[1], q[0]]
+		w = [w[3], w[2], w[1], w[0]]
+		n = -n
+	var nn: Vector3 = n.normalized() if n.length() > 0.0001 else want_n
+	for k: int in [0, 2, 1, 0, 3, 2]:
+		m.add(q[k], nn, col, uv, Vector2(CLOTH_UV2 + w[k], PLAIN_CELL.y))
 
 ## Centre medians between divided carriageways (tools/osm/build_medians.py), from the owner's
 ## Chennai photos: "A" = black/white painted kerb, earth bed and a green steel railing (palms come
