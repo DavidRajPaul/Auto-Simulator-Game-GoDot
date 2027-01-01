@@ -134,9 +134,15 @@ func finish(info: Dictionary) -> void:
 		var bush: Vector3 = a.lerp(b, 0.5)
 		var r: float = 0.55 + 0.2 * (i % 3)
 		var tall: float = 0.5 + 0.18 * (i % 4)
-		_prism8(bush, r, 0.0, tall, LEAF.darkened(0.1 * (i % 3)))
-		_pyramid(bush + Vector3.UP * (tall * 0.6), fwd * (r * 1.15), across * (r * 1.15), 0.9, LEAF.lightened(0.08))
-		_pyramid(bush + Vector3.UP * tall, (fwd + across).normalized() * r, (across - fwd).normalized() * r, 0.8, LEAF)
+		# Three clumps of leaves, each narrower at the top, so the bush reads as round.
+		for k: int in 3:
+			var clump: Vector3 = bush + fwd * (r * 0.8 * (k - 1)) + across * (0.15 * (k % 2))
+			var h: float = tall * (1.0 if k == 1 else 0.7)
+			var leaf: Color = LEAF.darkened(0.08 * ((i + k) % 3))
+			_prism8(clump, r * 0.5, 0.0, h * 0.5, leaf.darkened(0.15))
+			_prism8(clump, r * 0.62, h * 0.4, h, leaf)
+			_prism8(clump, r * 0.4, h, h + 0.22, leaf.lightened(0.1))
+			_prism8(clump, r * 0.18, h + 0.22, h + 0.34, leaf.lightened(0.16))
 	var kiosk: Array = info.get("kiosk", []) as Array
 	if kiosk.size() == 2:
 		var at: Vector3 = Vector3(float(kiosk[0]), 0.0, float(kiosk[1]))
