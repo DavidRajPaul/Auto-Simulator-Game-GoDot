@@ -26,6 +26,13 @@ const DARK: Color = Color(0.16, 0.16, 0.17)
 const USMAN: String = "Usman Road Flyover"
 ## Two-way city bridges built with the T. Nagar kit (divider, heritage posts, railed underside).
 const CITY: Array[String] = [USMAN, "Mahalingapuram Flyover", "Kodambakkam Railway Flyover"]
+const KODAMBAKKAM: String = "Kodambakkam Railway Flyover"
+const MAHALINGAPURAM: String = "Mahalingapuram Flyover"
+const FOOTPATH_M: float = 1.15
+const CRASH_H: float = 0.8
+const ORANGE_POST: Color = Color(0.93, 0.36, 0.08)
+const MURAL: Array[Color] = [Color(0.86, 0.2, 0.24), Color(0.96, 0.7, 0.12), Color(0.12, 0.55, 0.62), Color(0.45, 0.24, 0.6),
+	Color(0.2, 0.6, 0.3), Color(0.93, 0.44, 0.1)]
 const STEEL: Color = Color(0.36, 0.46, 0.56)
 const IRON: Color = Color(0.09, 0.09, 0.1)
 const BARRICADE: Color = Color(0.93, 0.42, 0.06)
@@ -47,6 +54,9 @@ const CANOPY: Array[Color] = [Color(0.85, 0.16, 0.14), Color(0.95, 0.78, 0.2), C
 const BARRICADE_Z: Vector2 = Vector2(545.0, 800.0)
 const BOLLARD_FROM_Z: float = 1350.0
 
+var arcot: ArcotKit
+var _bridge: SurfaceTool ## Surfaces drawn with the procedural bridge shader.
+var _bridge_mat: ShaderMaterial
 var _usman: bool = false
 var _lamp_glow: StandardMaterial3D
 var _pool_glow: StandardMaterial3D
@@ -101,7 +111,7 @@ func build(path: String, graph: RoadGraph, road_material: Material) -> void:
 		_decks.clear()
 		for d: Dictionary in all:
 			if CITY.has(str(d["flyover"])) == usman:
-				_decks.append({"pts": d["pts"], "half": float(d["w"]) * 0.5})
+				_decks.append({"pts": d["pts"], "half": float(d["w"]) * 0.5, "name": str(d["flyover"])})
 		if not _decks.is_empty():
 			_build_one(data, road_material, usman)
 	var holder: StaticBody3D = StaticBody3D.new()
@@ -126,6 +136,8 @@ func _build_one(data: Dictionary, road_material: Material, usman: bool) -> void:
 	_ads.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_lamps = SurfaceTool.new()
 	_lamps.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_bridge = SurfaceTool.new()
+	_bridge.begin(Mesh.PRIMITIVE_TRIANGLES)
 	if data.has("rail"):
 		var rail: Dictionary = data["rail"] as Dictionary
 		_rail_x = Vector2(float(rail["x"][0]), float(rail["x"][1]))
@@ -154,6 +166,14 @@ func _build_one(data: Dictionary, road_material: Material, usman: bool) -> void:
 	wall.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_add_mesh("Parapets" + tag, _walls, wall)
 	if usman:
+		_bridge_mat = ShaderMaterial.new()
+		_bridge_mat.shader = load("res://assets/shaders/bridge_pbr.gdshader") as Shader
+		_add_mesh("BridgeKodambakkam", _bridge, _bridge_mat)
+		arcot = ArcotKit.new()
+		arcot.name = "Arcot"
+		add_child(arcot)
+		arcot.build_arcot(data.get("arcot", {}) as Dictionary)
+		_faces.append_array(arcot.faces)
 		_finish_usman(data.get("usman", {}) as Dictionary)
 		return
 	_ad_mat = StandardMaterial3D.new()
@@ -216,9 +236,15 @@ func _deck(index: int, road: SurfaceTool, body: SurfaceTool) -> void:
 			# A double white line each side of the posts (this carriageway paints its own).
 			for gap: float in [0.3, 0.55]:
 				_strip(road, a, b, la, lb, divided * (absf(ma + mb) * 0.25 - gap), 0.1, paint_lift)
+		var walked: bool = str(_decks[index].get("name", "")) == KODAMBAKKAM
+		var fa: float = _footpath(a.y) if walked else 0.0
+		var fb: float = _footpath(b.y) if walked else 0.0
 		if _usman:
-			_divider(body, a, b, lift)
-			_girders(body, a, b, la, lb)
+			if walked:
+				_delineators(a, b, lift)
+			else:
+				_divider(body, a, b, lift)
+			_girders(body, a, b, la, lb, half + (fa + fb) * 0.5)
 		elif fposmod(run, 8.0) < 4.0:
 			_strip(road, a, b, la, lb, 0.0, 0.12, paint_lift)
 		var lower: int = _median_partner(index, k)
@@ -238,6 +264,9 @@ func _deck(index: int, road: SurfaceTool, body: SurfaceTool) -> void:
 			var ob: Vector3 = b + lb * (side * (half + PARAPET_W))
 			# No wall across the other carriageway where two arms of the flyover meet.
 			if maxf(a.y, b.y) < 0.25 or _on_other_deck(index, (ea + eb) * 0.5):
+				continue
+			if walked:
+				_bridge_side(body, a, b, la * side, lb * side, half, fa, fb, run, seg)
 				continue
 			var up: Vector3 = Vector3.UP * PARAPET_H
 			var u0: float = run / WALL_TILE_M
@@ -262,13 +291,15 @@ func _deck(index: int, road: SurfaceTool, body: SurfaceTool) -> void:
 				_poster(oa, ob, b.y, lb * side, k)
 		if minf(a.y, b.y) >= SOLID_BELOW_M:
 			var drop: Vector3 = Vector3.UP * SLAB_M
-			_quad(body, a + la * (al + PARAPET_W) - drop, b + lb * (bl + PARAPET_W) - drop,
-				b - lb * (br + PARAPET_W) - drop, a - la * (ar + PARAPET_W) - drop, CONCRETE.darkened(0.3))
+			_quad(body, a + la * (al + PARAPET_W + fa) - drop, b + lb * (bl + PARAPET_W + fb) - drop,
+				b - lb * (br + PARAPET_W + fb) - drop, a - la * (ar + PARAPET_W + fa) - drop, CONCRETE.darkened(0.3))
 		run += seg
 		since_pier += seg
 		if since_pier >= PIER_EVERY_M and b.y > 3.5 and pier_clear(Vector2(b.x, b.z)):
 			since_pier = 0.0
 			_pier(body, b, lb, b.y - SLAB_M)
+			if str(_decks[index].get("name", "")) == MAHALINGAPURAM:
+				_mural(body, b, lb, b.y - SLAB_M)
 
 ## Signed distance (+ = left) to a carriageway running the other way alongside point k, or 0.
 func _median(index: int, k: int) -> float:
@@ -629,7 +660,7 @@ func _divider(st: SurfaceTool, a: Vector3, b: Vector3, lift: Vector3) -> void:
 
 ## Girders under the deck: blue painted steel on the new southern half, with stiffeners and a
 ## drain pipe along each side; old concrete beams and a pale pipe in the north.
-func _girders(st: SurfaceTool, a: Vector3, b: Vector3, la: Vector3, lb: Vector3) -> void:
+func _girders(st: SurfaceTool, a: Vector3, b: Vector3, la: Vector3, lb: Vector3, half: float) -> void:
 	if minf(a.y, b.y) < SOLID_BELOW_M:
 		return
 	var steel: bool = a.z >= 1000.0
@@ -641,7 +672,7 @@ func _girders(st: SurfaceTool, a: Vector3, b: Vector3, la: Vector3, lb: Vector3)
 		_quad(st, p - deep, q - deep, q, p, paint.darkened(0.3))
 		_quad(st, p - deep + la * 0.3, q - deep + lb * 0.3, q - deep - lb * 0.3, p - deep - la * 0.3, paint.darkened(0.45))
 	for side: float in [-1.0, 1.0]:
-		var out: float = side * (float(_decks[0]["half"]) + PARAPET_W + 0.02)
+		var out: float = side * (half + PARAPET_W + 0.02)
 		var p: Vector3 = a + la * out
 		var q: Vector3 = b + lb * out
 		var slab: Vector3 = Vector3.UP * SLAB_M
@@ -729,6 +760,153 @@ func _railway(st: SurfaceTool, tracks: Array) -> void:
 		_box(st, mid, Vector3(0.12, 0.0, 0.0), half, 0.0, 1.5, CONCRETE)
 		_box(st, mid, Vector3(0.15, 0.0, 0.0), half, 1.5, 1.62, KERB_YELLOW, false)
 
+# --- Kodambakkam bridge ------------------------------------------------------
+
+## The footpath widens as the ramp climbs: none where the deck is low, so no road is narrowed.
+func _footpath(height: float) -> float:
+	return FOOTPATH_M * clampf((height - 2.4) / 2.0, 0.0, 1.0)
+
+## A quad for the bridge shader: UV in metres, `kind` picking the finish.
+func _finish(a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color, kind: float, u0: float, u1: float,
+		v0: float, v1: float) -> void:
+	var uv: Array[Vector2] = [Vector2(u0, v1), Vector2(u1, v1), Vector2(u1, v0), Vector2(u0, v0)]
+	var p: Array[Vector3] = [a, b, c, d]
+	for i: int in [0, 1, 2, 0, 2, 3]:
+		_bridge.set_color(col)
+		_bridge.set_uv(uv[i])
+		_bridge.set_uv2(Vector2(kind, 0.0))
+		_bridge.add_vertex(p[i])
+
+## One side of the bridge: chevron crash wall with a hand rail, the footpath, and the outer parapet
+## of speckled panels between square posts. `la`, `lb` point outward.
+func _bridge_side(body: SurfaceTool, a: Vector3, b: Vector3, la: Vector3, lb: Vector3, half: float, fa: float,
+		fb: float, run: float, seg: float) -> void:
+	var up: Vector3 = Vector3.UP * CRASH_H
+	var ia: Vector3 = a + la * half
+	var ib: Vector3 = b + lb * half
+	var wa: Vector3 = a + la * (half + PARAPET_W)
+	var wb: Vector3 = b + lb * (half + PARAPET_W)
+	var pale: Color = Color(0.62, 0.62, 0.6)
+	_finish(ia + up, ib + up, ib, ia, pale, 1.0, run, run + seg, 0.0, CRASH_H)
+	_finish(ia + up, ib + up, wb + up, wa + up, pale.darkened(0.12), 0.0, run, run + seg, 0.0, PARAPET_W)
+	_finish(wa + up, wb + up, wb, wa, pale, 0.0, run, run + seg, 0.0, CRASH_H)
+	_face_quad(ia, ib, ib + up, ia + up)
+	_quad(body, ia + la * 0.12 + Vector3.UP * 1.08, ib + lb * 0.12 + Vector3.UP * 1.08,
+		ib + lb * 0.12 + Vector3.UP * 1.16, ia + la * 0.12 + Vector3.UP * 1.16, RAIL)
+	var step: float = Vector3.UP.y * 0.2
+	var oa: Vector3 = wa + la * fa
+	var ob: Vector3 = wb + lb * fb
+	if fa > 0.05 or fb > 0.05:
+		_finish(wa + Vector3.UP * step, wb + Vector3.UP * step, ob + Vector3.UP * step, oa + Vector3.UP * step,
+			Color(0.6, 0.52, 0.45), 3.0, run, run + seg, 0.0, FOOTPATH_M)
+	# Outer parapet.
+	var low: Vector3 = Vector3.UP * 0.78
+	var grey: Color = Color(0.5, 0.5, 0.5)
+	_finish(oa + low, ob + low, ob, oa, grey, 2.0, run, run + seg, 0.0, 0.78)
+	_finish(oa + la * 0.16 + low, ob + lb * 0.16 + low, ob + lb * 0.16, oa + la * 0.16, grey, 2.0, run, run + seg, 0.0, 0.78)
+	_finish(oa + low, ob + low, ob + lb * 0.16 + low, oa + la * 0.16 + low, Color(0.78, 0.77, 0.73), 0.0, run, run + seg, 0.0, 0.16)
+	_quad(body, oa + Vector3.UP * 1.06, ob + Vector3.UP * 1.06, ob + Vector3.UP * 1.14, oa + Vector3.UP * 1.14, RAIL)
+	var along: float = 2.5 - fposmod(run, 2.5)
+	while along <= seg:
+		var t: float = along / maxf(seg, 0.01)
+		var at: Vector3 = oa.lerp(ob, t) + la * 0.08
+		var base: Vector3 = Vector3(at.x, 0.0, at.z)
+		var fwd: Vector3 = (b - a).normalized()
+		_box(body, base, la * 0.14, fwd * 0.14, at.y, at.y + 1.12, Color(0.7, 0.68, 0.64), false)
+		_box(body, base, la * 0.18, fwd * 0.18, at.y + 1.12, at.y + 1.24, PAINT, false)
+		along += 2.5
+	# Below: ramp walls to the ground where low, otherwise the slab's edge.
+	var down_a: float = a.y if minf(a.y, b.y) < SOLID_BELOW_M else SLAB_M
+	var down_b: float = b.y if minf(a.y, b.y) < SOLID_BELOW_M else SLAB_M
+	var ea: Vector3 = oa + la * 0.16
+	var eb: Vector3 = ob + lb * 0.16
+	_finish(ea, eb, eb - Vector3.UP * down_b, ea - Vector3.UP * down_a, CONCRETE.darkened(0.08), 0.0, run, run + seg, 0.0, down_a)
+	if minf(a.y, b.y) < SOLID_BELOW_M:
+		_face_quad(ea - Vector3.UP * down_a, eb - Vector3.UP * down_b, eb, ea)
+
+## The median: a row of orange flexible posts with two reflective bands; police barricades where
+## each ramp starts.
+func _delineators(a: Vector3, b: Vector3, lift: Vector3) -> void:
+	var fwd: Vector3 = (b - a).normalized()
+	var side: Vector3 = Vector3(fwd.z, 0.0, -fwd.x).normalized()
+	var length: float = a.distance_to(b)
+	var rail: Vector3 = Vector3.UP * DIVIDER_H
+	_face_quad(a, b, b + rail, a + rail) # one unbroken sheet, so wheels cannot wedge between posts
+	var count: int = maxi(1, roundi(length / 1.3))
+	for i: int in count:
+		var p: Vector3 = a.lerp(b, (i + 0.5) / count) + lift
+		var base: Vector3 = Vector3(p.x, 0.0, p.z)
+		if p.y < 1.6:
+			for end: float in [-0.5, 0.5]:
+				_peg(base + fwd * end, p.y, 0.045, 1.0, KERB_YELLOW, 0.0)
+			for bar: float in [0.5, 0.85]:
+				_finish(base - fwd * 0.55 + Vector3.UP * (p.y + bar + 0.14), base + fwd * 0.55 + Vector3.UP * (p.y + bar + 0.14),
+					base + fwd * 0.55 + Vector3.UP * (p.y + bar), base - fwd * 0.55 + Vector3.UP * (p.y + bar), KERB_YELLOW, 4.0,
+					0.0, 1.1, 0.0, 0.14)
+			continue
+		_peg(base, p.y, 0.045, 0.82, ORANGE_POST, 0.0)
+		for band: float in [0.48, 0.66]:
+			_peg(base, p.y + band, 0.052, 0.07, PAINT, 4.0)
+
+## A thin square post on the bridge shader's mesh.
+func _peg(base: Vector3, y: float, r: float, tall: float, col: Color, kind: float) -> void:
+	var ring: Array[Vector3] = [base + Vector3(r, y, 0.0), base + Vector3(0.0, y, r), base + Vector3(-r, y, 0.0),
+		base + Vector3(0.0, y, -r)]
+	var up: Vector3 = Vector3.UP * tall
+	for i: int in 4:
+		_finish(ring[i] + up, ring[(i + 1) % 4] + up, ring[(i + 1) % 4], ring[i], col, kind, 0.0, r, 0.0, tall)
+
+## Curved-arm LED street lamps on both footpaths, facing each other.
+func _led_lamps(body: SurfaceTool) -> void:
+	var run: float = 14.0
+	for d: Dictionary in _decks:
+		if str(d.get("name", "")) != KODAMBAKKAM:
+			continue
+		var pts: PackedVector3Array = d["pts"]
+		for k: int in range(1, pts.size()):
+			run += pts[k].distance_to(pts[k - 1])
+			var at: Vector3 = pts[k]
+			if run < 27.0 or at.y < 0.6:
+				continue
+			run = 0.0
+			var left: Vector3 = _left(pts, k)
+			for side: float in [-1.0, 1.0]:
+				lamp_count += 1
+				var inward: Vector3 = left * -side
+				var base: Vector3 = at + left * (side * (float(d["half"]) + PARAPET_W + _footpath(at.y) * 0.75))
+				var foot: Vector3 = Vector3(base.x, 0.0, base.z)
+				_round(body, foot, 0.09, at.y, at.y + 7.0, Color(0.55, 0.57, 0.58), 6)
+				var last: Vector3 = base + Vector3.UP * 7.0
+				for i: int in range(1, 5):
+					var t: float = i / 4.0
+					var next: Vector3 = base + Vector3.UP * (7.0 + sin(t * PI * 0.5) * 0.8) + inward * (1.7 * t)
+					_bar(body, last, next, 0.05)
+					last = next
+				var fwd: Vector3 = Vector3(-left.z, 0.0, left.x)
+				_box(body, Vector3(last.x, 0.0, last.z) + inward * 0.25, inward * 0.34, fwd * 0.17, last.y - 0.06, last.y + 0.1, DARK, false)
+				var head: Vector3 = last + inward * 0.25 - Vector3.UP * 0.07
+				_textured(_lantern, head - inward * 0.3 - fwd * 0.14, head + inward * 0.3 - fwd * 0.14,
+					head + inward * 0.3 + fwd * 0.14, head - inward * 0.3 + fwd * 0.14, 0.0, 1.0, 0.0, 1.0)
+				for flat: Vector3 in [Vector3(0.7, 0.0, 0.0), Vector3(0.0, 0.0, 0.7)]:
+					var rise: Vector3 = Vector3.UP * 0.7
+					_textured(_pools, head - flat + rise, head + flat + rise, head + flat - rise, head - flat - rise, 0.0, 1.0, 0.0, 1.0)
+				_pool(Vector3(head.x, at.y + DRAW_LIFT + 0.04, head.z), 4.6)
+
+## Bands of painted triangles round a Mahalingapuram pier cap.
+func _mural(st: SurfaceTool, at: Vector3, left: Vector3, top: float) -> void:
+	var fwd: Vector3 = Vector3(-left.z, 0.0, left.x)
+	var base: Vector3 = Vector3(at.x, 0.0, at.z)
+	for face: float in [-1.0, 1.0]:
+		var push: Vector3 = fwd * (0.57 * face)
+		for i: int in 14:
+			var x0: float = -3.3 + i * 0.47
+			var flip: bool = i % 2 == 0
+			var p: Vector3 = base + push + left * x0 + Vector3.UP * (top - (0.75 if flip else 0.35))
+			var q: Vector3 = base + push + left * (x0 + 0.94) + Vector3.UP * (top - (0.75 if flip else 0.35))
+			var tip: Vector3 = base + push + left * (x0 + 0.47) + Vector3.UP * (top - (0.35 if flip else 0.75))
+			if x0 + 0.94 <= 3.35:
+				_quad(st, p, q, tip, tip, MURAL[(i + pier_count) % MURAL.size()])
+
 ## The ramp walls' square posts: pale cap, orange band.
 func _pillar_cap(st: SurfaceTool, at: Vector3, left: Vector3) -> void:
 	var fwd: Vector3 = Vector3(-left.z, 0.0, left.x)
@@ -748,7 +926,10 @@ func _usman_furniture(body: SurfaceTool) -> void:
 	var run: float = 10.0
 	var side: float = 1.0
 	var foot_posts: Array[float] = []
+	_led_lamps(body)
 	for d: Dictionary in _decks:
+		if str(d.get("name", "")) == KODAMBAKKAM:
+			continue
 		var pts: PackedVector3Array = d["pts"]
 		for k: int in range(1, pts.size()):
 			run += pts[k].distance_to(pts[k - 1])
@@ -847,3 +1028,5 @@ func _update_usman() -> void:
 	_pool_glow.albedo_color = Color(1.0, 1.0, 1.0, minf(1.0, 3.0 * night * gain))
 	(get_node("PoolsUsman") as MeshInstance3D).visible = night > 0.02
 	showrooms.set_night(GameState.shift_minute, GameState.is_raining)
+	arcot.set_night(GameState.shift_minute, GameState.is_raining)
+	_bridge_mat.set_shader_parameter("night", night)

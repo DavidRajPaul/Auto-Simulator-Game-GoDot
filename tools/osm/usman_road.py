@@ -246,6 +246,94 @@ def railway():
     return {"x": list(RAIL_X), "z": list(RAIL_Z), "tracks": tracks}
 
 
+# Along Arcot Road both ends of the Kodambakkam bridge: the temple tower by its west foot and the
+# white mosque with its minaret farther east, both on the north side and both drawn from outside only.
+TEMPLE_X, MOSQUE_X = -3305.0, -3180.0
+SIGN_COUNT, BOARD_COUNT = 32, 8
+
+
+def arcot(graph, decks):
+    """A packed row of buildings each side of the bridge, beyond its service roads."""
+    pts = sorted((p[0], p[2]) for d in decks for p in d["pts"])
+    zs = [p[1] for p in pts]
+    ground = Ground(graph, {d["edge"] for d in decks}, (pts[0][0] - 150, pts[-1][0] + 150, min(zs) - 100, max(zs) + 100))
+    keep = keep_points()
+    taken = []
+    for path in (WORLD / "chunks").glob("c_-*_*.json"):
+        for b in json.loads(path.read_text()).get("blds", []):
+            if b.get("x") and pts[0][0] - 60 < b["p"][0] < pts[-1][0] + 60 and min(zs) - 80 < b["p"][1] < max(zs) + 80:
+                taken.append(list(zip(b["p"][0::2], b["p"][1::2])))
+
+    def at(x):
+        for a, b in zip(pts, pts[1:]):
+            if a[0] <= x <= b[0] and b[0] > a[0]:
+                d = math.hypot(b[0] - a[0], b[1] - a[1])
+                return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]), (b[0] - a[0]) / d, (b[1] - a[1]) / d
+        end = pts[0] if x < pts[0][0] else pts[-1]
+        return end[1], 1.0, 0.0
+
+    def fit(x, side, w, depth, lots):
+        z, ux, uz = at(x)
+        nx, nz = uz * side, -ux * side  # side +1 is north
+        past = 7.2
+        for k in range(0, 19):  # clear the service road first, so shops face across it
+            off = 7.2 + k * 0.5
+            if ground.gap(x + nx * off, z + nz * off) < 1.0:
+                past = off + 0.5
+        for k in range(0, 31):
+            off = past + 0.5 * k
+            lot = (x + nx * off, z + nz * off, -nx, -nz, w, depth)
+            mine = list(samples(lot, 1.5))
+            if any(ground.gap(px, pz) < 0.9 or RAIL_X[0] - 0.5 < px < RAIL_X[1] + 0.5 for px, pz in mine):
+                continue
+            if any(inside(px, pz, ring) for ring in taken for px, pz in mine) \
+                    or any(within(px, pz, o, 0.15) for o in lots for px, pz in mine) \
+                    or any(within(px, pz, lot, 0.15) for o in lots for px, pz in samples(o, 1.5)) \
+                    or any(within(px, pz, lot, 1.5, 2.0) for px, pz in keep):
+                continue
+            return lot
+        return None
+
+    def row(lot, **more):
+        cx, cz, ox, oz, w, d = lot
+        return {"x": round(cx, 2), "z": round(cz, 2), "ox": round(ox, 4), "oz": round(oz, 4),
+                "w": round(w, 1), "d": round(d, 1), **more}
+
+    lots, out = [], {}
+    for key, x0, w, depth in (("temple", TEMPLE_X, 14.0, 10.0), ("mosque", MOSQUE_X, 24.0, 12.0)):
+        for dx in sorted(range(-60, 61, 3), key=abs):
+            lot = fit(x0 + dx, 1.0, w, depth, lots) or fit(x0 + dx, 1.0, w, 7.0, lots)
+            if lot:
+                lots.append(lot)
+                out[key] = row(lot)
+                break
+    rng = random.Random(9612)
+    names = list(range(SIGN_COUNT))
+    rng.shuffle(names)
+    shops = []
+    for side in (1.0, -1.0):
+        x = pts[0][0] - 20.0
+        while x < pts[-1][0] - 6.0:
+            w = rng.uniform(8.0, 15.0)
+            lot = None
+            for tw, depth in ((w, 11.0), (w * 0.8, 8.0), (6.0, 6.0), (4.5, 4.5)):
+                lot = fit(x + tw / 2, side, tw, depth, lots)
+                if lot:
+                    break
+            if not lot:
+                x += 2.0
+                continue
+            lots.append(lot)
+            floors = rng.choice((2, 3, 3, 4, 4, 5))
+            shops.append(row(lot, floors=floors, style=rng.randrange(8), sign=names[len(shops) % SIGN_COUNT],
+                             blade=names[(len(shops) + 11) % SIGN_COUNT] if rng.random() < 0.45 else -1,
+                             board=rng.randrange(BOARD_COUNT) if rng.random() < 0.22 and lot[4] > 7 else -1))
+            x += lot[4] + 0.35
+    removed = clear(lots)
+    print(f"arcot: {len(shops)} frontages, temple {'temple' in out}, mosque {'mosque' in out}, {removed} buildings replaced")
+    return {**out, "shops": shops}
+
+
 def platform_shops(lots, ground, umbrellas):
     """Kerb stalls on the pavement in front of the showrooms (no new nodes or draw calls)."""
     rng = random.Random(1231)

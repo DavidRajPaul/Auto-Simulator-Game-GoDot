@@ -45,7 +45,7 @@ FLYOVERS = [{"name": "Anna Flyover", "edges": ANNA, "feet": FEET},
             {"name": "Usman Road Flyover", "edges": USMAN, "feet": USMAN_FEET, "w": 8.5, "lamps": 2.5},
             {"name": "Mahalingapuram Flyover", "edges": MAHALINGAPURAM, "feet": MAHALINGAPURAM_FEET, "w": 7.5,
              "lamps": 2.5},
-            {"name": "Kodambakkam Railway Flyover", "edges": KODAMBAKKAM, "feet": KODAMBAKKAM_FEET, "w": 9.5,
+            {"name": "Kodambakkam Railway Flyover", "edges": KODAMBAKKAM, "feet": KODAMBAKKAM_FEET, "w": 8.4, "footpaths": 3.2,
              "lamps": 2.5}]
 
 
@@ -289,7 +289,8 @@ def main() -> int:
         closed.append(found[0])
     for fly in FLYOVERS:
         mine = [d for d in decks if d["flyover"] == fly["name"]]
-        print(f"cleared from {fly['name']}:", clear_dressing(mine, fly.get("lamps", 4.5)))
+        wide = fly.get("footpaths", 0.0)  # dressing also clears the walkways outside the carriageway
+        print(f"cleared from {fly['name']}:", clear_dressing([{**d, "w": d["w"] + wide} for d in mine], fly.get("lamps", 4.5)))
     extras = scenery(graph, [d for d in decks if d["flyover"] == "Anna Flyover"])
     usman = [d for d in decks if d["flyover"] == "Usman Road Flyover"]
     extras["usman"] = usman_road.build(graph, usman, {d["edge"] for d in usman} | set(closed))
@@ -298,6 +299,7 @@ def main() -> int:
     kodambakkam = [d for d in decks if d["flyover"] == "Kodambakkam Railway Flyover"]
     extras["rail"] = usman_road.railway()
     extras["usman"]["under"] += usman_road.under_deck(graph, kodambakkam, [usman_road.RAIL_X, (-3150.0, -3122.0)])  # and a drawn junction
+    extras["arcot"] = usman_road.arcot(graph, kodambakkam)
     extras["closed"] = closed
     extras.update({"_note": "made by tools/osm/build_flyover.py", "decks": decks})
     (WORLD / "flyovers.json").write_text(json.dumps(extras, separators=(",", ":")) + "\n")
