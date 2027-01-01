@@ -224,6 +224,7 @@ def railway():
     """The mapped tracks inside the strip, after clearing the houses that were drawn over them."""
     lots = [(RAIL_X[1], z + 20.0, 1.0, 0.0, 40.0, RAIL_X[1] - RAIL_X[0])
             for z in range(int(RAIL_Z[0]), int(RAIL_Z[1]), 40)]
+    lots.append((-3144.8, -564.0, 1.0, 0.0, 11.0, 11.4))  # two shops drawn where the deck passes
     removed = clear(lots)
     osm = json.loads(gzip.decompress((WORLD.parent / "osm" / "chennai_mvp.osm.json.gz").read_bytes()))["elements"]
     nodes = {e["id"]: e for e in osm if e["type"] == "node"}
