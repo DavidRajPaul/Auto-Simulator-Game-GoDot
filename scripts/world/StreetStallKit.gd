@@ -51,6 +51,7 @@ static func arrays() -> Array[Dictionary]:
 	for kind: int in KINDS:
 		_rng.seed = 7919 * (kind + 1)
 		var st: SurfaceTool = MeshKit.begin()
+		st.set_uv(Vector2.ZERO) # x = sway weight, y = 1 on cloth; set before the first vertex.
 		match kind:
 			0, 1: _vegetable(st, TARP[kind], kind == 1)
 			2, 3: _fancy(st, TARP[kind], kind == 3)
@@ -64,7 +65,7 @@ static func arrays() -> Array[Dictionary]:
 		for i: int in colours.size():
 			# The building shader darkens plain cells, so stalls start brighter to stay vivid.
 			colours[i] = Color(minf(colours[i].r * PAINT_LIFT, 1.0), minf(colours[i].g * PAINT_LIFT, 1.0), minf(colours[i].b * PAINT_LIFT, 1.0))
-		out.append({"v": a[Mesh.ARRAY_VERTEX], "n": a[Mesh.ARRAY_NORMAL], "c": colours})
+		out.append({"v": a[Mesh.ARRAY_VERTEX], "n": a[Mesh.ARRAY_NORMAL], "c": colours, "w": a[Mesh.ARRAY_TEX_UV]})
 	return out
 
 # --- Small modelling helpers --------------------------------------------------------------
@@ -87,6 +88,23 @@ static func _sheet(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vecto
 	var n: Vector3 = (b - a).cross(d - a)
 	_q(st, a, b, c, d, col, n)
 	_q(st, a, b, c, d, col.darkened(0.12), -n)
+
+## A cloth sheet: _sheet with a wind sway weight per corner (0 = tied down). Corners that two
+## quads share must get the same weight, or the cloth opens there.
+static func _cloth(st: SurfaceTool, q: Array[Vector3], w: Array[float], col: Color) -> void:
+	var n: Vector3 = (q[1] - q[0]).cross(q[3] - q[0])
+	for side: float in [1.0, -1.0]:
+		var c: Color = col if side > 0.0 else col.darkened(0.12)
+		var order: Array[int] = [0, 1, 2, 3]
+		if side < 0.0:
+			order = [0, 3, 2, 1]
+		# MeshKit.quad's triangle order, one vertex at a time so each carries its weight.
+		for k: int in [0, 2, 1, 0, 3, 2]:
+			st.set_uv(Vector2(w[order[k]], 1.0))
+			st.set_color(c)
+			st.set_smooth_group(-1)
+			st.add_vertex(q[order[k]])
+	st.set_uv(Vector2.ZERO)
 
 ## Upright solid of revolution: profile points are (radius, height) from `base`. Open at both ends
 ## unless the first / last radius is 0.
@@ -145,14 +163,28 @@ static func _tarp(st: SurfaceTool, col: Color, w: float, d: float, h_back: float
 			var c: Color = col if ix % 2 == 0 else light
 			var r0: Array[Vector3] = pts[iz]
 			var r1: Array[Vector3] = pts[iz + 1]
-			_sheet(st, r0[ix], r0[ix + 1], r1[ix + 1], r1[ix], _vary(c, 0.03))
+			var t0: float = float(iz) / float(nz)
+			var t1: float = float(iz + 1) / float(nz)
+			var x0: float = float(ix) / float(nx)
+			var x1: float = float(ix + 1) / float(nx)
+			_cloth(st, [r0[ix], r0[ix + 1], r1[ix + 1], r1[ix]],
+				[_tarp_sway(x0, t0), _tarp_sway(x1, t0), _tarp_sway(x1, t1), _tarp_sway(x0, t1)], _vary(c, 0.03))
 	# Folded hem: a short valance with a zig-zag lower edge.
 	var front: Array[Vector3] = pts[nz]
 	for ix: int in nx:
 		var a: Vector3 = front[ix]
 		var b: Vector3 = front[ix + 1]
 		var drop: float = 0.24 if ix % 2 == 0 else 0.18
-		_sheet(st, a, b, b + Vector3(0, -drop, 0.02), a + Vector3(0, -0.24 + 0.06 * float(ix % 2), 0.02), col if ix % 2 == 0 else light)
+		var wa: float = _tarp_sway(float(ix) / float(nx), 1.0)
+		var wb: float = _tarp_sway(float(ix + 1) / float(nx), 1.0)
+		_cloth(st, [a, b, b + Vector3(0, -drop, 0.02), a + Vector3(0, -0.24 + 0.06 * float(ix % 2), 0.02)],
+			[wa, wb, wb + 0.5, wa + 0.5], col if ix % 2 == 0 else light)
+
+## Tarp sway at (across 0..1, back to front 0..1): the four tied corners stay put, the belly and
+## the front edge move.
+static func _tarp_sway(tx: float, tz: float) -> float:
+	var across: float = sin(PI * tx)
+	return maxf(0.5 * across * sin(PI * tz), 0.35 * across * tz)
 
 ## Plastic crate with slatted sides (two slats a side) on a base.
 static func _crate(st: SurfaceTool, at: Vector3, size: Vector3, col: Color) -> void:
@@ -370,9 +402,10 @@ static func _umbrella(st: SurfaceTool, at: Vector3, r: float, col: Color) -> voi
 		st.set_smooth_group(-1)
 		# Both sides: seen from under it on the kerb and from above in the chase camera.
 		for tri: Array in [[apex, p1, p0], [apex, p0, p1]]:
-			st.add_vertex(tri[0] as Vector3)
-			st.add_vertex(tri[1] as Vector3)
-			st.add_vertex(tri[2] as Vector3)
+			for k: int in 3:
+				st.set_uv(Vector2(0.0 if k == 0 else 0.35, 1.0))
+				st.add_vertex(tri[k] as Vector3)
+	st.set_uv(Vector2.ZERO)
 
 ## Flower cart: a wooden cart on two spoked wheels under a striped umbrella, heaps of jasmine,
 ## marigold and roses, garlands hanging in loops from a rail.

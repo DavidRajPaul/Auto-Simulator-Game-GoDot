@@ -182,7 +182,9 @@ func _test_geometry() -> void:
 	var gate_safe: bool = true
 	for arr: Array in [shop, flats, showroom, old_house, hut]:
 		for v: Vector2 in (arr[1] as PackedVector2Array):
-			if v.y > 50.0 or v.x > 7.5:
+			# Moving cloth is the one other use of UV2.x: 100 + sway weight, on the plain cell.
+			var cloth: bool = v.x >= 100.0 and v.x <= 102.0 and is_equal_approx(v.y, 0.0)
+			if v.y > 50.0 or (v.x > 7.5 and not cloth):
 				gate_safe = false
 	_check("Typed buildings never touch the shop-hours gate in UV2", gate_safe)
 
