@@ -83,6 +83,39 @@ const CAR_PAINTS: Array[Color] = [
 
 static var _materials: Dictionary = {} # "<key>|<texture rid>|<custom>" -> ShaderMaterial
 
+const CLOTH_SHADER: Shader = preload("res://shaders/cloth_person.gdshader")
+## Model ids whose lower garment hangs loose.
+const LOOSE_HEMS: Array[String] = ["saree", "sari", "veshti", "lungi", "pavadai"]
+
+static func has_loose_hem(id: String) -> bool:
+	return LOOSE_HEMS.any(func(g: String) -> bool: return id.contains(g))
+
+## Wind in the hem for a person in a loose garment. Repainted surfaces already sway (material_for);
+## this covers the models with baked colours. Call after prepare(). Returns surfaces set.
+static func add_hem_sway(root: Node, id: String) -> int:
+	if not has_loose_hem(id):
+		return 0
+	var n: int = 0
+	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = node as MeshInstance3D
+		if mi.mesh == null or mi.skin == null: # the body only, not props held in the hand
+			continue
+		for s: int in mi.mesh.get_surface_count():
+			var base: BaseMaterial3D = mi.mesh.surface_get_material(s) as BaseMaterial3D
+			if mi.get_surface_override_material(s) != null or base == null or base.albedo_texture == null:
+				continue
+			var key: String = "hem|%d" % base.albedo_texture.get_rid().get_id()
+			if not _materials.has(key):
+				var m: ShaderMaterial = ShaderMaterial.new()
+				m.shader = CLOTH_SHADER
+				m.set_shader_parameter("albedo_tex", base.albedo_texture)
+				m.set_shader_parameter("roughness_value", base.roughness)
+				m.set_shader_parameter("metallic_value", base.metallic)
+				_materials[key] = m
+			mi.set_surface_override_material(s, _materials[key])
+			n += 1
+	return n
+
 ## Config key for a model path ("" = not repaintable).
 static func key_of(path: String) -> String:
 	var k: String = path.get_file().get_basename()
@@ -138,6 +171,7 @@ static func material_for(src: Material, key: String, multimesh: bool) -> ShaderM
 		return _materials[id]
 	var cfg: Array = CONFIG[key]
 	var m: ShaderMaterial = ShaderMaterial.new()
+	var hem: float = 1.0 if has_loose_hem(key) and not multimesh else 0.0
 	m.shader = SHADER
 	m.set_shader_parameter("albedo_tex", base.albedo_texture)
 	m.set_shader_parameter("src_colour", cfg[0])
@@ -151,6 +185,7 @@ static func material_for(src: Material, key: String, multimesh: bool) -> ShaderM
 	m.set_shader_parameter("use_custom", multimesh)
 	m.set_shader_parameter("roughness_value", base.roughness)
 	m.set_shader_parameter("metallic_value", base.metallic)
+	m.set_shader_parameter("hem_sway", hem)
 	_materials[id] = m
 	return m
 

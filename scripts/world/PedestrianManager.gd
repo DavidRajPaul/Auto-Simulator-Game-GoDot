@@ -314,6 +314,7 @@ func _ready() -> void:
 		w.mesh = w.node.find_child("Body", true, false) as MeshInstance3D
 		# Dress and saree colours vary per spawn (PaintSwap: the garment's block in the texture).
 		w.paintable = PaintSwap.prepare(w.node, w.id) > 0
+		PaintSwap.add_hem_sway(w.node, w.id) # sarees, veshtis and lungis stir in the wind
 		if w.mesh != null:
 			w.mesh.visibility_range_end = VISIBLE_M
 			w.mesh.visibility_range_end_margin = ViewRange.margin(VISIBLE_M)
