@@ -363,7 +363,7 @@ func _scripted_destination(from: Vector3, min_m: float, max_m: float) -> Diction
 	for i: int in mini(cands.size(), 10):
 		var c: Dictionary = cands[(i * 7919) % cands.size()] # deterministic spread, not rng (tests replay it)
 		var p: Vector3 = graph.sample(int(c["edge"]), float(c["s"]), 1)[0]
-		if graph.edges[int(c["edge"])].raised:
+		if graph.edges[int(c["edge"])].raised or not MapBoundaryGuard.inside(p):
 			continue
 		var r: Dictionary = graph.find_route(from, p)
 		if not bool(r.get("ok", false)):
@@ -646,14 +646,15 @@ func _choose_destination(a: PassengerArchetype) -> Dictionary:
 	var options: Array[Dictionary] = []
 	for d: Dictionary in destinations:
 		var dist: float = (d["pos"] as Vector3).distance_to(_player_pos)
-		if dist >= MIN_TRIP_M and dist <= MAX_TRIP_M:
+		if dist >= MIN_TRIP_M and dist <= MAX_TRIP_M and MapBoundaryGuard.inside(d["pos"] as Vector3):
 			options.append(d)
 			if a.id == "tourist" and str(d["kind"]) == "landmark":
 				options.append(d) # tourists love landmarks
 	if options.is_empty():
 		# Fallback: any road point at a sensible distance.
 		var cands: Array[Dictionary] = graph.spawn_candidates(_player_pos, Vector3.ZERO, MIN_TRIP_M, 1500.0)
-		cands = cands.filter(func(k: Dictionary) -> bool: return not graph.edges[int(k["edge"])].raised)
+		cands = cands.filter(func(k: Dictionary) -> bool: return not graph.edges[int(k["edge"])].raised \
+			and MapBoundaryGuard.inside(graph.sample(int(k["edge"]), float(k["s"]), 1)[0]))
 		if not cands.is_empty():
 			var c: Dictionary = cands[rng.randi() % cands.size()]
 			var p: Vector3 = graph.sample(int(c["edge"]), float(c["s"]), 1)[0]

@@ -76,6 +76,8 @@ var _double_btn: Button
 var _last_ride: Dictionary = {}
 var _warning_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _guidance_distance: Label
+var _edge_card: PanelContainer
+var _edge_text: Label
 
 ## 5-second haggle timer ring with the seconds in the middle (4G "0s" badge).
 class CountdownRing:
@@ -138,6 +140,7 @@ func _ready() -> void:
 	_build_haggle()
 	_build_fare_card()
 	_build_level_up()
+	_build_edge_card()
 	_toast = UIKit.label("", 28, UIKit.YELLOW, true, 8)
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -604,6 +607,35 @@ func _input(event: InputEvent) -> void:
 	if tapped and minimap.get_global_rect().has_point(pos) and pos.distance_to(minimap.get_global_rect().get_center()) <= MINIMAP_SIZE * 0.5:
 		SignalBus.full_map_requested.emit(true)
 		get_viewport().set_input_as_handled()
+
+## "You are leaving the map": a small card with a close button (MapBoundaryGuard).
+func _build_edge_card() -> void:
+	_edge_card = UIKit.card()
+	_edge_card.visible = false
+	var box: VBoxContainer = VBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	_edge_card.add_child(box)
+	_edge_text = UIKit.label("", 26, UIKit.JASMINE, true)
+	_edge_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_edge_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_edge_text.custom_minimum_size = Vector2(520.0, 0.0)
+	box.add_child(_edge_text)
+	var close: Button = UIKit.button("CLOSE", UIKit.Tone.ORANGE, func() -> void: _edge_card.visible = false)
+	close.name = "Close"
+	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(close)
+	_root.add_child(_edge_card)
+	SignalBus.map_boundary_warning.connect(func(seconds_left: int) -> void:
+		_edge_text.text = tr("MAP_EDGE_WARNING") % seconds_left
+		_edge_card.visible = true
+		_edge_card.reset_size()
+		var vp: Vector2 = _root.get_viewport_rect().size
+		_edge_card.position = Vector2((vp.x - _edge_card.get_combined_minimum_size().x) * 0.5, vp.y * 0.2)
+		UIKit.pop_in(_edge_card, 0.0, 0.25))
+	SignalBus.map_boundary_cleared.connect(func() -> void: _edge_card.visible = false)
+	SignalBus.map_boundary_returned.connect(func() -> void:
+		_edge_card.visible = false
+		toast(tr("MAP_EDGE_RETURNED"), 4.0))
 
 func toast(text: String, seconds: float) -> void:
 	_toast.text = text

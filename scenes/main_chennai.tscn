@@ -38,6 +38,7 @@
 [ext_resource type="Script" path="res://scripts/world/QuestMarkers.gd" id="quest_markers"]
 [ext_resource type="Script" path="res://scripts/world/QuestPlaces.gd" id="quest_places"]
 [ext_resource type="Script" path="res://scripts/ui/QuestHUD.gd" id="quest_hud"]
+[ext_resource type="Script" path="res://scripts/world/MapBoundaryGuard.gd" id="map_boundary"]
 [ext_resource type="Script" path="res://scripts/world/RoadWorks.gd" id="road_works"]
 [ext_resource type="Script" path="res://scripts/world/CartSigns.gd" id="cart_signs"]
 [ext_resource type="Script" path="res://scripts/world/QuestFlood.gd" id="quest_flood"]
@@ -66,6 +67,9 @@ fog_sky_affect = 0.3
 
 [node name="MarinaSeaGuard" type="Node" parent="."]
 script = ExtResource("24")
+
+[node name="MapBoundaryGuard" type="Node" parent="."]
+script = ExtResource("map_boundary")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Env")
