@@ -39,6 +39,7 @@ res://
 │   ├── CrashReporter.gd             # Sentry breadcrumbs/tags/context (only file that talks to the SDK)
 │   ├── AdMonetizationManager.gd     # Ad rules (grace, cooldowns, caps, placements) over AdProvider: AdMob on the phone, mock elsewhere (docs/ADS.md)
 │   └── DailyReminder.gd             # Local daily reminder notifications (see docs/DAILY_REMINDER.md)
+├── addons/namma_map_preview/        # EDITOR ONLY plugin: "Chennai map" menu draws the city in the 3D view (docs/EDITOR_MAP.md); excluded from both Android presets
 ├── scripts/devtools/DevTools.gd     # DEV ONLY panel (weather, time, clock, cash, flood). main branch only, deleted on release/* (Rule 7)
 ├── tools/release/                   # strip_devtools.py, check_no_devtools.py, check_package_clean.py (Rule 7)
 ├── data/
@@ -95,6 +96,7 @@ res://
 │   ├── main_menu.tscn               # Title screen (run/main_scene) → main_chennai
 │   ├── main_chennai.tscn            # The game: real-size OSM Chennai world
 │   ├── main_phase1_greybox.tscn     # Physics/traffic test arena (straight strip)
+│   ├── world/hand_placed_buildings.tscn # Owner's hand-placed buildings/props, streamed by chunk (docs/EDITOR_MAP.md)
 │   ├── vehicles/auto_rickshaw.tscn  # Player 3-wheel raycast delta-trike prefab
 │   ├── traffic/ai_traffic_vehicle.tscn  # Pooled AI traffic vehicle prefab
 │   └── ui/touch_hud.tscn, passenger_hud.tscn
@@ -123,6 +125,7 @@ res://
 │   ├── perf/FramePacer.gd           # FrameGuard's pure decision logic (unit-tested)
 │   ├── world/
 │   │   ├── WorldChunkStreamer.gd    # Streams data/world chunks (threaded), areas, landmarks, spawn
+│   │   ├── HandPlacedBuildings.gd   # Loads scenes/world/hand_placed_buildings.tscn: per-chunk show/hide, auto box colliders, walk mask
 │   │   ├── StreetStallKit.gd        # Vegetable, fancy, petti kadai and flower stalls merged into chunk meshes
 │   │   ├── BuildingStyles.gd        # What each building type looks like: atlas cells, paint, roof, extras (docs/CHENNAI_BUILDINGS.md)
 │   │   ├── QuestPlaces.gd           # Quest places standing in the city (QuestPlaceKit.gd = the models)
@@ -175,6 +178,7 @@ res://
     ├── run_buildings_tests.gd/.tscn # Building types, facade atlas, typed geometry, vertex budget (shot_buildings.tscn renders streets)
     ├── run_smoothness_tests.gd/.tscn # FramePacer decisions, FrameGuard wiring + hitch log, smooth-motion settings, hot-path scan
     ├── run_ads_tests.gd/.tscn       # AdMob plugin install, test/real id agreement, consent → initialize → load flow (stand-in plugin node)
+    ├── run_hand_placed_tests.gd/.tscn # Hand-placed layer rules + streaming + collision, editor map preview builds with the game code and saves nothing
     └── run_perf_probe.gd/.tscn      # Draw-call & traffic budget gate (needs a display); PROBE_SCENE env picks the scene
 ```
 
@@ -232,6 +236,8 @@ res://
 * An agent that touches `.github/workflows/`, `export_presets.cfg` or the release scripts must keep every one of those checks. Weakening or skipping them is forbidden.
 
 ### Lessons recorded (do not regress)
+* Editor map preview (Dec 31, owner: "view the entire city's map in 3D view in the IDE ... so that I can manually add some buildings", `docs/EDITOR_MAP.md`): (1) The preview must keep using the game's chunk code (`prepare_builders()` / `build_chunk()` / `build_backdrop()` / `build_landmarks_into()`), never a copy. (2) Godot does not run static-variable initialisers of NON-tool scripts in the editor (they stay null / false), so every script the chunk build touches through a static var must be `@tool` (`WorldChunkStreamer`, `StreetStallKit`, `BeachCartKit`, `MeshKit` today); the game-mode suites cannot see this, so CI opens the real editor headless on `tests/check_editor_map.tscn` (fails on any SCRIPT ERROR). `WorldChunkStreamer` is `@tool` for that alone: its `_ready` / `_process` return at once in the editor. (3) Chunk-build code must not read autoloads (`GameState`, `SignalBus`): they are inactive placeholders in the editor; go through an editor-safe helper (`_rich_streets()`, `_festival_now()`). (4) Preview nodes have no owner and are built off the tree with game scripts stripped before entering it, so nothing is saved and no game `_ready` runs in the editor. (5) `addons/namma_map_preview/*` stays in both presets' `exclude_filter`, and game code never mentions it.
+* Hand-placed buildings (`scenes/world/hand_placed_buildings.tscn`): scenery only (no lights, CSG, particles, bodies, scripts), inside the map, ≤ `HandPlacedBuildings.MAX_DRAWS_NEAR` draw calls per 3 × 3 chunks. Loaded once in `_ready`; while driving only `visible` / `process_mode` change per chunk.
 * Pooled `AnimatableBody3D` traffic must be teleported with its collision shape **disabled** and re-enabled the next tick. Teleporting with collision on made Jolt launch the player auto at ~260 m/s.
 * Apply longitudinal (drive/brake) wheel forces at **CoM height**; at contact height the trike wheelies.
 * Directional shadows use **orthogonal (1 split)**, ≤ 45 m; flat ground meshes don't cast. PSSM-4 cost ~66 draw calls on the greybox alone.

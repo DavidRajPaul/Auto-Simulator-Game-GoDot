@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[sub_resource type="BoxMesh" id="Box10"]
+size = Vector3(10, 8, 10)
+
+[sub_resource type="BoxMesh" id="Box4"]
+size = Vector3(4, 3, 4)
+
+[sub_resource type="BoxShape3D" id="Shape4"]
+size = Vector3(4, 3, 4)
+
+[node name="HandPlacedBuildings" type="Node3D"]
+
+[node name="NearShop" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1110, 4, 1606)
+mesh = SubResource("Box10")
+
+[node name="Folder" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 0, 0)
+
+[node name="FarKiosk" type="MeshInstance3D" parent="Folder"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2560, 1.5, 900)
+mesh = SubResource("Box4")
+
+[node name="WithOwnCollider" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1130, 1.5, 1630)
+mesh = SubResource("Box4")
+
+[node name="Body" type="StaticBody3D" parent="WithOwnCollider"]
+
+[node name="Shape" type="CollisionShape3D" parent="WithOwnCollider/Body"]
+shape = SubResource("Shape4")
