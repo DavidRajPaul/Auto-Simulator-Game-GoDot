@@ -127,6 +127,10 @@ def wall() -> None:
             d.rectangle((x, y, x + rng.uniform(22, 46), y + rng.uniform(30, 60)),
                         fill=rng.choice(((220, 214, 200), (200, 70, 60), (70, 110, 170), (226, 188, 60))))
     im.save(OUT / "railway_wall.png")
+    lit = Image.new("RGB", (w, h))  # only the painted adverts glow, never the masonry
+    for x in (70, 760, 1420):
+        lit.paste(im.crop((x, 60, x + 441, 197)), (x, 60))
+    lit.save(OUT / "railway_wall_lit.png")
 
 
 if __name__ == "__main__":

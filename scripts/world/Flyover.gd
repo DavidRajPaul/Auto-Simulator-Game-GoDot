@@ -62,6 +62,7 @@ const BOLLARD_FROM_Z: float = 1350.0
 
 var arcot: ArcotKit
 var bazulla: BazullaKit
+var _rail_mat: StandardMaterial3D
 var gopathi: GopathiKit
 var _bridge: SurfaceTool ## Surfaces drawn with the procedural bridge shader.
 var _bridge_mat: ShaderMaterial
@@ -957,6 +958,8 @@ func _railway_walls(st: SurfaceTool, rail: Dictionary) -> void:
 		mat.albedo_texture = load("res://assets/textures/railway_wall.png") as Texture2D
 		mat.roughness = 0.95
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		SignGlow.material(mat, load("res://assets/textures/railway_wall_lit.png") as Texture2D)
+		_rail_mat = mat
 		_add_mesh("RailWall", paint, mat)
 
 # --- Kodambakkam bridge ------------------------------------------------------
@@ -1234,4 +1237,7 @@ func _update_usman() -> void:
 	showrooms.set_night(GameState.shift_minute, GameState.is_raining)
 	arcot.set_night(GameState.shift_minute, GameState.is_raining)
 	bazulla.set_night(GameState.shift_minute, GameState.is_raining)
+	gopathi.set_night(GameState.shift_minute, GameState.is_raining)
+	if _rail_mat != null:
+		_rail_mat.emission_energy_multiplier = SignGlow.energy(GameState.shift_minute, GameState.is_raining)
 	_bridge_mat.set_shader_parameter("night", night)
