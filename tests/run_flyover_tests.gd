@@ -15,7 +15,7 @@ func _ready() -> void:
 	var graph: RoadGraph = RoadGraph.from_json_file("res://data/world/road_graph.json")
 	var decks: Array[Dictionary] = Flyover.read("res://data/world/flyovers.json")
 	var usman: Array[Dictionary] = decks.filter(func(d: Dictionary) -> bool: return d["flyover"] == Flyover.USMAN)
-	_check("all five flyovers have decks", decks.size() == 30 and usman.size() == 8, "%d %d" % [decks.size(), usman.size()])
+	_check("all six flyovers have decks", decks.size() == 40 and usman.size() == 8, "%d %d" % [decks.size(), usman.size()])
 	var top: float = 0.0
 	var steepest: float = 0.0
 	var all_raised: bool = true
@@ -70,7 +70,12 @@ func _ready() -> void:
 		for lane: int in graph.sub_lane_count(ei, 1):
 			if absf(graph.sub_lane_offset(ei, 1, lane)) > float(d["w"]) * 0.5 - 0.6:
 				wide.append("%d lane %d" % [ei, lane])
-	_check("traffic lanes stay inside the two-way deck", wide.is_empty(), str(wide.slice(0, 6)))
+	var wrong_way: Array[int] = []
+	for d: Dictionary in decks.filter(func(d: Dictionary) -> bool: return d["flyover"] == Flyover.GOPATHI):
+		if not graph.is_one_way(d["edge"]):
+			wrong_way.append(d["edge"])
+	_check("each Gopathi carriageway runs one way only", wrong_way.is_empty(), str(wrong_way))
+	_check("traffic lanes stay inside the deck", wide.is_empty(), str(wide.slice(0, 6)))
 	_check("the whole deck carries the wheels", gaps.is_empty(), "%d %s" % [gaps.size(), str(gaps.slice(0, 6))])
 	_check("no parapet or pier blocks a carriageway", walls.is_empty(), "%d %s" % [walls.size(), str(walls.slice(0, 6))])
 	# Ground roads under and beside it stay open at auto height.

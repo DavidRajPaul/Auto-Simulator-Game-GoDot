@@ -25,14 +25,16 @@ const GLASS: Color = Color(0.2, 0.24, 0.3)
 const DARK: Color = Color(0.16, 0.16, 0.17)
 const USMAN: String = "Usman Road Flyover"
 ## Two-way city bridges built with the T. Nagar kit (divider, heritage posts, railed underside).
-const CITY: Array[String] = [USMAN, "Mahalingapuram Flyover", "Kodambakkam Railway Flyover", BAZULLA]
+const CITY: Array[String] = [USMAN, "Mahalingapuram Flyover", "Kodambakkam Railway Flyover", BAZULLA, GOPATHI]
 const KODAMBAKKAM: String = "Kodambakkam Railway Flyover"
 const MAHALINGAPURAM: String = "Mahalingapuram Flyover"
 const BAZULLA: String = "Bazulla Flyover"
+const GOPATHI: String = "Gopathi Narayana Flyover"
 const BAZULLA_TAIL: String = "Bazulla Flyover south-west landing" ## Scenery past the map edge.
 const BAZULLA_HALF: float = 2.5
 const TURN_GAP: Vector2 = Vector2(-3076.0, -3060.0) ## x range left open in Bazulla's fence.
 const FOOTPATH_M: float = 1.15
+const WALL_H: float = 2.1 ## The railway compound wall.
 const CRASH_H: float = 0.8
 const ORANGE_POST: Color = Color(0.93, 0.36, 0.08)
 const MURAL: Array[Color] = [Color(0.86, 0.2, 0.24), Color(0.96, 0.7, 0.12), Color(0.12, 0.55, 0.62), Color(0.45, 0.24, 0.6),
@@ -60,6 +62,7 @@ const BOLLARD_FROM_Z: float = 1350.0
 
 var arcot: ArcotKit
 var bazulla: BazullaKit
+var gopathi: GopathiKit
 var _bridge: SurfaceTool ## Surfaces drawn with the procedural bridge shader.
 var _bridge_mat: ShaderMaterial
 var _usman: bool = false
@@ -157,11 +160,16 @@ func _build_one(data: Dictionary, road_material: Material, usman: bool) -> void:
 		_tracks = rail["tracks"] as Array
 		if usman:
 			_railway(body, rail["tracks"] as Array)
+			_railway_walls(body, rail)
 	if usman:
 		bazulla = BazullaKit.new()
 		bazulla.name = "Bazulla"
 		add_child(bazulla)
 		bazulla.begin()
+		gopathi = GopathiKit.new()
+		gopathi.name = "Gopathi"
+		add_child(gopathi)
+		gopathi.begin()
 	for i: int in _decks.size():
 		_deck(i, road, body)
 	if usman:
@@ -193,6 +201,8 @@ func _build_one(data: Dictionary, road_material: Material, usman: bool) -> void:
 		arcot.build_arcot(data.get("arcot", {}) as Dictionary)
 		_faces.append_array(arcot.faces)
 		_bazulla_extras(data.get("bazulla", {}) as Dictionary)
+		gopathi.finish(data.get("gopathi", {}) as Dictionary)
+		_faces.append_array(gopathi.faces)
 		_finish_usman(data.get("usman", {}) as Dictionary)
 		return
 	_ad_mat = StandardMaterial3D.new()
@@ -257,18 +267,24 @@ func _deck(index: int, road: SurfaceTool, body: SurfaceTool) -> void:
 				_strip(road, a, b, la, lb, divided * (absf(ma + mb) * 0.25 - gap), 0.1, paint_lift)
 		var walked: bool = str(_decks[index].get("name", "")) == KODAMBAKKAM
 		var y_shaped: bool = str(_decks[index].get("name", "")).begins_with(BAZULLA)
+		var painted: bool = str(_decks[index].get("name", "")) == GOPATHI
 		var fa: float = _footpath(a.y) if walked else 0.0
 		var fb: float = _footpath(b.y) if walked else 0.0
 		if _usman:
 			if walked:
 				_delineators(a, b, lift)
-			elif not y_shaped: # one-way decks: the fence between the arms is drawn below
+			elif not y_shaped and not painted: # one-way decks: the fence between the arms is drawn below
 				_divider(body, a, b, lift)
 			_girders(body, a, b, la, lb, half + (fa + fb) * 0.5)
 		elif fposmod(run, 8.0) < 4.0:
 			_strip(road, a, b, la, lb, 0.0, 0.12, paint_lift)
 		var lower: int = _median_partner(index, k)
-		if y_shaped and divided != 0.0 and lower > index:
+		if painted and divided != 0.0 and lower > index:
+			var ga: Vector3 = a + la * (divided * absf(ma) * 0.5)
+			var gb: Vector3 = b + lb * (divided * absf(mb) * 0.5)
+			_face_quad(ga, gb, gb + Vector3.UP * DIVIDER_H, ga + Vector3.UP * DIVIDER_H)
+			gopathi.divide(ga + lift, gb + lift)
+		elif y_shaped and divided != 0.0 and lower > index:
 			_bazulla_median(a, b, la * (divided * absf(ma) * 0.5), lb * (divided * absf(mb) * 0.5), lift)
 		elif divided != 0.0 and lower > index:
 			var along: float = POST_EVERY_M - fposmod(run, POST_EVERY_M)
@@ -289,6 +305,9 @@ func _deck(index: int, road: SurfaceTool, body: SurfaceTool) -> void:
 				continue
 			if walked:
 				_bridge_side(body, a, b, la * side, lb * side, half, fa, fb, run, seg)
+				continue
+			if painted:
+				gopathi.parapet(a, b, la * side, lb * side, half, run, seg, SOLID_BELOW_M)
 				continue
 			if y_shaped:
 				_white_wall(a, b, la * side, lb * side, half, run, seg)
@@ -321,10 +340,14 @@ func _deck(index: int, road: SurfaceTool, body: SurfaceTool) -> void:
 		run += seg
 		since_pier += seg
 		# Where Bazulla's arms run side by side, one column between them carries both.
-		var second: bool = y_shaped and divided != 0.0 and lower >= 0 and lower < index
+		var second: bool = (y_shaped or painted) and divided != 0.0 and lower >= 0 and lower < index
 		if since_pier >= PIER_EVERY_M and b.y > 3.5 and not second and pier_clear(Vector2(b.x, b.z)):
 			since_pier = 0.0
-			if y_shaped:
+			if painted:
+				pier_count += 1
+				gopathi.pier(b + (lb * (divided * absf(mb) * 0.5) if divided != 0.0 else Vector3.ZERO), lb,
+					b.y - SLAB_M, half + (absf(mb) * 0.5 if divided != 0.0 else 0.0))
+			elif y_shaped:
 				_fan_pier(b + (lb * (divided * absf(mb) * 0.5) if divided != 0.0 else Vector3.ZERO), lb,
 					b.y - SLAB_M, half + (absf(mb) * 0.5 if divided != 0.0 else 0.0))
 			else:
@@ -867,8 +890,7 @@ func _under_bridge(st: SurfaceTool, rails: Array, umbrellas: Array) -> void:
 			var col: Color = CANOPY[(i + k % 2 * 2) % CANOPY.size()]
 			_quad(st, at + a0 + Vector3.UP * 2.15, at + a1 + Vector3.UP * 2.15, tip, tip, col)
 
-## The suburban tracks under the Kodambakkam bridge: ballast, sleepers, two steel rails each, and a
-## boundary wall along both sides of the strip.
+## The suburban tracks under the Kodambakkam bridge: ballast, sleepers, two steel rails each.
 func _railway(st: SurfaceTool, tracks: Array) -> void:
 	for t: Array in tracks:
 		var a: Vector3 = Vector3(float(t[0]), 0.0, float(t[1]))
@@ -889,11 +911,53 @@ func _railway(st: SurfaceTool, tracks: Array) -> void:
 		for gauge: float in [-0.84, 0.84]:
 			_box(st, (a + b) * 0.5 + side * gauge, fwd * (length * 0.5), side * 0.04, UNDER_FLOOR_Y + 0.05,
 				UNDER_FLOOR_Y + 0.19, STEEL.lightened(0.25), false)
-	for x: float in [_rail_x.x, _rail_x.y]:
-		var mid: Vector3 = Vector3(x, 0.0, (_rail_z.x + _rail_z.y) * 0.5)
-		var half: Vector3 = Vector3(0.0, 0.0, (_rail_z.y - _rail_z.x) * 0.5)
-		_box(st, mid, Vector3(0.12, 0.0, 0.0), half, 0.0, 1.5, CONCRETE)
-		_box(st, mid, Vector3(0.15, 0.0, 0.0), half, 1.5, 1.62, KERB_YELLOW, false)
+
+## A compound wall down both sides of the line and the steel portals that carry the wires.
+func _railway_walls(st: SurfaceTool, rail: Dictionary) -> void:
+	var paint: SurfaceTool = SurfaceTool.new()
+	paint.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var run: float = 0.0
+	var high: Vector3 = Vector3.UP * WALL_H
+	for w: Array in rail.get("walls", []) as Array:
+		var a: Vector3 = Vector3(float(w[0]), 0.0, float(w[1]))
+		var b: Vector3 = Vector3(float(w[2]), 0.0, float(w[3]))
+		var length: float = a.distance_to(b)
+		var side: Vector3 = Vector3((b - a).z, 0.0, -(b - a).x).normalized() * 0.14
+		for way: float in [-1.0, 1.0]:
+			# Each face runs left to right for whoever is looking at it, so the lettering reads.
+			var forward: bool = (-side * way).cross(Vector3.UP).dot(b - a) > 0.0
+			var left: Vector3 = (a if forward else b) + side * way
+			var right: Vector3 = (b if forward else a) + side * way
+			_textured(paint, left + high, right + high, right, left,
+				run / 16.0, (run + length) / 16.0, 0.0, 1.0)
+		_quad(st, a + side + high, b + side + high, b - side + high, a - side + high, CONCRETE.darkened(0.35))
+		_face_quad(a, b, b + high, a + high)
+		run += length
+	var steel: Color = Color(0.46, 0.48, 0.5)
+	var masts: Array = rail.get("masts", []) as Array
+	for m: Array in masts:
+		var l: Vector3 = Vector3(float(m[0]), 0.0, float(m[2]))
+		var r: Vector3 = Vector3(float(m[1]), 0.0, float(m[2]))
+		for foot: Vector3 in [l, r]:
+			_box(st, foot, Vector3(0.11, 0.0, 0.0), Vector3(0.0, 0.0, 0.11), 0.0, 7.4, steel, false)
+		for y: float in [6.9, 7.35]:
+			_box(st, (l + r) * 0.5, (r - l) * 0.5, Vector3(0.0, 0.0, 0.05), y, y + 0.07, steel, false)
+	# Contact wires between neighbouring portals.
+	for i: int in range(1, masts.size()):
+		var gap: float = float(masts[i][2]) - float(masts[i - 1][2])
+		if gap <= 0.0 or gap > 55.0:
+			continue
+		for f: float in [0.28, 0.72]:
+			var p: Vector3 = Vector3(lerpf(float(masts[i - 1][0]), float(masts[i - 1][1]), f), 0.0, float(masts[i - 1][2]))
+			var q: Vector3 = Vector3(lerpf(float(masts[i][0]), float(masts[i][1]), f), 0.0, float(masts[i][2]))
+			for y: float in [5.6, 6.4]:
+				_quad(st, p + Vector3.UP * y, q + Vector3.UP * y, q + Vector3.UP * (y + 0.035), p + Vector3.UP * (y + 0.035), DARK)
+	if run > 0.0:
+		var mat: StandardMaterial3D = StandardMaterial3D.new()
+		mat.albedo_texture = load("res://assets/textures/railway_wall.png") as Texture2D
+		mat.roughness = 0.95
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_add_mesh("RailWall", paint, mat)
 
 # --- Kodambakkam bridge ------------------------------------------------------
 
@@ -995,7 +1059,7 @@ func _peg(base: Vector3, y: float, r: float, tall: float, col: Color, kind: floa
 func _led_lamps(body: SurfaceTool) -> void:
 	var run: float = 14.0
 	for d: Dictionary in _decks:
-		if not str(d.get("name", "")) in [KODAMBAKKAM, BAZULLA]:
+		if not str(d.get("name", "")) in [KODAMBAKKAM, BAZULLA, GOPATHI]:
 			continue
 		var pts: PackedVector3Array = d["pts"]
 		for k: int in range(1, pts.size()):
@@ -1009,7 +1073,7 @@ func _led_lamps(body: SurfaceTool) -> void:
 				lamp_count += 1
 				var inward: Vector3 = left * -side
 				var walk: float = _footpath(at.y) if str(d["name"]) == KODAMBAKKAM else 0.0
-				if walk == 0.0 and str(d["name"]) == BAZULLA:
+				if walk == 0.0 and str(d["name"]) in [BAZULLA, GOPATHI]:
 					var median: float = _median(_decks.find(d), k)
 					if signf(side) == signf(median) or (median == 0.0 and side < 0.0):
 						continue # one row on the outer wall of each one-way arm
@@ -1068,7 +1132,7 @@ func _usman_furniture(body: SurfaceTool) -> void:
 	var foot_posts: Array[float] = []
 	_led_lamps(body)
 	for d: Dictionary in _decks:
-		if str(d.get("name", "")) in [KODAMBAKKAM, BAZULLA]:
+		if str(d.get("name", "")) in [KODAMBAKKAM, BAZULLA, GOPATHI]:
 			continue
 		var pts: PackedVector3Array = d["pts"]
 		for k: int in range(1, pts.size()):

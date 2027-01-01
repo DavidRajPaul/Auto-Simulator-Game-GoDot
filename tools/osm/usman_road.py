@@ -666,3 +666,220 @@ def build(graph, decks, skip_edges):
     stalls = platform_shops(lots, ground, umbrellas)
     print(f"usman: {len(shops)} showrooms, {removed} buildings replaced, {stalls} platform stalls")
     return {"showrooms": shops, "under": under_deck(graph, decks), "umbrellas": umbrellas}
+
+
+# Gopathi Narayana flyover: (metres from the south-west foot, side, kind, width, depth). side +1 is
+# north-west, -1 south-east. Order and shapes follow the real street; the names are ours.
+GOPATHI_MARKS = [
+    (85, 1, "mural", 15.0, 11.0), (106, 1, "tower", 12.0, 11.0), (135, 1, "office", 24.0, 12.0), (192, 1, "silk", 22.0, 13.0),
+    (272, 1, "wedding", 17.0, 12.0), (298, 1, "frame", 18.0, 13.0), (338, 1, "glass", 18.0, 11.0), (384, 1, "cream", 12.0, 11.0),
+    (412, 1, "louvre", 20.0, 12.0),
+    (95, -1, "commercial", 18.0, 12.0), (122, -1, "bungalow", 12.0, 10.0), (212, -1, "hall", 20.0, 12.0), (262, -1, "hotel", 34.0, 13.0),
+    (320, -1, "flats", 22.0, 12.0), (346, -1, "grill", 14.0, 11.0), (368, -1, "temple", 13.0, 10.0), (404, -1, "screen", 24.0, 12.0),
+]
+
+
+def centre_line(decks):
+    """One line down the middle of a pair of one-way carriageways: [x, y, z] from the south-west."""
+    one = [p for d in decks for p in d["pts"]]
+    ne = sorted((p for d in decks if d["pts"][-1][0] > d["pts"][0][0] for p in d["pts"]), key=lambda p: p[0])
+    sw = [p for d in decks if d["pts"][-1][0] < d["pts"][0][0] for p in d["pts"]]
+    out = []
+    for p in ne or one:
+        q = min(sw, key=lambda q: math.dist((p[0], p[2]), (q[0], q[2])))
+        if not out or math.dist((out[-1][0], out[-1][2]), ((p[0] + q[0]) / 2, (p[2] + q[2]) / 2)) > 1.0:
+            out.append([round((p[0] + q[0]) / 2, 2), p[1], round((p[2] + q[2]) / 2, 2)])
+    return out
+
+
+def _at(line, s):
+    for a, b in zip(line, line[1:]):
+        length = math.hypot(b[0] - a[0], b[2] - a[2])
+        if s <= length and length > 0:
+            ux, uz = (b[0] - a[0]) / length, (b[2] - a[2]) / length
+            return a[0] + ux * s, a[2] + uz * s, ux, uz
+        s -= length
+    return None
+
+
+def gopathi(graph, decks, line):
+    """The landmarks beside the flyover, then shop houses until no frontage is bare."""
+    xs, zs = [p[0] for p in line], [p[2] for p in line]
+    box = (min(xs) - 70, max(xs) + 70, min(zs) - 70, max(zs) + 70)
+    ground = Ground(graph, {d["edge"] for d in decks}, box)
+    keep = keep_points()
+    pts = [(p[0], p[2]) for d in decks for p in d["pts"]]
+
+    def free(lot, lots):
+        mine = list(samples(lot, 1.5))
+        return not (any(ground.gap(x, z) < 0.9 for x, z in mine)
+                    or any(math.dist((x, z), q) < 4.5 for x, z in mine for q in pts)
+                    or any(within(x, z, o, 0.15) for o in lots for x, z in mine)
+                    or any(within(x, z, lot, 0.15) for o in lots for x, z in samples(o, 1.5))
+                    or any(within(x, z, lot, 1.5, 2.0) for x, z in keep))
+
+    def row(lot, **more):
+        cx, cz, ox, oz, w, d = lot
+        return {"x": round(cx, 2), "z": round(cz, 2), "ox": round(ox, 4), "oz": round(oz, 4),
+                "w": round(w, 1), "d": round(d, 1), **more}
+
+    lots, marks, houses = [], [], []
+
+    def put(s, side, w, d, shifts, offs):
+        for ds in shifts:
+            here = _at(line, s + ds)
+            if here is None:
+                continue
+            x, z, ux, uz = here
+            nx, nz = uz * side, -ux * side
+            for off in offs:
+                lot = (x + nx * off, z + nz * off, -nx, -nz, w, d)
+                if free(lot, lots):
+                    lots.append(lot)
+                    return lot
+        return None
+
+    for s, side, kind, w, d in GOPATHI_MARKS:
+        shifts = sorted(range(-14, 15, 2), key=abs)
+        lot = put(s, side, w, d, shifts, [10 + k * 0.8 for k in range(22)]) \
+            or put(s, side, w * 0.7, d * 0.75, shifts, [10 + k * 0.8 for k in range(24)])
+        if lot:
+            marks.append(row(lot, kind=kind))
+        else:
+            print(f"gopathi: no room for {kind}")
+    rng = random.Random(912)
+    length = sum(math.hypot(b[0] - a[0], b[2] - a[2]) for a, b in zip(line, line[1:]))
+    for widths in ((10.0, 8.0), (6.0, 4.5)):
+        for side in (1, -1):
+            s = 4.0
+            while s < length:
+                for w in widths:
+                    lot = put(s, side, w, min(w, 8.0), (0,), [10 + k * 0.7 for k in range(20)])
+                    if lot:
+                        houses.append(row(lot, floors=rng.choice((2, 3, 3, 4, 4, 5)), style=rng.randrange(8),
+                                          sign=len(houses) % 16, blade=-1,
+                                          board=rng.randrange(BOARD_COUNT) if rng.random() < 0.1 else -1))
+                        break
+                s += 3.0
+    removed = clear(lots)
+    print(f"gopathi: {len(marks)} landmarks, {len(houses)} frontages, {removed} buildings replaced")
+    return {"marks": marks, "shops": houses}
+
+
+RAIL_GAP = 3.2  # the wall stands this far outside the outer line
+
+
+def railway_walls(graph, tracks, decks):
+    """A compound wall down both sides of the line, overhead masts, and wild shrubs inside it."""
+    zlo = min(min(t[1], t[3]) for t in tracks)
+    zhi = max(max(t[1], t[3]) for t in tracks)
+    ground = Ground(graph, {d["edge"] for d in decks}, (LINE_X[0] - 20, LINE_X[1] + 20, zlo - 20, zhi + 20))
+    rng = random.Random(57)
+    rows = []
+    z = zlo
+    while z <= zhi + 0.01:
+        xs = [t[0] + (t[2] - t[0]) * (z - t[1]) / (t[3] - t[1]) for t in tracks
+              if min(t[1], t[3]) <= z <= max(t[1], t[3]) and abs(t[3] - t[1]) > 0.5]
+        rows.append((z, min(xs) - RAIL_GAP, max(xs) + RAIL_GAP) if xs else None)
+        z += 5.0
+
+    drawn = _drawn()
+
+    def blocked(x, z):
+        if ground.gap(x, z) < 0.12 or drawn.hit(x, z, 0.12):
+            return True
+        return any(p[1] < 2.4 and math.dist((x, z), (p[0], p[2])) < 4.0 for d in decks for p in d["pts"])
+
+    # Where a road runs close beside the line, the wall stands nearer the outer track instead.
+    for i, r in enumerate(rows):
+        if not r:
+            continue
+        z, left, right = r
+        sides = []
+        for x, inward in ((left, 1.0), (right, -1.0)):
+            sides.append(next((x + inward * k for k in (0.0, 0.4, 0.8, 1.2, 1.5) if not blocked(x + inward * k, z)), None))
+        rows[i] = (z, *sides)
+
+    walls, masts, shrubs = [], [], {}
+    for k, (a, b) in enumerate(zip(rows, rows[1:])):
+        if not a or not b:
+            continue
+        for side, way in ((1, 1.0), (2, -1.0)):
+            if a[side] is None or b[side] is None or abs(b[side] - a[side]) > 6.0:
+                continue
+            mx, mz = (a[side] + b[side]) / 2, (a[0] + b[0]) / 2
+            if blocked(mx, mz):
+                continue
+            walls.append([round(a[side], 2), round(a[0], 2), round(b[side], 2), round(b[0], 2)])
+            if rng.random() < 0.9:
+                x, sz = mx + way * 1.1, mz + rng.uniform(-2.0, 2.0)
+                if not blocked(x, sz) and not drawn.hit(x, sz, 0.7):
+                    key = f"c_{math.floor(x / 250)}_{math.floor(sz / 250)}"
+                    shrubs.setdefault(key, []).append([round(x, 2), round(sz, 2), rng.choice((0, 2, 3, 4)),
+                                                       round(rng.uniform(0.25, 0.55), 2), RAIL_MARK])
+        if k % 8 == 0 and a[1] is not None and a[2] is not None and a[2] - a[1] < 60 and not any(math.dist(((a[1] + a[2]) / 2, a[0]), (p[0], p[2])) < 22
+                                                       for d in decks for p in d["pts"]):
+            masts.append([round(a[1] + 0.6, 2), round(a[2] - 0.6, 2), round(a[0], 2)])
+    for path in sorted((WORLD / "dress").glob("c_*.json")):
+        data = json.loads(path.read_text())
+        old = data.get("trees", [])
+        new = [t for t in old if t[4] != RAIL_MARK] + shrubs.get(path.stem, [])
+        if new != old:
+            data["trees"] = new
+            path.write_text(json.dumps(data, separators=(",", ":")))
+    length = 5.0 * sum(1 for r in rows if r)
+    print(f"railway: walls cover {100 * sum(math.dist((w[0], w[1]), (w[2], w[3])) for w in walls) / (2 * length):.0f}% of both sides")
+    print(f"railway: {len(walls)} wall pieces, {len(masts)} masts, {sum(map(len, shrubs.values()))} shrubs")
+    return walls, masts
+
+
+RAIL_MARK = 4191
+
+
+def _drawn():
+    """Every drawn carriageway triangle (junctions are wider than their edges)."""
+    from build_street_signs import TriGrid
+    grid = TriGrid()
+    for path in (WORLD / "chunks").glob("c_*.json"):
+        for kind, part in json.loads(path.read_text()).get("surf", {}).items():
+            if kind.removesuffix("_up") not in ("road", "lane", "junction", "centre"):
+                continue
+            v, idx = part["v"], part["i"]
+            for k in range(0, len(idx), 3):
+                grid.add(*[(v[2 * idx[k + m]], v[2 * idx[k + m] + 1]) for m in range(3)])
+    return grid
+
+
+def mark_bridged(decks):
+    """The flat strip drawn under a raised deck is the ground below a bridge: file it with the
+    mapped bridges ("_up"), so the parking under it does not count as standing on a road."""
+    moved = 0
+    for path in (WORLD / "chunks").glob("c_*.json"):
+        data = json.loads(path.read_text())
+        surf = data.get("surf", {})
+        changed = False
+        for kind in ("road", "lane", "junction", "centre"):
+            part = surf.get(kind)
+            if not part:
+                continue
+            v, idx = part["v"], part["i"]
+            keep, up = [], []
+            for k in range(0, len(idx), 3):
+                tri = idx[k:k + 3]
+                under = _under(sum(v[2 * i] for i in tri) / 3, sum(v[2 * i + 1] for i in tri) / 3, decks)
+                (up if under else keep).extend(tri)
+            if not up:
+                continue
+            high = surf.setdefault(kind + "_up", {"v": [], "i": []})
+            base, names = len(high["v"]) // 2, {}
+            for i in up:
+                if i not in names:
+                    names[i] = base + len(names)
+                    high["v"] += [v[2 * i], v[2 * i + 1]]
+                high["i"].append(names[i])
+            part["i"] = keep
+            changed = True
+            moved += len(up) // 3
+        if changed:
+            path.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False))
+    return moved

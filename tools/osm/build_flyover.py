@@ -58,6 +58,12 @@ BAZULLA = [((-3132, -205), (-3132, -194)), ((-3132, -194), (-3133, -188)), ((-31
 # that would run through the piers.
 BAZULLA_CLOSED = [((-2819, 168), (-3092, 141)), ((-3092, 141), (-3160, 197)), ((-2849, 171), (-2868, 169)),
                   ((-3102, 133), (-3089, 134)), ((-3089, 134), (-2910, 156)), ((-2910, 156), (-2845, 162))]
+# Gopathi Narayana Chetty flyover: a carriageway each way over the Dr Nair Road junction.
+GOPATHI_FEET = [(-2242, 547), (-2239, 555), (-1813, 305), (-1811, 312)]
+GOPATHI = [((-2242, 547), (-2237, 544)), ((-2237, 544), (-2080, 456)), ((-2080, 456), (-1984, 401)),
+           ((-1984, 401), (-1822, 310)), ((-1822, 310), (-1813, 305)),
+           ((-1811, 312), (-1817, 316)), ((-1817, 316), (-1981, 408)), ((-1981, 408), (-2076, 463)),
+           ((-2076, 463), (-2233, 552)), ((-2233, 552), (-2239, 555))]
 # The west foot of Kodambakkam meets the service road at Varadarajapet Main Road: not in the extract.
 APPROACHES = [((-3331, -559), (-3359, -560), "Arcot Road")]
 FLYOVERS = [{"name": "Anna Flyover", "edges": ANNA, "feet": FEET},
@@ -66,7 +72,8 @@ FLYOVERS = [{"name": "Anna Flyover", "edges": ANNA, "feet": FEET},
              "lamps": 2.5},
             {"name": "Kodambakkam Railway Flyover", "edges": KODAMBAKKAM, "feet": KODAMBAKKAM_FEET, "w": 8.4, "footpaths": 3.2,
              "lamps": 2.5},
-            {"name": "Bazulla Flyover", "edges": BAZULLA, "feet": BAZULLA_FEET, "w": 5.0, "lamps": 2.5}]
+            {"name": "Bazulla Flyover", "edges": BAZULLA, "feet": BAZULLA_FEET, "w": 5.0, "lamps": 2.5},
+            {"name": "Gopathi Narayana Flyover", "edges": GOPATHI, "feet": GOPATHI_FEET, "w": 7.0, "lamps": 2.5}]
 
 
 def near(p, q) -> bool:
@@ -122,9 +129,15 @@ def clear_dressing(decks: list, lamp_margin: float = 4.5) -> dict:
                 count[key] += len(rows) - len(keep)
                 data[key] = keep
                 changed = True
+        # Wires and flag strings hang at deck height: none may cross one, whatever its ends do.
+        for key in ("wires", "bunting"):
+            rows = data.get(key, [])
+            keep = [w for w in rows if not any(beside(w[0] + (w[2] - w[0]) * k / 12, w[1] + (w[3] - w[1]) * k / 12,
+                                                      decks, 0.9, 0.3, 8.5) for k in range(13))]
+            if len(keep) != len(rows):
+                data[key] = keep
+                changed = True
         if changed:
-            wires = data.get("wires", [])
-            data["wires"] = [w for w in wires if not (beside(w[0], w[1], decks, 0.9, 0.3) or beside(w[2], w[3], decks, 0.9, 0.3))]
             path.write_text(json.dumps(data, separators=(",", ":")))
     signs = WORLD / "street_signs.json"  # street-name boards would stand in the deck
     rows = json.loads(signs.read_text())
@@ -369,6 +382,14 @@ def main() -> int:
     bazulla = [d for d in decks if d["flyover"] == "Bazulla Flyover"]
     print(f"bazulla: {usman_road.clear_under(bazulla)} buildings removed from under the decks")
     extras["bazulla"] = usman_road.bazulla(graph, bazulla, set(closed))
+    gopathi = [d for d in decks if d["flyover"] == "Gopathi Narayana Flyover"]
+    line = usman_road.centre_line(gopathi)
+    print(f"gopathi: {usman_road.clear_under(gopathi)} buildings removed from under the decks")
+    print(f"gopathi: {usman_road.mark_bridged(gopathi)} road triangles filed under the bridge")
+    extras["gopathi"] = usman_road.gopathi(graph, gopathi, line)
+    extras["usman"]["under"] += usman_road.under_deck(graph, [{"pts": line, "w": 15.0, "edge": d["edge"]} for d in gopathi[:1]]
+                                                      + [{"pts": [], "w": 0.0, "edge": d["edge"]} for d in gopathi[1:]])
+    extras["rail"]["walls"], extras["rail"]["masts"] = usman_road.railway_walls(graph, extras["rail"]["tracks"], decks)
     extras["closed"] = closed
     extras.update({"_note": "made by tools/osm/build_flyover.py", "decks": decks})
     (WORLD / "flyovers.json").write_text(json.dumps(extras, separators=(",", ":")) + "\n")
