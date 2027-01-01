@@ -74,6 +74,9 @@ ROYAPETTAH = [((299, -564), (310, -562)), ((310, -562), (799, -515)), ((815, -51
 MUSIC_EAST, MUSIC_WEST = ((-137, 358), (348, 443)), ((348, 453), (-138, 366))
 MUSIC_FEET = [MUSIC_EAST[0], MUSIC_EAST[1], MUSIC_WEST[0], MUSIC_WEST[1]]
 MUSIC = [MUSIC_EAST, MUSIC_WEST]
+# Alwarpet flyover: one southbound deck from TTK Road down to C. P. Ramaswamy Road.
+ALWARPET = [((-69, 917), (-75, 927)), ((-75, 927), (-246, 1206)), ((-246, 1206), (-217, 1489)), ((-217, 1489), (-216, 1503))]
+ALWARPET_FEET = [(-69, 917), (-216, 1503)]
 # The west foot of Kodambakkam meets the service road at Varadarajapet Main Road: not in the extract.
 APPROACHES = [((-3331, -559), (-3359, -560), "Arcot Road")]
 FLYOVERS = [{"name": "Anna Flyover", "edges": ANNA, "feet": FEET},
@@ -86,7 +89,8 @@ FLYOVERS = [{"name": "Anna Flyover", "edges": ANNA, "feet": FEET},
             {"name": "Gopathi Narayana Flyover", "edges": GOPATHI, "feet": GOPATHI_FEET, "w": 7.0, "lamps": 2.5},
             {"name": "Sathyam Flyover", "edges": SATHYAM, "feet": SATHYAM_FEET, "w": 7.5, "lamps": 2.5},
             {"name": "Royapettah Flyover", "edges": ROYAPETTAH, "feet": ROYAPETTAH_FEET, "w": 7.5, "lamps": 2.5},
-            {"name": "Music Academy Flyover", "edges": MUSIC, "feet": MUSIC_FEET, "w": 7.0, "lamps": 2.5}]
+            {"name": "Music Academy Flyover", "edges": MUSIC, "feet": MUSIC_FEET, "w": 7.0, "lamps": 2.5},
+            {"name": "Alwarpet Flyover", "edges": ALWARPET, "feet": ALWARPET_FEET, "w": 7.5, "lamps": 2.5}]
 
 
 def near(p, q) -> bool:
@@ -383,6 +387,7 @@ def ramp_room(graph, feet, key) -> list:
 
 
 TWIN_LAT = 10.0  # service road centre from the middle of a pair of decks
+ALWARPET_LAT = 7.0
 
 
 def twin_room(graph) -> list:
@@ -398,6 +403,22 @@ def twin_room(graph) -> list:
     for p in east:
         q = min(west, key=lambda q: math.dist(p, q))
         line.append(((p[0] + q[0]) / 2, (p[1] + q[1]) / 2))
+    ids = [i for i, e in enumerate(graph["edges"]) if e.get("n") == "Music Academy Flyover" and i not in main_ids and e["w"] >= 6.0]
+    return push_out(graph, line, ids, TWIN_LAT, "music")
+
+
+def alwarpet_room(graph) -> list:
+    """The ground roads beside the Alwarpet deck are mapped within a few metres of it: moves them
+    out to ALWARPET_LAT and narrows them. Returns the quads of extra asphalt."""
+    deck = [next(i for i, e in enumerate(graph["edges"]) if near(e["pts"][0], a) and near(e["pts"][-1], b)) for a, b in ALWARPET]
+    line = [p for i in deck for p in graph["edges"][i]["pts"]]
+    names = ("Alwarpet Flyover", "TTK Road", "Mowbrays Road", "CP Ramaswamy Road", "")
+    ids = [i for i, e in enumerate(graph["edges"]) if i not in deck and e.get("n", "") in names and 6.0 <= e["w"] <= 6.6]
+    return push_out(graph, line, ids, ALWARPET_LAT, "alwarpet")
+
+
+def push_out(graph, line, ids, clear_lat, key) -> list:
+    """Moves the edges `ids` to at least `clear_lat` from `line`."""
     total = sum(math.dist(a, b) for a, b in zip(line, line[1:]))
 
     def frame(p):
@@ -415,14 +436,13 @@ def twin_room(graph) -> list:
         return best
 
     def moved(p):
-        _d, s, lat, nx, nz = frame(p)
-        if not (5.0 < s < total - 5.0 and 2.0 < abs(lat) < TWIN_LAT - 0.05):
+        d, s, lat, nx, nz = frame(p)
+        if not (5.0 < s < total - 5.0 and 2.0 < abs(lat) < clear_lat - 0.05 and d < clear_lat + 1.0):
             return None
-        push = math.copysign(TWIN_LAT, lat) - lat
+        push = math.copysign(clear_lat, lat) - lat
         return [round(p[0] + nx * push, 2), round(p[1] + nz * push, 2)]
 
     quads, changed = [], False
-    ids = [i for i, e in enumerate(graph["edges"]) if e.get("n") == "Music Academy Flyover" and i not in main_ids and e["w"] >= 6.0]
     for i in ids:
         e = graph["edges"][i]
         old = [list(p) for p in e["pts"]]
@@ -454,7 +474,7 @@ def twin_room(graph) -> list:
     if changed:
         (WORLD / "road_graph.json").write_text(json.dumps(graph, separators=(",", ":"), ensure_ascii=False))
         return quads
-    return json.loads((WORLD / "flyovers.json").read_text()).get("music", {}).get("verge", [])
+    return json.loads((WORLD / "flyovers.json").read_text()).get(key, {}).get("verge", [])
 
 
 def clear_signs(edges) -> int:
@@ -476,6 +496,7 @@ def main() -> int:
     verge = ramp_room(graph, SATHYAM_FEET, "sathyam")
     roy_verge = ramp_room(graph, ROYAPETTAH_FEET, "royapettah")
     music_verge = twin_room(graph)
+    alwarpet_verge = alwarpet_room(graph)
     moved = [e for e, old in zip(graph["edges"], before) if e["pts"] != old]
     print(f"{clear_signs(moved)} street boards removed from moved roads")
     decks = []
@@ -564,6 +585,17 @@ def main() -> int:
     extras["music"]["verge"] = music_verge
     extras["usman"]["under"] += usman_road.under_deck(graph, [{"pts": line, "w": 14.0, "edge": music[0]["edge"]},
                                                               {"pts": [], "w": 0.0, "edge": music[1]["edge"]}])
+    ttk = [d for d in decks if d["flyover"] == "Alwarpet Flyover"]
+    line = [p for d in ttk for p in d["pts"]]
+    print(f"alwarpet: {usman_road.clear_under(ttk)} buildings removed from under the deck")
+    print(f"alwarpet: {usman_road.mark_bridged(ttk)} road triangles filed under the bridge")
+    extras["alwarpet"] = usman_road.alwarpet(graph, ttk, line)
+    extras["alwarpet"]["verge"] = alwarpet_verge
+    strip = usman_road.under_deck(graph, [{"pts": line, "w": 9.0, "edge": ttk[0]["edge"]}]
+                                  + [{"pts": [], "w": 0.0, "edge": d["edge"]} for d in ttk[1:]])
+    extras["usman"]["under"] += strip
+    # Orange traffic barriers along the west side of the strip under the deck.
+    extras["alwarpet"]["barriers"] = [[round(x - uz * w, 2), round(z + ux * w, 2), ux, uz] for x, z, ux, uz, _l, w in strip if w > 0]
     extras["rail"]["walls"], extras["rail"]["masts"] = usman_road.railway_walls(graph, extras["rail"]["tracks"], decks)
     extras["closed"] = closed
     extras.update({"_note": "made by tools/osm/build_flyover.py", "decks": decks})

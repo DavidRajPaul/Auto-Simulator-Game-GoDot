@@ -21,6 +21,7 @@ const CELLS: Dictionary = {"tyre": 0, "supplements": 1, "travels": 2, "guest": 1
 var prefix: String = "Sathyam"
 var sheet: String = "res://assets/textures/sathyam_signs.png"
 var rail_color: Color = RAIL_YELLOW
+var oneway: bool = false ## a single one-way deck: no delineators down the middle
 var twin: bool = false ## two one-way decks side by side, each with its own outer edge
 
 ## One side of the deck, `la` and `lb` pointing out of it.

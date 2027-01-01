@@ -591,6 +591,21 @@ def _cross(graph, decks, step):
         d.pop("_carry", None)
 
 
+def drawn_roads(box):
+    """The road triangles drawn on the ground (not the bridges) in the chunks touching `box`."""
+    grid = TriGrid()
+    for path in (WORLD / "chunks").glob("c_*.json"):
+        cx, cz = (int(v) * 250 for v in path.stem.split("_")[1:])
+        if cx + 250 < box[0] or cx > box[1] or cz + 250 < box[2] or cz > box[3]:
+            continue
+        for kind, part in json.loads(path.read_text()).get("surf", {}).items():
+            if kind in ("road", "lane", "junction", "centre"):
+                v, idx = part["v"], part["i"]
+                for k in range(0, len(idx), 3):
+                    grid.add(*[(v[2 * idx[k + m]], v[2 * idx[k + m] + 1]) for m in range(3)])
+    return grid
+
+
 def under_deck(graph, decks, keep_out=()):
     """The space under the bridge: a railed strip (each side as wide as the roads leave) full of
     parked two-wheelers. Returns the rail samples [x, z, ux, uz, left, right] (0 = no rail)."""
@@ -608,6 +623,7 @@ def under_deck(graph, decks, keep_out=()):
             out = any(lo < x < hi for lo, hi in keep_out)  # nothing on the railway
             width.append(round(f, 2) if f >= 1.5 and y >= 2.8 and not out else 0)
         rails.append([round(x, 2), round(z, 2), round(ux, 4), round(uz, 4), width[0], width[1]])
+    drawn = drawn_roads(box)
     rng = random.Random(712)
     bikes, left_in_row = {}, {1.0: 0, -1.0: 0}
     for x, y, z, ux, uz in _cross(graph, decks, 0.85):
@@ -627,6 +643,8 @@ def under_deck(graph, decks, keep_out=()):
             if ground.gap(bx, bz) < 1.15 or math.hypot(bx + 3108.65, bz - 1575.15) < 2.5 or math.hypot(bx - 540.7, bz + 537.2) < 2.5:  # a drawn junction wider than its road
                 continue
             yaw = math.atan2(uz * side, -ux * side) + rng.uniform(-0.18, 0.18)
+            if drawn.hit(bx, bz, 0.0):  # the mapped surface reaches past its road here
+                continue
             key = f"c_{math.floor(bx / 250)}_{math.floor(bz / 250)}"
             bikes.setdefault(key, []).append([round(bx, 2), round(bz, 2), round(yaw, 3), 0])
     for path in sorted((WORLD / "dress").glob("*.json")):
@@ -815,6 +833,23 @@ MUSIC_MARK = 4207
 
 def music(graph, decks, line):
     return peters_road(graph, decks, MUSIC_MARKS, MUSIC_MARK, "music", 1607, False, line, 12.0)
+
+
+ALWARPET_MARKS = [  # s from the north foot, side 1=east/-1=west, kind, w, d, near offset
+    (14, -1, "jewel", 22.0, 12.0, 11), (30, 1, "shophouse", 20.0, 10.0, 11), (110, 1, "oldwall", 44.0, 6.0, 11),
+    (130, -1, "bunk", 20.0, 10.0, 11), (196, 1, "autoshow", 24.0, 14.0, 12), (245, 1, "homestore", 30.0, 14.0, 11),
+    (250, -1, "blueblock", 22.0, 12.0, 11), (312, 1, "louvre", 34.0, 16.0, 12), (355, 1, "silver", 18.0, 10.0, 11),
+    (350, -1, "glassblue", 24.0, 12.0, 12), (405, -1, "acflats", 30.0, 12.0, 11), (470, 1, "sheets", 24.0, 8.0, 11),
+    (505, -1, "woodgate", 36.0, 20.0, 12), (515, 1, "hospital", 34.0, 16.0, 12), (570, 1, "longwall", 46.0, 6.0, 11),
+    (575, -1, "gardenwall", 34.0, 6.0, 11),
+]
+
+
+ALWARPET_MARK = 4208
+
+
+def alwarpet(graph, decks, line):
+    return peters_road(graph, decks, ALWARPET_MARKS, ALWARPET_MARK, "alwarpet", 2027, False, line, 11.0)
 
 
 def royapettah(graph, decks):
