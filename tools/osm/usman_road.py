@@ -248,7 +248,11 @@ def railway():
 
 # Along Arcot Road both ends of the Kodambakkam bridge: the temple tower by its west foot and the
 # white mosque with its minaret farther east, both on the north side and both drawn from outside only.
-TEMPLE_X, MOSQUE_X = -3305.0, -3180.0
+MOSQUE_X = -3180.0
+TEMPLE_FRONT = (-3367.0, -576.0)  # the middle of the east compound wall
+STALL_X, STALL_Z = (-3356.0, -3350.1, -3344.2), -572.0
+TEMPLE_TREES = [[-3376.5, -562.9, 14, 0.85, 31], [-3388.0, -570.0, 16, 1.0, 77]]
+TEMPLE_BIKES = [[-3368.4, -562.4, 1.5708, 0], [-3365.9, -568.4, 0.15, 0], [-3365.8, -583.5, -0.1, 0]]
 SIGN_COUNT, BOARD_COUNT = 32, 8
 
 
@@ -299,8 +303,13 @@ def arcot(graph, decks):
         return {"x": round(cx, 2), "z": round(cz, 2), "ox": round(ox, 4), "oz": round(oz, 4),
                 "w": round(w, 1), "d": round(d, 1), **more}
 
-    lots, out = [], {}
-    for key, x0, w, depth in (("temple", TEMPLE_X, 14.0, 10.0), ("mosque", MOSQUE_X, 24.0, 12.0)):
+    # The temple corner is fixed to the real junction: its tower faces east onto Varadarajapet
+    # Main Road, with the stalls across the corner facing south onto Arcot Road.
+    temple = (TEMPLE_FRONT[0], TEMPLE_FRONT[1], 1.0, 0.0, 22.0, 18.0)
+    stalls = [(x, STALL_Z, 0.0, 1.0, 5.8, 8.0) for x in STALL_X]
+    road = (TEMPLE_FRONT[0] + 6.5, -565.0, 1.0, 0.0, 70.0, 6.3)  # the side road, drawn only
+    lots, out = [temple, road, *stalls], {"temple": row(temple), "stalls": [row(s) for s in stalls]}
+    for key, x0, w, depth in (("mosque", MOSQUE_X, 24.0, 12.0),):
         for dx in sorted(range(-60, 61, 3), key=abs):
             lot = fit(x0 + dx, 1.0, w, depth, lots) or fit(x0 + dx, 1.0, w, 7.0, lots)
             if lot:
@@ -330,7 +339,14 @@ def arcot(graph, decks):
                              board=rng.randrange(BOARD_COUNT) if rng.random() < 0.22 and lot[4] > 7 else -1))
             x += lot[4] + 0.35
     removed = clear(lots)
-    print(f"arcot: {len(shops)} frontages, temple {'temple' in out}, mosque {'mosque' in out}, {removed} buildings replaced")
+    for key, rows in (("trees", TEMPLE_TREES), ("parking", TEMPLE_BIKES)):
+        for row_ in rows:
+            path = WORLD / "dress" / f"c_{math.floor(row_[0] / 250)}_{math.floor(row_[1] / 250)}.json"
+            data = json.loads(path.read_text())
+            if row_ not in data.get(key, []):
+                data[key] = data.get(key, []) + [row_]
+                path.write_text(json.dumps(data, separators=(",", ":")))
+    print(f"arcot: {len(shops)} frontages, temple True, mosque {'mosque' in out}, {removed} buildings replaced")
     return {**out, "shops": shops}
 
 

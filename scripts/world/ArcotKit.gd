@@ -13,13 +13,12 @@ const AWNINGS: Array[Color] = [Color(0.72, 0.12, 0.1), Color(0.1, 0.3, 0.6), Col
 const SHADE: Color = Color(0.68, 0.66, 0.62)
 const FRAME: Color = Color(0.2, 0.2, 0.22)
 const PANE: Color = Color(0.13, 0.17, 0.22)
-const GOPURAM: Array[Color] = [Color(0.22, 0.55, 0.62), Color(0.86, 0.45, 0.5), Color(0.35, 0.6, 0.35), Color(0.9, 0.7, 0.3),
-	Color(0.45, 0.45, 0.75)]
 const GOLD_PAINT: Color = Color(0.95, 0.72, 0.18)
 const WHITE_PAINT: Color = Color(0.94, 0.93, 0.89)
 const MINARET_GREEN: Color = Color(0.3, 0.52, 0.34)
 
 var frontages: int = 0
+var corner: TempleKit
 var _panes: SurfaceTool
 var _lamps: SurfaceTool
 var _boards: SurfaceTool
@@ -40,7 +39,12 @@ func build_arcot(info: Dictionary) -> void:
 		_house(s)
 		frontages += 1
 	if info.has("temple"):
-		_temple(info["temple"] as Dictionary)
+		var temple: TempleKit = TempleKit.new()
+		temple.name = "TempleCorner"
+		add_child(temple)
+		temple.build_corner(info["temple"] as Dictionary, info.get("stalls", []) as Array)
+		faces.append_array(temple.faces)
+		corner = temple
 	if info.has("mosque"):
 		_mosque(info["mosque"] as Dictionary)
 	_plaster = ShaderMaterial.new()
@@ -69,6 +73,8 @@ func build_arcot(info: Dictionary) -> void:
 
 func set_night(minute: float, raining: bool) -> void:
 	super.set_night(minute, raining)
+	if corner != null:
+		corner.set_night(minute, raining)
 	if _plaster != null:
 		_plaster.set_shader_parameter("night", SignGlow.amount(minute, raining))
 
@@ -210,57 +216,6 @@ func _uv_quad(st: SurfaceTool, p: Array, r: Rect2, down: bool) -> void:
 		st.set_color(Color.WHITE)
 		st.set_uv(uv[k])
 		st.add_vertex(p[k])
-
-## The tower over a temple's street door: a stone base, storeys of painted niches, a barrel roof
-## and gilt finials, behind a striped compound wall.
-func _temple(s: Dictionary) -> void:
-	var out: Vector3 = Vector3(float(s["ox"]), 0.0, float(s["oz"])).normalized()
-	var right: Vector3 = Vector3(out.z, 0.0, -out.x)
-	var front: Vector3 = Vector3(float(s["x"]), 0.0, float(s["z"]))
-	var w: float = float(s["w"])
-	var deep: float = minf(float(s["d"]) * 0.5, 4.0)
-	var c: Vector3 = front - out * (deep + 0.5)
-	for i: int in int(w / 0.5): # red and white stripes
-		var x: float = -w * 0.5 + 0.25 + i * 0.5
-		if absf(x) > 2.4:
-			_box(_trim, front + right * x - out * 0.2, right * 0.25, out * 0.15, 0.0, 2.6,
-				Color(0.66, 0.16, 0.12) if i % 2 == 0 else WHITE_PAINT)
-	var half_w: float = minf(w * 0.42, 5.5)
-	_box(_trim, c, right * half_w, out * deep, 0.0, 6.0, Color(0.72, 0.66, 0.56))
-	_pane(_panes, c + out * (deep + 0.02), right * 1.6, 0.0, 4.6) # the doorway, dark within
-	for x: float in [-1.8, 1.8]:
-		_box(_trim, c + out * (deep + 0.12) + right * x, right * 0.22, out * 0.14, 0.0, 4.9, GOLD_PAINT)
-	var y: float = 6.0
-	var hw: float = half_w
-	var hd: float = deep
-	for tier: int in 6:
-		var tall: float = 2.5 - tier * 0.18
-		var paint: Color = GOPURAM[tier % GOPURAM.size()]
-		_box(_trim, c, right * hw, out * hd, y, y + tall, paint)
-		_box(_trim, c, right * (hw + 0.35), out * (hd + 0.35), y + tall - 0.28, y + tall, WHITE_PAINT if tier % 2 == 0 else GOLD_PAINT)
-		var niches: int = maxi(3, int(hw * 1.5))
-		for way: float in [-1.0, 1.0]:
-			for i: int in niches:
-				var at: Vector3 = c + out * ((hd + 0.06) * way) + right * (hw * 1.8 * (float(i) / maxi(niches - 1, 1) - 0.5))
-				_box(_trim, at, right * 0.22, out * 0.1, y + 0.15, y + tall * 0.55, GOPURAM[(tier + i + 2) % GOPURAM.size()].lightened(0.2))
-				_box(_trim, at, right * 0.12, out * 0.16, y + tall * 0.55, y + tall * 0.72, GOLD_PAINT) # little figure-like finials
-		y += tall
-		hw *= 0.86
-		hd *= 0.86
-	for i: int in 6: # barrel roof
-		var a0: float = PI * i / 6.0
-		var a1: float = PI * (i + 1) / 6.0
-		var p0: Vector3 = out * (cos(a0) * hd) + Vector3.UP * (y + sin(a0) * 1.7)
-		var p1: Vector3 = out * (cos(a1) * hd) + Vector3.UP * (y + sin(a1) * 1.7)
-		_quad(_trim, c - right * hw + p0, c + right * hw + p0, c + right * hw + p1, c - right * hw + p1, GOPURAM[i % 2 * 3])
-		for end: float in [-1.0, 1.0]:
-			_quad(_trim, c + right * (hw * end) + Vector3.UP * y, c + right * (hw * end) + p0, c + right * (hw * end) + p1,
-				c + right * (hw * end) + Vector3.UP * y, GOPURAM[1])
-	for i: int in 5:
-		var at: Vector3 = c + right * (hw * (i - 2) * 0.4)
-		_dome(at + Vector3.UP * (y + 1.6), 0.24, 0.55, GOLD_PAINT)
-		_box(_trim, at, right * 0.04, out * 0.04, y + 2.0, y + 2.9, GOLD_PAINT)
-	faces.append_array(_front_faces(front, right, out, w, deep * 2.0 + 0.5))
 
 ## A white three-storey front of pointed arches, small domes, and a tall banded minaret.
 func _mosque(s: Dictionary) -> void:

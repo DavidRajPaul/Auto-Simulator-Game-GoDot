@@ -122,6 +122,32 @@ def billboards() -> None:
     sheet.save(OUT / "arcot_billboards.png")
 
 
+# The temple corner: three stalls, the police help booth, the street sign and a gold-loan board.
+CORNER = [
+    ("டீ தம்பி", "TEA THAMBI  -  CHAI & SNACKS", (26, 26, 30), (250, 180, 40)),
+    ("குளிர் நாள் கஃபே", "LASSI - MILKSHAKE - MOMOS", (240, 238, 232), (200, 40, 40)),
+    ("இனிமை ஸ்வீட்ஸ் & பேக்கரி", "INIMAI SWEETS & BAKERY", (246, 196, 24), (20, 100, 60)),
+    ("காவல் உதவி மையம்", "POLICE - MAY I HELP YOU", (24, 44, 110), (255, 255, 255)),
+    ("என்.எஸ்.கே சாலை", "\u2190  N.S.K SALAI", (20, 70, 170), (255, 255, 255)),
+    ("தங்கக் கடன்", "MEENA GOLD  -  CASH FOR GOLD", (190, 30, 34), (255, 226, 130)),
+    ("\u0bb5\u0bb0\u0bb5\u0bc7\u0bb1\u0bcd\u0b95\u0bbf\u0bb1\u0bcb\u0bae\u0bcd", "WELCOME", (110, 30, 40), (246, 208, 110)),
+    ("வடை - போண்டா - பஜ்ஜி", "HOT SNACKS", (20, 110, 80), (255, 250, 225)),
+]
+
+
+def corner() -> None:
+    sheet = Image.new("RGB", (2048, 256))
+    for i, (ta, en, bg, fg) in enumerate(CORNER):
+        im = Image.new("RGB", (512, 128), bg)
+        d = ImageDraw.Draw(im)
+        d.rectangle((3, 3, 508, 124), outline=fg, width=4)
+        d.text((256, 46), ta, font=font(d, ta, 62, 480), fill=fg, anchor="mm")
+        d.text((256, 100), en, font=font(d, en, 30, 480), fill=fg, anchor="mm")
+        sheet.paste(im, ((i % 4) * 512, (i // 4) * 128))
+    sheet.save(OUT / "arcot_corner.png")
+
+
 if __name__ == "__main__":
+    corner()
     signs()
     billboards()
