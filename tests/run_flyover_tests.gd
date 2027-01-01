@@ -15,7 +15,7 @@ func _ready() -> void:
 	var graph: RoadGraph = RoadGraph.from_json_file("res://data/world/road_graph.json")
 	var decks: Array[Dictionary] = Flyover.read("res://data/world/flyovers.json")
 	var usman: Array[Dictionary] = decks.filter(func(d: Dictionary) -> bool: return d["flyover"] == Flyover.USMAN)
-	_check("all five flyovers have decks", decks.size() == 28 and usman.size() == 8, "%d %d" % [decks.size(), usman.size()])
+	_check("all five flyovers have decks", decks.size() == 30 and usman.size() == 8, "%d %d" % [decks.size(), usman.size()])
 	var top: float = 0.0
 	var steepest: float = 0.0
 	var all_raised: bool = true
@@ -39,7 +39,7 @@ func _ready() -> void:
 	_check("showrooms stand beside it", fly.showrooms != null and fly.showrooms.count >= 18,
 		str(fly.showrooms.count if fly.showrooms != null else 0))
 	var shut: PackedInt32Array = Flyover.closed_edges("res://data/world/flyovers.json")
-	_check("the unbuilt side ramps are closed", shut.size() == 7 and graph.edges[shut[0]].closed, str(shut))
+	_check("side ramps and the outbound Bazulla arm are closed", shut.size() == 10 and graph.edges[shut[0]].closed, str(shut))
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	var space: PhysicsDirectSpaceState3D = fly.get_world_3d().direct_space_state
@@ -62,7 +62,8 @@ func _ready() -> void:
 				lane = (pts[k + 1] - p).cross(Vector3.UP).normalized() * 2.0
 			var a: Vector3 = pts[k] + lane + Vector3.UP * 0.55
 			var b: Vector3 = pts[k + 1] + lane + Vector3.UP * 0.55
-			if not space.intersect_ray(PhysicsRayQueryParameters3D.create(a, b)).is_empty():
+			var barrier: bool = p.x < -3150.0 and p.z > 188.0 # where the outbound Bazulla arm leaves the map
+			if not barrier and not space.intersect_ray(PhysicsRayQueryParameters3D.create(a, b)).is_empty():
 				walls.append(str(Vector3i(p)))
 	for d: Dictionary in decks.filter(func(d: Dictionary) -> bool: return Flyover.CITY.has(d["flyover"])):
 		var ei: int = d["edge"]

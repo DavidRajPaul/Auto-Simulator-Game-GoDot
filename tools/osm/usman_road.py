@@ -56,11 +56,13 @@ class Ground:
             if i in skip:
                 continue
             for a, b in zip(e["pts"], e["pts"][1:]):
-                if box[0] < a[0] < box[1] and box[2] < a[1] < box[3]:
+                # Any part of the segment in the box counts: some mapped ones are 180 m long.
+                if max(a[0], b[0]) > box[0] and min(a[0], b[0]) < box[1] and max(a[1], b[1]) > box[2] and min(a[1], b[1]) < box[3]:
                     self.segs.append((a, b, e["w"] / 2))
 
     def gap(self, x, z):
-        return min((seg_gap(x, z, a, b) - h for a, b, h in self.segs if abs(a[0] - x) < 120), default=99.0)
+        return min((seg_gap(x, z, a, b) - h for a, b, h in self.segs
+                    if min(a[0], b[0]) - 120 < x < max(a[0], b[0]) + 120), default=99.0)
 
 
 def deck_at(line, z):
@@ -360,6 +362,71 @@ def clear_under(decks, step=10.0):
             if length > 0.5:
                 lots.append((b[0], b[2], (b[0] - a[0]) / length, (b[2] - a[2]) / length, d["w"] + 1.0, length))
     return clear(lots)
+
+
+BAZULLA_SIGNS = 24  # frontage boards in bazulla_signs.png (the rest are landmark and barrier boards)
+# North Usman Road corner: the black showroom, and the buildings in the owner's views up the ramp.
+SHOWROOM = (-2841.0, 180.5, 0.0, -1.0, 22.0, 15.0)
+LANDMARKS = {"apartment": (-2893.0, 148.0, 0.0, 1.0, 17.0, 11.0), "glass": (-2873.0, 149.0, 0.0, 1.0, 14.0, 11.0),
+             "inn": (-2934.0, 171.0, 0.0, -1.0, 13.0, 9.0)}
+
+
+def bazulla(graph, decks, closed):
+    """The corner showroom, three buildings from the photos and houses along both sides."""
+    pts = [(p[0], p[2]) for d in decks for p in d["pts"]]
+    box = (min(p[0] for p in pts) - 60, max(p[0] for p in pts) + 60, min(p[1] for p in pts) - 60, max(p[1] for p in pts) + 60)
+    ground = Ground(graph, {d["edge"] for d in decks} | closed, box)
+    keep = keep_points()
+
+    def free(lot, lots):
+        mine = list(samples(lot, 1.5))
+        return not (any(ground.gap(x, z) < 0.9 for x, z in mine)
+                    or any(math.dist((x, z), q) < 3.6 for x, z in mine for q in pts)
+                    or any(within(x, z, o, 0.15) for o in lots for x, z in mine)
+                    or any(within(x, z, lot, 0.15) for o in lots for x, z in samples(o, 1.5))
+                    or any(within(x, z, lot, 1.5, 2.0) for x, z in keep))
+
+    def row(lot, **more):
+        cx, cz, ox, oz, w, d = lot
+        return {"x": round(cx, 2), "z": round(cz, 2), "ox": round(ox, 4), "oz": round(oz, 4),
+                "w": round(w, 1), "d": round(d, 1), **more}
+
+    lots, out = [], {}
+    for key, want in {"showroom": SHOWROOM, **LANDMARKS}.items():
+        cx, cz, ox, oz, w, d = want
+        for step in [(u, v) for v in range(0, 13) for u in sorted(range(-12, 13, 2), key=abs)]:
+            lot = (cx + step[0], cz - oz * step[1] * 0.5, ox, oz, w, d)
+            if free(lot, lots):
+                lots.append(lot)
+                out[key] = row(lot)
+                break
+    rng = random.Random(2701)
+    houses = []
+    for deck in decks:
+        run = 0.0
+        for a, b in zip(deck["pts"], deck["pts"][1:]):
+            ux, uz = b[0] - a[0], b[2] - a[2]
+            length = math.hypot(ux, uz)
+            run += length
+            if length < 0.5 or run < 5.0:
+                continue
+            ux, uz = ux / length, uz / length
+            for side in (1.0, -1.0):
+                nx, nz = uz * side, -ux * side
+                w = rng.uniform(7.0, 12.0)
+                for k in range(0, 18):
+                    off = 5.0 + k * 0.6
+                    lot = (b[0] + nx * off, b[2] + nz * off, -nx, -nz, w, 8.0)
+                    if free(lot, lots):
+                        lots.append(lot)
+                        houses.append(row(lot, floors=rng.choice((2, 3, 3, 4, 4, 5)), style=rng.randrange(8),
+                                          sign=len(houses) % BAZULLA_SIGNS, blade=-1,
+                                          board=rng.randrange(BOARD_COUNT) if rng.random() < 0.12 else -1))
+                        run = 0.0
+                        break
+    removed = clear(lots)
+    print(f"bazulla: {len(houses)} frontages, landmarks {sorted(out)}, {removed} buildings replaced")
+    return {**out, "shops": houses}
 
 
 def platform_shops(lots, ground, umbrellas):

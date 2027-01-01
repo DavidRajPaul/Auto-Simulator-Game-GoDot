@@ -41,12 +41,23 @@ MAHALINGAPURAM = [((-2705, -317), (-2702, -329)), ((-2702, -329), (-2662, -473))
 # Kodambakkam bridge over the suburban railway: the one mapped bridge way and its short east approach.
 KODAMBAKKAM_FEET = [(-3331, -559), (-2707, -537)]
 KODAMBAKKAM = [((-3331, -559), (-2710, -537)), ((-2710, -537), (-2707, -537))]
-# Bazulla: Railway Border Road round to North Usman Road, one way. Its west arm towards
-# Rangarajapuram runs into it near Usman Road and is closed until the two can be built as one.
+# Bazulla is a Y (all its mapped ways are one-way). From North Usman Road the two directions
+# climb side by side with a fence between; the inbound arm leaves north along the railway and the
+# outbound arm crosses the tracks south-west, past the edge of our map, where it ends at a barrier.
+# The mapped shared section is moved 3 m north, off the Bazullah Road beside it.
+EAST_RAMP = [(-2866, 160.5), (-2845, 162), (-2819, 168)]
+INBOUND = [(-3139, 65), (-3139, 86), (-3132, 98), (-3104, 128), (-3089, 136), (-3069, 137), (-3005, 144),
+           (-2950, 151), (-2866, 160.5)]
+OUTBOUND = [(-2819, 168), (-2845, 166), (-2866, 165.5), (-2950, 156), (-3005, 149), (-3069, 142), (-3092, 141)]
+OUTBOUND_END = [(-3092, 141), (-3098, 143), (-3106, 149), (-3148, 178), (-3160, 197)]
 BAZULLA_FEET = [(-3132, -205), (-2819, 168)]
 BAZULLA = [((-3132, -205), (-3132, -194)), ((-3132, -194), (-3133, -188)), ((-3133, -188), (-3139, 65)),
-           ((-3139, 65), (-2866, 165)), ((-2866, 165), (-2845, 166)), ((-2845, 166), (-2819, 168))]
-BAZULLA_CLOSED = [((-2868, 169), (-3092, 144)), ((-3092, 144), (-3160, 200)), ((-2910, 156), (-2845, 166))]
+           ((-3139, 65), (-2866, 160.5)), ((-2866, 160.5), (-2845, 162)), ((-2845, 162), (-2819, 168)),
+           ((-2819, 168), (-3092, 141)), ((-3092, 141), (-3160, 197))]
+# The outbound arm (dead end for now), the ground slip that led onto it, and two mapped stubs
+# that would run through the piers.
+BAZULLA_CLOSED = [((-2819, 168), (-3092, 141)), ((-3092, 141), (-3160, 197)), ((-2849, 171), (-2868, 169)),
+                  ((-3102, 133), (-3089, 134)), ((-3089, 134), (-2910, 156)), ((-2910, 156), (-2845, 162))]
 # The west foot of Kodambakkam meets the service road at Varadarajapet Main Road: not in the extract.
 APPROACHES = [((-3331, -559), (-3359, -560), "Arcot Road")]
 FLYOVERS = [{"name": "Anna Flyover", "edges": ANNA, "feet": FEET},
@@ -55,7 +66,7 @@ FLYOVERS = [{"name": "Anna Flyover", "edges": ANNA, "feet": FEET},
              "lamps": 2.5},
             {"name": "Kodambakkam Railway Flyover", "edges": KODAMBAKKAM, "feet": KODAMBAKKAM_FEET, "w": 8.4, "footpaths": 3.2,
              "lamps": 2.5},
-            {"name": "Bazulla Flyover", "edges": BAZULLA, "feet": BAZULLA_FEET, "w": 7.5, "lamps": 2.5}]
+            {"name": "Bazulla Flyover", "edges": BAZULLA, "feet": BAZULLA_FEET, "w": 5.0, "lamps": 2.5}]
 
 
 def near(p, q) -> bool:
@@ -251,6 +262,39 @@ def scenery(graph: dict, decks: list) -> dict:
     return out
 
 
+def reshape_bazulla(graph) -> None:
+    """Sets the two arms side by side and one-way; edge numbers do not move."""
+    nodes, edges = graph["nodes"], graph["edges"]
+
+    def node(x, z):
+        return min(range(len(nodes)), key=lambda i: math.dist(nodes[i], (x, z)))
+
+    def edge(p, q):
+        return next((e for e in edges if near(e["pts"][0], p) and near(e["pts"][-1], q)), None)
+
+    inbound = edge((-3139, 65), (-2866, 165))
+    if inbound is None:
+        return  # already reshaped
+    ramp = [inbound, edge((-2866, 165), (-2845, 166)), edge((-2845, 166), (-2819, 168))]
+    out, tail = edge((-2868, 169), (-3092, 144)), edge((-3092, 144), (-3160, 200))
+    stub = edge((-2910, 156), (-2845, 166))
+    ends = {node(-2866, 165): [-2866, 160.5], node(-2845, 166): [-2845, 162], node(-3092, 144): [-3092, 141],
+            node(-3160, 200): [-3160, 197]}
+    out["a"] = node(-2819, 168)
+    for i, at in ends.items():
+        nodes[i] = at
+    inbound["pts"] = [list(p) for p in INBOUND]
+    ramp[1]["pts"] = [list(EAST_RAMP[0]), list(EAST_RAMP[1])]
+    ramp[2]["pts"] = [list(EAST_RAMP[1]), list(EAST_RAMP[2])]
+    out["pts"] = [list(p) for p in OUTBOUND]
+    tail["pts"] = [list(p) for p in OUTBOUND_END]
+    stub["pts"][-1] = [-2845, 162]
+    for a, b in BAZULLA[:6] + BAZULLA[6:]:
+        e = edge(a, b)
+        e["lf"], e["lb"] = 1, 0
+    (WORLD / "road_graph.json").write_text(json.dumps(graph, separators=(",", ":"), ensure_ascii=False))
+
+
 def join(graph) -> None:
     """Adds the short roads the extract is missing, at the end so edge numbers do not move."""
     for p, q, name in APPROACHES:
@@ -265,6 +309,7 @@ def join(graph) -> None:
 def main() -> int:
     graph = json.loads((WORLD / "road_graph.json").read_text())
     join(graph)
+    reshape_bazulla(graph)
     decks = []
     for fly in FLYOVERS:
         picked = []
@@ -323,6 +368,7 @@ def main() -> int:
     extras["arcot"] = usman_road.arcot(graph, kodambakkam)
     bazulla = [d for d in decks if d["flyover"] == "Bazulla Flyover"]
     print(f"bazulla: {usman_road.clear_under(bazulla)} buildings removed from under the decks")
+    extras["bazulla"] = usman_road.bazulla(graph, bazulla, set(closed))
     extras["closed"] = closed
     extras.update({"_note": "made by tools/osm/build_flyover.py", "decks": decks})
     (WORLD / "flyovers.json").write_text(json.dumps(extras, separators=(",", ":")) + "\n")

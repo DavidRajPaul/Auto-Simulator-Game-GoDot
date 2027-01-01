@@ -29,6 +29,7 @@ const CITY: Array[String] = [USMAN, "Mahalingapuram Flyover", "Kodambakkam Railw
 const KODAMBAKKAM: String = "Kodambakkam Railway Flyover"
 const MAHALINGAPURAM: String = "Mahalingapuram Flyover"
 const BAZULLA: String = "Bazulla Flyover"
+const TURN_GAP: Vector2 = Vector2(-3076.0, -3060.0) ## x range left open in Bazulla's fence.
 const FOOTPATH_M: float = 1.15
 const CRASH_H: float = 0.8
 const ORANGE_POST: Color = Color(0.93, 0.36, 0.08)
@@ -56,6 +57,7 @@ const BARRICADE_Z: Vector2 = Vector2(545.0, 800.0)
 const BOLLARD_FROM_Z: float = 1350.0
 
 var arcot: ArcotKit
+var bazulla: BazullaKit
 var _bridge: SurfaceTool ## Surfaces drawn with the procedural bridge shader.
 var _bridge_mat: ShaderMaterial
 var _usman: bool = false
@@ -145,6 +147,11 @@ func _build_one(data: Dictionary, road_material: Material, usman: bool) -> void:
 		_rail_z = Vector2(float(rail["z"][0]), float(rail["z"][1]))
 		if usman:
 			_railway(body, rail["tracks"] as Array)
+	if usman:
+		bazulla = BazullaKit.new()
+		bazulla.name = "Bazulla"
+		add_child(bazulla)
+		bazulla.begin()
 	for i: int in _decks.size():
 		_deck(i, road, body)
 	if usman:
@@ -175,6 +182,7 @@ func _build_one(data: Dictionary, road_material: Material, usman: bool) -> void:
 		add_child(arcot)
 		arcot.build_arcot(data.get("arcot", {}) as Dictionary)
 		_faces.append_array(arcot.faces)
+		_bazulla_extras(data.get("bazulla", {}) as Dictionary)
 		_finish_usman(data.get("usman", {}) as Dictionary)
 		return
 	_ad_mat = StandardMaterial3D.new()
@@ -238,18 +246,21 @@ func _deck(index: int, road: SurfaceTool, body: SurfaceTool) -> void:
 			for gap: float in [0.3, 0.55]:
 				_strip(road, a, b, la, lb, divided * (absf(ma + mb) * 0.25 - gap), 0.1, paint_lift)
 		var walked: bool = str(_decks[index].get("name", "")) == KODAMBAKKAM
+		var y_shaped: bool = str(_decks[index].get("name", "")) == BAZULLA
 		var fa: float = _footpath(a.y) if walked else 0.0
 		var fb: float = _footpath(b.y) if walked else 0.0
 		if _usman:
 			if walked:
 				_delineators(a, b, lift)
-			elif str(_decks[index].get("name", "")) != BAZULLA: # two one-way decks: no median
+			elif not y_shaped: # one-way decks: the fence between the arms is drawn below
 				_divider(body, a, b, lift)
 			_girders(body, a, b, la, lb, half + (fa + fb) * 0.5)
 		elif fposmod(run, 8.0) < 4.0:
 			_strip(road, a, b, la, lb, 0.0, 0.12, paint_lift)
 		var lower: int = _median_partner(index, k)
-		if divided != 0.0 and lower > index:
+		if y_shaped and divided != 0.0 and lower > index:
+			_bazulla_median(a, b, la * (divided * absf(ma) * 0.5), lb * (divided * absf(mb) * 0.5), lift)
+		elif divided != 0.0 and lower > index:
 			var along: float = POST_EVERY_M - fposmod(run, POST_EVERY_M)
 			while along <= seg:
 				var t: float = along / maxf(seg, 0.01)
@@ -268,6 +279,9 @@ func _deck(index: int, road: SurfaceTool, body: SurfaceTool) -> void:
 				continue
 			if walked:
 				_bridge_side(body, a, b, la * side, lb * side, half, fa, fb, run, seg)
+				continue
+			if y_shaped:
+				_white_wall(a, b, la * side, lb * side, half, run, seg)
 				continue
 			var up: Vector3 = Vector3.UP * PARAPET_H
 			var u0: float = run / WALL_TILE_M
@@ -296,11 +310,114 @@ func _deck(index: int, road: SurfaceTool, body: SurfaceTool) -> void:
 				b - lb * (br + PARAPET_W + fb) - drop, a - la * (ar + PARAPET_W + fa) - drop, CONCRETE.darkened(0.3))
 		run += seg
 		since_pier += seg
-		if since_pier >= PIER_EVERY_M and b.y > 3.5 and pier_clear(Vector2(b.x, b.z)):
+		# Where Bazulla's arms run side by side, one column between them carries both.
+		var second: bool = y_shaped and divided != 0.0 and lower >= 0 and lower < index
+		if since_pier >= PIER_EVERY_M and b.y > 3.5 and not second and pier_clear(Vector2(b.x, b.z)):
 			since_pier = 0.0
-			_pier(body, b, lb, b.y - SLAB_M)
+			if y_shaped:
+				_fan_pier(b + (lb * (divided * absf(mb) * 0.5) if divided != 0.0 else Vector3.ZERO), lb,
+					b.y - SLAB_M, half + (absf(mb) * 0.5 if divided != 0.0 else 0.0))
+			else:
+				_pier(body, b, lb, b.y - SLAB_M)
 			if str(_decks[index].get("name", "")) == MAHALINGAPURAM:
 				_mural(body, b, lb, b.y - SLAB_M)
+
+## The fence between Bazulla's arms; a gap near the split lets an auto turn round.
+func _bazulla_median(a: Vector3, b: Vector3, ma: Vector3, mb: Vector3, lift: Vector3) -> void:
+	var p: Vector3 = a + ma
+	var q: Vector3 = b + mb
+	if p.x < TURN_GAP.y and p.x > TURN_GAP.x:
+		return
+	var rail: Vector3 = Vector3.UP * DIVIDER_H
+	_face_quad(p, q, q + rail, p + rail)
+	bazulla.fence(p + lift, q + lift)
+
+## The white crash wall with its sloped foot; low ramps are walled to the ground with a ribbed
+## brown base.
+func _white_wall(a: Vector3, b: Vector3, la: Vector3, lb: Vector3, half: float, run: float, seg: float) -> void:
+	var up: Vector3 = Vector3.UP * PARAPET_H
+	var foot: Vector3 = Vector3.UP * 0.25
+	var ia: Vector3 = a + la * (half - 0.18)
+	var ib: Vector3 = b + lb * (half - 0.18)
+	var ka: Vector3 = a + la * half
+	var kb: Vector3 = b + lb * half
+	var oa: Vector3 = a + la * (half + PARAPET_W)
+	var ob: Vector3 = b + lb * (half + PARAPET_W)
+	var white: Color = Color(0.86, 0.85, 0.8)
+	_finish(ka + foot, kb + foot, ib, ia, white.darkened(0.22), 0.0, run, run + seg, 0.0, 0.3)
+	_finish(ka + up, kb + up, kb + foot, ka + foot, white, 0.0, run, run + seg, 0.0, 0.65)
+	_finish(ka + up, kb + up, ob + up, oa + up, white.darkened(0.05), 0.0, run, run + seg, 0.0, PARAPET_W)
+	_face_quad(ka, kb, kb + up, ka + up)
+	var low: bool = minf(a.y, b.y) < SOLID_BELOW_M
+	var down_a: float = a.y if low else SLAB_M
+	var down_b: float = b.y if low else SLAB_M
+	_finish(oa + up, ob + up, ob - Vector3.UP * down_b, oa - Vector3.UP * down_a, white.darkened(0.14), 0.0,
+		run, run + seg, 0.0, PARAPET_H + down_a)
+	if low:
+		_face_quad(oa - Vector3.UP * down_a, ob - Vector3.UP * down_b, ob, oa)
+		var out_a: Vector3 = oa + la * 0.03
+		var out_b: Vector3 = ob + lb * 0.03
+		var tall: float = minf(1.3, minf(a.y, b.y))
+		if tall > 0.2:
+			var ya: Vector3 = Vector3(out_a.x, tall, out_a.z)
+			var yb: Vector3 = Vector3(out_b.x, tall, out_b.z)
+			_finish(ya, yb, Vector3(out_b.x, 0.0, out_b.z), Vector3(out_a.x, 0.0, out_a.z), Color(0.42, 0.33, 0.27), 1.0,
+				run, run + seg, 0.0, tall)
+
+## A round column that fans out into a wide head, in a low ring of planter wall.
+func _fan_pier(at: Vector3, left: Vector3, top: float, reach: float) -> void:
+	pier_count += 1
+	var fwd: Vector3 = Vector3(-left.z, 0.0, left.x)
+	var base: Vector3 = Vector3(at.x, 0.0, at.z)
+	var cream: Color = Color(0.74, 0.7, 0.6)
+	var neck: Vector3 = base + Vector3.UP * maxf(top - 2.2, 1.0)
+	var head: Vector3 = base + Vector3.UP * top
+	var wide: Vector3 = left * (reach * 0.85)
+	var thin: Vector3 = left * 0.8
+	var deep: Vector3 = fwd * 0.7
+	for face: float in [-1.0, 1.0]:
+		_finish(head - wide + deep * face, head + wide + deep * face, neck + thin + deep * face, neck - thin + deep * face,
+			cream, 0.0, 0.0, reach * 2.0, 0.0, 2.2)
+	for way: float in [-1.0, 1.0]:
+		_finish(head + wide * way - deep, head + wide * way + deep, neck + thin * way + deep, neck + thin * way - deep,
+			cream.darkened(0.12), 0.0, 0.0, 1.4, 0.0, 2.2)
+	var low: Vector3 = Vector3.UP * neck.y
+	for i: int in 4:
+		var x: Array[Vector3] = [thin + deep, -thin + deep, -thin - deep, thin - deep]
+		_finish(base + x[i] + low, base + x[(i + 1) % 4] + low, base + x[(i + 1) % 4], base + x[i], cream.darkened(0.05), 0.0,
+			0.0, 1.6, 0.0, neck.y)
+	for i: int in 12:
+		var t0: float = TAU * i / 12.0
+		var t1: float = TAU * (i + 1) / 12.0
+		var p: Vector3 = base + left * (cos(t0) * 1.9) + fwd * (sin(t0) * 2.4)
+		var q: Vector3 = base + left * (cos(t1) * 1.9) + fwd * (sin(t1) * 2.4)
+		var h: Vector3 = Vector3.UP * 0.5
+		_finish(p + h, q + h, q, p, Color(0.6, 0.58, 0.53), 0.0, 0.0, 1.0, 0.0, 0.5)
+
+## White arches where the two arms cross the railway, and the barrier at the map's edge.
+func _bazulla_extras(info: Dictionary) -> void:
+	for d: Dictionary in _decks:
+		if str(d.get("name", "")) != BAZULLA:
+			continue
+		var pts: PackedVector3Array = d["pts"]
+		var half: float = d["half"]
+		var over: PackedInt32Array = PackedInt32Array()
+		for k: int in pts.size():
+			var p: Vector3 = pts[k]
+			if p.x < -3094.0 and p.y > 3.5 and p.z > 70.0 and p.z < 190.0:
+				over.append(k)
+		if over.size() > 3:
+			for side: float in [-1.0, 1.0]:
+				var edge: PackedVector3Array = PackedVector3Array()
+				for k: int in over:
+					edge.append(pts[k] + _left(pts, k) * (side * (half + 0.6)))
+				bazulla.arch(edge, 6.0)
+		var end: Vector3 = pts[pts.size() - 1]
+		if end.x < -3155.0 and end.z > 190.0:
+			var out: Vector3 = (end - pts[pts.size() - 2]).normalized()
+			bazulla.barrier(end - out * 0.4, out, half)
+	bazulla.finish(info)
+	_faces.append_array(bazulla.faces)
 
 ## Signed distance (+ = left) to a carriageway running the other way alongside point k, or 0.
 func _median(index: int, k: int) -> float:
@@ -417,6 +534,7 @@ func _textured(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, 
 	var uv: Array[Vector2] = [Vector2(u0, v0), Vector2(u1, v0), Vector2(u1, v1), Vector2(u0, v1)]
 	var v: Array[Vector3] = [a, b, c, d]
 	for i: int in [0, 1, 2, 0, 2, 3]:
+		st.set_color(Color.WHITE) # the lantern mesh mixes these with coloured quads
 		st.set_uv(uv[i])
 		st.add_vertex(v[i])
 
@@ -875,8 +993,10 @@ func _led_lamps(body: SurfaceTool) -> void:
 				lamp_count += 1
 				var inward: Vector3 = left * -side
 				var walk: float = _footpath(at.y) if str(d["name"]) == KODAMBAKKAM else 0.0
-				if walk == 0.0 and side < 0.0 and str(d["name"]) == BAZULLA:
-					continue # one row of lamps is enough on a one-way deck
+				if walk == 0.0 and str(d["name"]) == BAZULLA:
+					var median: float = _median(_decks.find(d), k)
+					if signf(side) == signf(median) or (median == 0.0 and side < 0.0):
+						continue # one row on the outer wall of each one-way arm
 				var base: Vector3 = at + left * (side * (float(d["half"]) + PARAPET_W * 0.5 + walk * 0.75))
 				var foot: Vector3 = Vector3(base.x, 0.0, base.z)
 				_round(body, foot, 0.09, at.y, at.y + 7.0, Color(0.55, 0.57, 0.58), 6)
@@ -1033,4 +1153,5 @@ func _update_usman() -> void:
 	(get_node("PoolsUsman") as MeshInstance3D).visible = night > 0.02
 	showrooms.set_night(GameState.shift_minute, GameState.is_raining)
 	arcot.set_night(GameState.shift_minute, GameState.is_raining)
+	bazulla.set_night(GameState.shift_minute, GameState.is_raining)
 	_bridge_mat.set_shader_parameter("night", night)
