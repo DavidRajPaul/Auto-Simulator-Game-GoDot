@@ -98,6 +98,8 @@ Missing files are fine: `VehicleAudio.stream_or()` falls back to the synthesised
 
 **Temple gopuram** (`landmarks/parthasarathy_gopuram.glb`, two placements): the owner's Tripo model (31 Dec, 7.7k tris, 1024 colour), made game-sized by `tools/art/process_gopuram.py`. Its source picture was generated from "Parthasarathy Temple (244653749).jpeg" by Francisco Anzola, Wikimedia Commons, CC BY 3.0 (changed).
 
+**Temple gateway** (`landmarks/gopathi_temple_gateway.glb`, Gopathy Narayana Road): the owner's Tripo model (1 Jan 2027, 7.5k tris, 1024 colour), made game-sized by `tools/art/process_gateway.py`. Its source picture was generated from a text description only; no photo or map imagery.
+
 **Traffic** (`traffic/`, loaded by `TrafficVehicleAI.gd` / `TrafficModelFit.gd` as visuals on the collision boxes):
 
 | File | Archetype | Source | Licence |

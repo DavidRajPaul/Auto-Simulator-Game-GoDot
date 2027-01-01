@@ -256,65 +256,33 @@ func _landmark(s: Dictionary) -> void:
 			_temple(c, right, out, w, d)
 	if cell_i >= 0 and not kind in ["hall", "grill"]:
 		_board(c + out * 0.45 + Vector3.UP * 3.2, right * minf(w * 0.34, 4.6), minf(w * 0.085, 1.5), cell_i)
-	if kind != "hotel":
+	if not kind in ["hotel", "temple"]:
 		_box(_trim, c + out * 0.55, right * (w * 0.5), out * 0.55, 3.0, 3.16, SHADE)
 	faces.append_array(_front_faces(c, right, out, w, d))
 
-## Seen from the road only: a low striped compound wall, and over its gate a narrow painted tower
-## that steps in as it rises to a barrel roof with gilt pots.
+## The gateway itself is the Tripo model (tools/art/process_gateway.py, LandmarkModels). Here: the
+## grey compound wall either side of it, the hall behind and the gilt top of the shrine over it.
 func _temple(c: Vector3, right: Vector3, out: Vector3, w: float, d: float) -> void:
-	var red: Color = Color(0.62, 0.17, 0.12)
-	# Red and white stripes, as on temple compound walls.
-	var stripes: int = int(w / 0.8)
-	for i: int in stripes:
-		var x: float = (i + 0.5) * w / stripes - w * 0.5
-		if absf(x) > 2.6:
-			_box(_trim, c + right * x - out * 0.4, right * (w / stripes * 0.5), out * 0.4, 0.0, 3.2, ARCH_WHITE if i % 2 == 0 else red)
+	var stone: Color = Color(0.66, 0.66, 0.64)
+	var side: float = (w - 11.4) * 0.5
 	for e: float in [-1.0, 1.0]:
-		_box(_trim, c + right * (e * (w * 0.25 + 1.3)) - out * 0.4, right * (w * 0.25 - 1.3), out * 0.55, 3.2, 3.5, CREAM)
-		_box(_trim, c + right * (e * 2.0) - out * 1.2, right * 0.65, out * 1.25, 0.0, 5.0, Color(0.3, 0.52, 0.7))
-	_box(_trim, c - out * 1.2, right * 2.65, out * 1.25, 4.2, 5.0, Color(0.3, 0.52, 0.7))
-	_box(_trim, c - out * 1.8, right * 1.35, out * 0.1, 0.0, 4.2, Color(0.24, 0.13, 0.07)) # wooden door
-	_box(_trim, c - out * (d - 1.0), right * (w * 0.4), out * 1.0, 0.0, 4.0, CREAM.darkened(0.15))
-	var paints: Array[Color] = [Color(0.84, 0.47, 0.57), Color(0.22, 0.62, 0.6), Color(0.35, 0.56, 0.75)]
-	var figures: Array[Color] = [Color(0.86, 0.3, 0.26), Color(0.95, 0.75, 0.25), Color(0.25, 0.55, 0.35), ARCH_WHITE]
-	var mid: Vector3 = c - out * 1.4
-	var y: float = 5.0
-	var half: float = 2.6
-	var deep: float = 1.35
-	for tier: int in 4:
-		var tall: float = 2.0 - tier * 0.18
-		_box(_trim, mid, right * half, out * deep, y, y + tall, paints[tier % 3])
-		var face: Vector3 = mid + out * deep
-		_box(_trim, face, right * 0.34, out * 0.06, y + 0.1, y + tall * 0.7, Color(0.08, 0.05, 0.05)) # niche
-		var pairs: int = maxi(1, int((half - 0.5) / 0.6))
-		for k: int in pairs:
-			for e: float in [-1.0, 1.0]:
-				var at: Vector3 = face + right * (e * (0.72 + k * 0.6)) + out * 0.1
-				var col: Color = figures[(tier + k) % figures.size()]
-				_box(_trim, at, right * 0.14, out * 0.09, y + 0.1, y + tall * 0.55, col)
-				_box(_trim, at, right * 0.08, out * 0.08, y + tall * 0.55, y + tall * 0.72, GOLD)
-		_box(_trim, mid, right * (half + 0.22), out * (deep + 0.22), y + tall - 0.3, y + tall - 0.14, ARCH_WHITE)
-		_box(_trim, mid, right * (half + 0.1), out * (deep + 0.1), y + tall - 0.14, y + tall, red)
-		y += tall
-		half *= 0.85
-		deep *= 0.86
-	# Barrel roof, then the row of gilt pots along its ridge.
-	var rise: float = 1.2
-	for i: int in 6:
-		var a0: float = PI * i / 6.0
-		var a1: float = PI * (i + 1) / 6.0
-		var p0: Vector3 = mid + out * (cos(a0) * deep) + Vector3.UP * (y + sin(a0) * rise)
-		var p1: Vector3 = mid + out * (cos(a1) * deep) + Vector3.UP * (y + sin(a1) * rise)
-		var side: Vector3 = right * half
-		_quad(_trim, p0 - side, p0 + side, p1 + side, p1 - side, paints[0] if i % 2 == 0 else paints[1])
-		for e: float in [-1.0, 1.0]:
-			var foot: Vector3 = mid + right * (half * e) + Vector3.UP * y
-			_quad(_trim, foot, foot, p1 + side * e, p0 + side * e, GOLD)
-	for i: int in 5:
-		var at: Vector3 = mid + right * ((i - 2.0) * half * 0.4) + Vector3.UP * (y + rise - 0.05)
-		_dome(at, 0.17, 0.4, GOLD)
-		_pyramid(at + Vector3.UP * 0.35, right * 0.05, out * 0.05, 0.45, GOLD)
+		var at: Vector3 = c + right * (e * (w - side) * 0.5) - out * 0.3
+		_box(_trim, at, right * (side * 0.5), out * 0.3, 0.0, 3.1, stone)
+		_box(_trim, at, right * (side * 0.5 + 0.05), out * 0.36, 3.1, 3.35, ARCH_WHITE)
+		_box(_trim, at, right * (side * 0.3), out * 0.34, 3.35, 3.9, CREAM)
+	# A string of bulbs along the canopy and down the gate pillars, as on temple fronts at night.
+	for i: int in 23:
+		_pane(_lamps, c + right * (i * 0.3 - 3.3) + out * 0.04, right * 0.05, 5.5, 5.62)
+	for e: float in [-1.0, 1.0]:
+		for k: int in 12:
+			_pane(_lamps, c + right * (e * 3.0) + out * 0.04, right * 0.05, 1.0 + k * 0.36, 1.1 + k * 0.36)
+	_box(_trim, c - out * (d - 1.6), right * (w * 0.46), out * 1.6, 0.0, 5.0, CREAM.darkened(0.08))
+	var top: Vector3 = c - out * (d - 1.8)
+	_box(_trim, top, right * 1.6, out * 1.2, 5.0, 7.4, ARCH_WHITE)
+	_box(_trim, top, right * 1.9, out * 1.4, 7.4, 7.7, GOLD)
+	_dome(top + Vector3.UP * 7.7, 1.5, 2.1, GOLD)
+	_dome(top + Vector3.UP * 9.6, 0.25, 0.5, GOLD)
+	_pyramid(top + Vector3.UP * 10.0, right * 0.08, out * 0.08, 0.7, GOLD)
 
 func _body(c: Vector3, right: Vector3, out: Vector3, w: float, d: float, h: float, paint: Color) -> void:
 	if h < 30.0 or d > 0.0:

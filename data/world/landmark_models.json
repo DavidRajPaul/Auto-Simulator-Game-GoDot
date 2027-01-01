@@ -620,6 +620,27 @@
    ]
   },
   {
+   "x": -1912.684,
+   "z": 383.164,
+   "yaw": -2.628375,
+   "textured": true,
+   "id": "gopathi_temple_gateway",
+   "glb": "res://assets/models/landmarks/gopathi_temple_gateway.glb",
+   "tris": 7520,
+   "boxes": [
+    [
+     0.0,
+     2.5,
+     0.0,
+     11.5,
+     5.0,
+     3.0,
+     0.0
+    ]
+   ],
+   "clear": []
+  },
+  {
    "x": 550.42,
    "z": -1504.1,
    "yaw": -0.0,
