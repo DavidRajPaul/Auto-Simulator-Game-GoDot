@@ -52,6 +52,8 @@ func _run() -> void:
 	_test_street_life_mesh()
 	_test_birds()
 	_test_road_condition()
+	_test_road_index_and_wear()
+	_test_cinematic_effects()
 	_test_wind()
 	_test_steering()
 	await _test_living_city()
@@ -287,6 +289,48 @@ func _test_birds() -> void:
 	flock._process(0.1)
 	_check("Birds fly by day", flock.visible)
 	flock.queue_free()
+
+func _test_road_index_and_wear() -> void:
+	var index: RoadIndex = RoadIndex.load_graph("res://data/world/road_graph.json")
+	var own: RoadIndex = RoadIndex.new()
+	own.add(Vector2(0, 0), Vector2(100, 0), 12.0, 4, "primary")
+	_check("Arterials are better kept, and care never adds damage", is_equal_approx(own.care(Vector2(50, 2)), 0.62)
+		and own.care(Vector2(50, 40)) == 1.0 and RoadIndex.CLASS_CARE.values().max() <= 1.0)
+	var at: Vector2 = own.lane_coords(own.nearest(Vector2(50, 3)), Vector2(50, 3))
+	_check("Lane coordinates run along the road and across its lanes", is_equal_approx(at.x, 50.0) and is_equal_approx(absf(at.y), 1.0), str(at))
+	_check("The city road graph loads into the index", index.nearest(Vector2(2394, -317)) >= 0)
+	# The wheels must feel what is painted: a long triangle whose noise differs from its corners.
+	var s: WorldChunkStreamer = WorldChunkStreamer.new()
+	s._street_mat = ShaderMaterial.new()
+	var mesh: ArrayMesh = s._surface_mesh({"road": {"v": [0, 0, 120, 0, 120, 40], "i": [0, 1, 2]}}, {})
+	var grid: RoadWearGrid = mesh.get_meta("road_wear") as RoadWearGrid
+	var uvs: PackedVector2Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
+	var drawn: float = (uvs[0].y + uvs[1].y + uvs[2].y) / 3.0
+	_check("RoadWear reads the condition the shader interpolates", absf(grid.condition(80.0, 13.3) - drawn) < 0.03,
+		"%.3f vs %.3f" % [grid.condition(80.0, 13.3), drawn])
+	_check("No road, no reading", grid.condition(-20.0, -20.0) < 0.0 and grid.condition(5.0, 35.0) < 0.0)
+	s.free()
+
+func _test_cinematic_effects() -> void:
+	var off: Dictionary = {"graphics": 2}
+	var on: Dictionary = {"graphics": 2, "fx_reflections": true, "fx_light_shafts": true}
+	_check("Cinematic effects start switched off", not bool(GameState.settings["fx_reflections"]) and not bool(GameState.settings["fx_light_shafts"])
+		and not RoadReflection.wanted(off) and not SunShafts.wanted(off))
+	_check("…and only run on the High preset", RoadReflection.wanted(on) and SunShafts.wanted(on)
+		and not RoadReflection.wanted(on.merged({"graphics": 1}, true)) and not SunShafts.wanted(on.merged({"graphics": 1}, true)))
+	_check("No sun shafts at night, at noon or in heavy rain", SunShafts.weather_strength(1290.0, 0.0, 0.0) == 0.0
+		and SunShafts.weather_strength(735.0, 0.0, 0.0) == 0.0 and SunShafts.weather_strength(1060.0, 1.0, 1.0) == 0.0)
+	_check("Sun shafts at a low sun, stronger in wet air", SunShafts.weather_strength(1060.0, 0.0, 0.0) > 0.4
+		and SunShafts.weather_strength(1060.0, 0.0, 1.0) > SunShafts.weather_strength(1060.0, 0.0, 0.0))
+	_check("Reflections stop before the draw budget and don't flicker at its edge", RoadReflection.within_budget(70, 55, true)
+		and not RoadReflection.within_budget(111, 55, true) and RoadReflection.within_budget(82, 55, true)
+		and not RoadReflection.within_budget(82, 55, false))
+	var code: String = (load("res://shaders/street_surface.gdshader") as Shader).code
+	var variant: String = RoadReflection.variant_code(code)
+	_check("Reflections are a separate shader build", variant.contains("#define ROAD_REFLECTIONS") and not code.contains("#define ROAD_REFLECTIONS"))
+	var eye: Transform3D = Transform3D(Basis.looking_at(Vector3(0, -0.2, -1).normalized()), Vector3(3, 2.06, 5))
+	var m: Transform3D = RoadReflection.mirrored(eye, RoadReflection.ROAD_Y)
+	_check("The mirror camera sits as far below the road and looks up", is_equal_approx(m.origin.y, -1.94) and -m.basis.z.y > 0.0, str(m.origin))
 
 func _test_road_condition() -> void:
 	var clean: int = 0

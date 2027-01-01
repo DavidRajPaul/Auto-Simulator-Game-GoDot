@@ -134,6 +134,8 @@ var settings: Dictionary = {"control_scheme": 1, "controls_v2": true, "graphics"
 	"vibration": true, "guidance_arrow": true, "first_ride_step": 0, "first_ride_done": false, "auto_reverse": true,
 	"daily_reminder": true, "reminder_asked": false, "traffic_fines": FINES_ON,
 	"frame_rate": 0, "perf_overlay": false,
+	# Optional effects (docs/CINEMATIC_EFFECTS.md): off until tried on the device; High preset only.
+	"fx_reflections": false, "fx_light_shafts": false,
 	"driver_towel": false}
 
 ## "Traffic fines" setting (Settings): fines after a daily warning, warnings only, or off.

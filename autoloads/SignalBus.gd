@@ -55,6 +55,8 @@ var current_road_graph: RoadGraph = null
 var current_bus_stops: Node = null
 ## Set by WorldChunkStreamer: (x, z, fallback) -> height of the drawn ground (walk/road/park/bare).
 var surface_height_provider: Callable = Callable()
+## Set by WorldChunkStreamer: (x, z, fallback) -> road condition as painted (RoadWear).
+var road_condition_provider: Callable = Callable()
 ## Set by WorldChunkStreamer: (x, z) -> false inside a building footprint.
 var walkable_provider: Callable = Callable()
 ## Set by ServicePoints: (from: Vector3) -> {name, km, pos} of the nearest garage, {} if none.
@@ -307,3 +309,6 @@ signal quest_search_area_changed(center: Vector3, radius: float)
 ## Set by QuestStory: returns true when it will play the cutscene of (quest_id, stage_id). Unset
 ## (headless tests, scenes without QuestStory): the director moves on after the stage's duration_s.
 var quest_cinematic_provider: Callable = Callable()
+
+func road_condition(x: float, z: float, fallback: float) -> float:
+	return float(road_condition_provider.call(x, z, fallback)) if road_condition_provider.is_valid() else fallback

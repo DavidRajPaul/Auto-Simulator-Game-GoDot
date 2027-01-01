@@ -270,6 +270,9 @@ var wetness: float = 0.0
 var _water_mat: ShaderMaterial
 var _road_mat: StandardMaterial3D
 var _street_mat: ShaderMaterial
+var _road_index: RoadIndex = RoadIndex.new()
+## Per loaded chunk: the road condition as drawn, for the potholes under the wheels.
+var _wear: Dictionary = {} # Vector2i -> RoadWearGrid
 var _ground_mat: ShaderMaterial
 var _bld_mat: ShaderMaterial
 ## Roadside and park trees (owner's models, near model + far impostors, see StreetTrees.gd).
@@ -349,6 +352,7 @@ func prepare_builders() -> bool:
 	_street_mat.shader = load("res://shaders/street_surface.gdshader") as Shader
 	_street_mat.set_shader_parameter("detail", load("res://assets/textures/ground_detail.png"))
 	_street_mat.set_shader_parameter("rich", _rich_streets())
+	_road_index = RoadIndex.load_graph(world_dir.path_join("road_graph.json"))
 	_bld_mat = ShaderMaterial.new()
 	_bld_mat.shader = load("res://shaders/building_facade.gdshader") as Shader
 	_bld_mat.set_shader_parameter("atlas", load("res://assets/textures/facade_atlas.png") as Texture2D)
@@ -436,6 +440,10 @@ func _ready() -> void:
 	_build_ground()
 	_build_areas()
 	SignalBus.surface_height_provider = surface_height
+	SignalBus.road_condition_provider = drawn_road_condition
+	# Optional cinematic effects (off unless switched on in Settings on the High preset).
+	add_child(RoadReflection.new(self, _street_mat))
+	add_child(SunShafts.new(self))
 	SignalBus.walkable_provider = is_walkable
 	SignalBus.street_spots_provider = street_spots
 	SignalBus.ground_snap_requested.connect(request_ground_snap)
@@ -466,6 +474,9 @@ func _process(delta: float) -> void:
 func _update_wetness(delta: float) -> void:
 	var target: float = 1.0 if GameState.is_raining else 0.0
 	_street_mat.set_shader_parameter("rain_rings", target)
+	if wetness > 0.0:
+		var sky: Array[Color] = Atmosphere.sky_colours(GameState.shift_minute)
+		_street_mat.set_shader_parameter("sheen_colour", sky[2].lerp(sky[3], 0.5).lerp(Color(0.5, 0.54, 0.6), target * 0.5))
 	if is_equal_approx(wetness, target):
 		return
 	wetness = move_toward(wetness, target, delta * (0.2 if target > wetness else 0.05))
@@ -521,6 +532,7 @@ func update_streaming(blocking: bool) -> void:
 			if lights != null:
 				lights.remove_chunk(k)
 			_heights.erase(k)
+			_wear.erase(k)
 			_blocked.erase(k)
 
 func chunk_of(p: Vector3) -> Vector2i:
@@ -573,6 +585,9 @@ func _attach(k: Vector2i, node: Node3D) -> void:
 	if node.has_meta("surface_heights"):
 		_heights[k] = node.get_meta("surface_heights")
 		node.remove_meta("surface_heights")
+	if node.has_meta("road_wear"):
+		_wear[k] = node.get_meta("road_wear")
+		node.remove_meta("road_wear")
 	if node.has_meta("trees"):
 		var recs: PackedFloat32Array = node.get_meta("trees")
 		node.remove_meta("trees")
@@ -660,6 +675,8 @@ func _build_chunk(k: Vector2i) -> Node3D:
 	if data.has("surf"):
 		mesh = _surface_mesh(data["surf"] as Dictionary, plot.get("pave", {}) as Dictionary)
 		root.set_meta("surface_heights", _surface_heights(k, data["surf"] as Dictionary))
+		if mesh != null:
+			root.set_meta("road_wear", mesh.get_meta("road_wear"))
 	elif data.has("roads"):
 		mesh = _road_mesh(data["roads"] as Array)
 	elif plot.has("pave"):
@@ -671,6 +688,7 @@ func _build_chunk(k: Vector2i) -> Node3D:
 		var mi: MeshInstance3D = MeshInstance3D.new()
 		mi.name = "Roads"
 		mi.mesh = mesh
+		mi.layers = RoadReflection.UNREFLECTED_LAYER
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(mi)
 	var blds: Array = data.get("blds", [])
@@ -705,19 +723,20 @@ func _surface_mesh(surf: Dictionary, pave: Dictionary = {}) -> ArrayMesh:
 	var cols: PackedColorArray = PackedColorArray()
 	var kinds: PackedVector2Array = PackedVector2Array()
 	var idx: PackedInt32Array = PackedInt32Array()
+	var lanes: PackedVector2Array = PackedVector2Array()
 	# Paving first: it is the lowest layer.
 	for cls: String in pave:
 		if not PAVE_STYLE.has(cls):
 			continue
 		var pstyle: Array = PAVE_STYLE[cls]
-		_surface_part(verts, cols, kinds, idx, pave[cls] as Dictionary, pstyle[0] as Color, PLOT_Y, float(pstyle[1]))
+		_surface_part(verts, cols, kinds, lanes, idx, pave[cls] as Dictionary, pstyle[0] as Color, PLOT_Y, float(pstyle[1]))
 	for kind: String in surf:
 		var base_kind: String = kind.trim_suffix("_up")
 		if not SURF_STYLE.has(base_kind):
 			continue
 		var style: Array = SURF_STYLE[base_kind]
 		var y: float = float(style[1]) + (UP_LAYER_Y if kind.ends_with("_up") else 0.0)
-		_surface_part(verts, cols, kinds, idx, surf[kind] as Dictionary, style[0] as Color, y, float(SURF_KIND[base_kind]))
+		_surface_part(verts, cols, kinds, lanes, idx, surf[kind] as Dictionary, style[0] as Color, y, float(SURF_KIND[base_kind]), base_kind != "junction")
 	if idx.is_empty():
 		return null
 	var normals: PackedVector3Array = PackedVector3Array()
@@ -729,23 +748,57 @@ func _surface_mesh(surf: Dictionary, pave: Dictionary = {}) -> ArrayMesh:
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = cols
 	arrays[Mesh.ARRAY_TEX_UV] = kinds
+	arrays[Mesh.ARRAY_TEX_UV2] = lanes
 	arrays[Mesh.ARRAY_INDEX] = idx
 	var mesh: ArrayMesh = ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	mesh.surface_set_material(0, _street_mat)
+	mesh.set_meta("road_wear", RoadWearGrid.from_arrays(verts, kinds, idx))
 	return mesh
 
-## Append one pre-triangulated layer ({"v": [x, z, ...], "i": [...]}) at height y.
-func _surface_part(verts: PackedVector3Array, cols: PackedColorArray, kinds: PackedVector2Array, idx: PackedInt32Array,
-		part: Dictionary, colour: Color, y: float, kind: float) -> void:
+## Append one pre-triangulated layer ({"v": [x, z, ...], "i": [...]}) at height y. Road layers get
+## their own three vertices per triangle (same triangle count): neighbouring triangles may follow
+## different road segments, so they can't share lane coordinates.
+func _surface_part(verts: PackedVector3Array, cols: PackedColorArray, kinds: PackedVector2Array, lanes: PackedVector2Array,
+		idx: PackedInt32Array, part: Dictionary, colour: Color, y: float, kind: float, directed: bool = false) -> void:
 	var v: Array = part["v"]
 	var offset: int = verts.size()
-	for i: int in range(0, v.size(), 2):
-		verts.append(Vector3(float(v[i]), y, float(v[i + 1])))
-		cols.append(colour)
-		kinds.append(Vector2(kind, road_condition(float(v[i]), float(v[i + 1])) if kind < 2.5 and kind != 1.0 else 0.0))
-	for t: Variant in part["i"]:
-		idx.append(int(t) + offset)
+	var road: bool = kind < 2.5 and kind != 1.0
+	var cond: PackedFloat32Array = PackedFloat32Array()
+	cond.resize(v.size() / 2)
+	if road:
+		for i: int in cond.size():
+			var p: Vector2 = Vector2(float(v[i * 2]), float(v[i * 2 + 1]))
+			cond[i] = road_condition(p.x, p.y) * _road_index.care(p)
+	var tris: Array = part["i"]
+	if not road:
+		for i: int in cond.size():
+			verts.append(Vector3(float(v[i * 2]), y, float(v[i * 2 + 1])))
+			cols.append(Color(colour.r, colour.g, colour.b, 0.0))
+			kinds.append(Vector2(kind, 0.0))
+			lanes.append(Vector2.ZERO)
+		for t: Variant in tris:
+			idx.append(int(t) + offset)
+		return
+	var corner: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+	var coord: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+	for t: int in range(0, tris.size() - 2, 3):
+		for c: int in 3:
+			var at: int = int(tris[t + c]) * 2
+			corner[c] = Vector2(float(v[at]), float(v[at + 1]))
+		var seg: int = _road_index.nearest((corner[0] + corner[1] + corner[2]) / 3.0) if directed else -1
+		var half: float = 0.0 if seg < 0 else _road_index.half_lanes(seg)
+		for c: int in 3:
+			coord[c] = Vector2.ZERO if seg < 0 else _road_index.lane_coords(seg, corner[c])
+			# A corner well off that road (a bend, a side-road mouth): draw this triangle undirected.
+			if absf(coord[c].y) > half + 0.8:
+				half = 0.0
+		for c: int in 3:
+			idx.append(verts.size())
+			verts.append(Vector3(corner[c].x, y, corner[c].y))
+			cols.append(Color(colour.r, colour.g, colour.b, half / 8.0))
+			kinds.append(Vector2(kind, cond[int(tris[t + c])]))
+			lanes.append(coord[c])
 
 ## Street-life spots of `kind` ("kolams", "shop_people") within `radius` of `at`, from the loaded
 ## chunks: [Vector3 (x, 0, z), yaw, the dress record].
@@ -2635,6 +2688,7 @@ func _build_ground() -> void:
 	_ground_mat.set_shader_parameter("fixed_colour", GROUND_COLOUR)
 	plane.material = _ground_mat
 	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.layers = RoadReflection.UNREFLECTED_LAYER
 	mi.mesh = plane
 	mi.position = Vector3((float(b[0]) + float(b[2])) * 0.5, GROUND_VISUAL_Y, (float(b[1]) + float(b[3])) * 0.5)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -2724,6 +2778,15 @@ func _mask_triangle(mask: PackedByteArray, n: int, origin: Vector2, a: Vector2, 
 			if w0 < -0.02 or w1 < -0.02 or w0 + w1 > 1.02:
 				continue
 			mask[j * n + i] = 1
+
+## The road condition painted at (x, z). The shader interpolates it across each road triangle, and
+## some are hundreds of metres long, so the noise read directly would put potholes where none show.
+func drawn_road_condition(x: float, z: float, fallback: float) -> float:
+	for grid: RoadWearGrid in _wear.values():
+		var c: float = grid.condition(x, z)
+		if c >= 0.0:
+			return c
+	return fallback
 
 func surface_height(x: float, z: float, fallback: float = SIDEWALK_Y) -> float:
 	var k: Vector2i = Vector2i(floori(x / chunk_size), floori(z / chunk_size))

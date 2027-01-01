@@ -1425,3 +1425,5 @@ RANK_19,Stand Thalaivar,ஸ்டாண்ட் தலைவர்
 RANK_20,Madras Legend,மெட்ராஸ் லெஜண்ட்
 STEER_HINT_DRAG,◀  drag to steer  ▶,◀  இழுத்து ஓட்டு  ▶
 STEER_HINT_TILT,◀  tilt to steer  ▶,◀  சாய்ச்சு ஓட்டு  ▶
+FX_REFLECTIONS,Wet road reflections,ஈர சாலை பிரதிபலிப்பு
+FX_LIGHT_SHAFTS,Sun rays,சூரியக் கதிர்கள்

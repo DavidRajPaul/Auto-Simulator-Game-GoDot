@@ -604,6 +604,12 @@ func _render_settings() -> void:
 			GameState.set_setting("graphics", i)
 			open_pause())
 	_settings_hint(tr("GFX_HINT") % [[tr("GFX_LOW"), tr("GFX_MED"), tr("GFX_HIGH")][GameState.recommended_graphics()]])
+	if int(s["graphics"]) >= 2:
+		for fx: Array in [["FX_REFLECTIONS", "fx_reflections"], ["FX_LIGHT_SHAFTS", "fx_light_shafts"]]:
+			_choice_row(tr(fx[0]), PackedStringArray([tr("ON"), tr("OFF")]), 0 if bool(s.get(fx[1], false)) else 1,
+				func(i: int) -> void:
+					GameState.set_setting(fx[1], i == 0)
+					open_pause())
 	_choice_row(tr("FRAME_RATE"), PackedStringArray([tr("FPS_AUTO"), tr("FPS_30"), tr("FPS_60")]), int(s.get("frame_rate", 0)),
 		func(i: int) -> void:
 			GameState.set_setting("frame_rate", i)
