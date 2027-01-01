@@ -253,23 +253,68 @@ func _landmark(s: Dictionary) -> void:
 				_uv_quad(_boards, [face + out * (0.7 * way) + Vector3.UP * 16.3, face - out * (0.7 * way) + Vector3.UP * 16.3,
 					face - out * (0.7 * way) + Vector3.UP * 6.2, face + out * (0.7 * way) + Vector3.UP * 6.2], _cell_uv(23), true)
 		"temple":
-			# Seen from the road only: a white front wall, a gate and a gilded crest above it.
-			_body(c, right, out, w, d, 5.2, ARCH_WHITE)
-			_glazing(c, right * 1.4, out, 0.0, 3.4, 1, Color(0.06, 0.04, 0.03))
-			for i: int in 3:
-				var half: float = w * (0.46 - i * 0.12)
-				var y: float = 5.2 + i * 1.5
-				_box(_trim, c - out * 1.6, right * half, out * 1.6, y, y + 1.1, [CREAM, Color(0.55, 0.68, 0.72), CREAM][i])
-				_box(_trim, c - out * 1.4, right * (half + 0.3), out * 1.6, y + 1.1, y + 1.5, ARCH_WHITE)
-				for k: int in int(half * 2.0 / 1.3):
-					_dome(c + out * 0.15 + right * (k * 1.3 - half + 0.65) + Vector3.UP * y, 0.28, 1.0, GOLD)
-			for k: int in 5:
-				_dome(c - out * 1.6 + right * (k - 2.0) * 0.8 + Vector3.UP * 9.7, 0.25, 0.9, GOLD)
+			_temple(c, right, out, w, d)
 	if cell_i >= 0 and not kind in ["hall", "grill"]:
 		_board(c + out * 0.45 + Vector3.UP * 3.2, right * minf(w * 0.34, 4.6), minf(w * 0.085, 1.5), cell_i)
 	if kind != "hotel":
 		_box(_trim, c + out * 0.55, right * (w * 0.5), out * 0.55, 3.0, 3.16, SHADE)
 	faces.append_array(_front_faces(c, right, out, w, d))
+
+## Seen from the road only: a low striped compound wall, and over its gate a narrow painted tower
+## that steps in as it rises to a barrel roof with gilt pots.
+func _temple(c: Vector3, right: Vector3, out: Vector3, w: float, d: float) -> void:
+	var red: Color = Color(0.62, 0.17, 0.12)
+	# Red and white stripes, as on temple compound walls.
+	var stripes: int = int(w / 0.8)
+	for i: int in stripes:
+		var x: float = (i + 0.5) * w / stripes - w * 0.5
+		if absf(x) > 2.6:
+			_box(_trim, c + right * x - out * 0.4, right * (w / stripes * 0.5), out * 0.4, 0.0, 3.2, ARCH_WHITE if i % 2 == 0 else red)
+	for e: float in [-1.0, 1.0]:
+		_box(_trim, c + right * (e * (w * 0.25 + 1.3)) - out * 0.4, right * (w * 0.25 - 1.3), out * 0.55, 3.2, 3.5, CREAM)
+		_box(_trim, c + right * (e * 2.0) - out * 1.2, right * 0.65, out * 1.25, 0.0, 5.0, Color(0.3, 0.52, 0.7))
+	_box(_trim, c - out * 1.2, right * 2.65, out * 1.25, 4.2, 5.0, Color(0.3, 0.52, 0.7))
+	_box(_trim, c - out * 1.8, right * 1.35, out * 0.1, 0.0, 4.2, Color(0.24, 0.13, 0.07)) # wooden door
+	_box(_trim, c - out * (d - 1.0), right * (w * 0.4), out * 1.0, 0.0, 4.0, CREAM.darkened(0.15))
+	var paints: Array[Color] = [Color(0.84, 0.47, 0.57), Color(0.22, 0.62, 0.6), Color(0.35, 0.56, 0.75)]
+	var figures: Array[Color] = [Color(0.86, 0.3, 0.26), Color(0.95, 0.75, 0.25), Color(0.25, 0.55, 0.35), ARCH_WHITE]
+	var mid: Vector3 = c - out * 1.4
+	var y: float = 5.0
+	var half: float = 2.6
+	var deep: float = 1.35
+	for tier: int in 4:
+		var tall: float = 2.0 - tier * 0.18
+		_box(_trim, mid, right * half, out * deep, y, y + tall, paints[tier % 3])
+		var face: Vector3 = mid + out * deep
+		_box(_trim, face, right * 0.34, out * 0.06, y + 0.1, y + tall * 0.7, Color(0.08, 0.05, 0.05)) # niche
+		var pairs: int = maxi(1, int((half - 0.5) / 0.6))
+		for k: int in pairs:
+			for e: float in [-1.0, 1.0]:
+				var at: Vector3 = face + right * (e * (0.72 + k * 0.6)) + out * 0.1
+				var col: Color = figures[(tier + k) % figures.size()]
+				_box(_trim, at, right * 0.14, out * 0.09, y + 0.1, y + tall * 0.55, col)
+				_box(_trim, at, right * 0.08, out * 0.08, y + tall * 0.55, y + tall * 0.72, GOLD)
+		_box(_trim, mid, right * (half + 0.22), out * (deep + 0.22), y + tall - 0.3, y + tall - 0.14, ARCH_WHITE)
+		_box(_trim, mid, right * (half + 0.1), out * (deep + 0.1), y + tall - 0.14, y + tall, red)
+		y += tall
+		half *= 0.85
+		deep *= 0.86
+	# Barrel roof, then the row of gilt pots along its ridge.
+	var rise: float = 1.2
+	for i: int in 6:
+		var a0: float = PI * i / 6.0
+		var a1: float = PI * (i + 1) / 6.0
+		var p0: Vector3 = mid + out * (cos(a0) * deep) + Vector3.UP * (y + sin(a0) * rise)
+		var p1: Vector3 = mid + out * (cos(a1) * deep) + Vector3.UP * (y + sin(a1) * rise)
+		var side: Vector3 = right * half
+		_quad(_trim, p0 - side, p0 + side, p1 + side, p1 - side, paints[0] if i % 2 == 0 else paints[1])
+		for e: float in [-1.0, 1.0]:
+			var foot: Vector3 = mid + right * (half * e) + Vector3.UP * y
+			_quad(_trim, foot, foot, p1 + side * e, p0 + side * e, GOLD)
+	for i: int in 5:
+		var at: Vector3 = mid + right * ((i - 2.0) * half * 0.4) + Vector3.UP * (y + rise - 0.05)
+		_dome(at, 0.17, 0.4, GOLD)
+		_pyramid(at + Vector3.UP * 0.35, right * 0.05, out * 0.05, 0.45, GOLD)
 
 func _body(c: Vector3, right: Vector3, out: Vector3, w: float, d: float, h: float, paint: Color) -> void:
 	if h < 30.0 or d > 0.0:
