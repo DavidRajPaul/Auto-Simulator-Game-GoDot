@@ -363,7 +363,7 @@ def main() -> int:
     mahalingapuram = [d for d in decks if d["flyover"] == "Mahalingapuram Flyover"]
     extras["usman"]["under"] += usman_road.under_deck(graph, mahalingapuram)
     kodambakkam = [d for d in decks if d["flyover"] == "Kodambakkam Railway Flyover"]
-    extras["rail"] = usman_road.railway()
+    extras["rail"] = usman_road.railway(graph)
     extras["usman"]["under"] += usman_road.under_deck(graph, kodambakkam, [usman_road.RAIL_X, (-3150.0, -3122.0)])  # and a drawn junction
     extras["arcot"] = usman_road.arcot(graph, kodambakkam)
     bazulla = [d for d in decks if d["flyover"] == "Bazulla Flyover"]

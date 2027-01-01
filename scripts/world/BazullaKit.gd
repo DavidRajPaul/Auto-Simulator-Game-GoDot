@@ -6,6 +6,9 @@ extends ArcotKit
 
 const BANNER_CELL: int = 24
 const NAME_CELL: int = 28
+const LANE_OFF: float = 6.0 ## usman_road.SERVICE_OFF
+const ONWARD_M: float = 45.0
+const TAR: Color = Color(0.43, 0.43, 0.45)
 const BLACK: Color = Color(0.09, 0.095, 0.11)
 const YELLOW: Color = Color(0.93, 0.68, 0.08)
 const ARCH_WHITE: Color = Color(0.92, 0.91, 0.87)
@@ -69,6 +72,19 @@ func barrier(at: Vector3, out: Vector3, half: float) -> void:
 	var l: Vector3 = at + right * half
 	var r: Vector3 = at - right * half
 	faces.append_array(PackedVector3Array([l, r, r + Vector3.UP * 2.0, l, r + Vector3.UP * 2.0, l + Vector3.UP * 2.0]))
+
+## The lane west of the arm's landing run (scenery past the map's edge, not on the road graph).
+func lane(tail: Array) -> void:
+	for i: int in range(1, tail.size()):
+		var a: Vector3 = Vector3(float(tail[i - 1][0]), 0.05, float(tail[i - 1][2]))
+		var b: Vector3 = Vector3(float(tail[i][0]), 0.05, float(tail[i][2]))
+		var fwd: Vector3 = (b - a).normalized()
+		var west: Vector3 = Vector3(-fwd.z, 0.0, fwd.x)
+		_box(_trim, (a + b) * 0.5 + west * LANE_OFF, west * 2.5, fwd * (a.distance_to(b) * 0.5), 0.0, 0.08, TAR)
+		if i == tail.size() - 1: # the road carries on south of the landing
+			var on: Vector3 = fwd * (ONWARD_M * 0.5)
+			_box(_trim, b + on, west * 2.5, on, 0.0, 0.08, TAR)
+			_box(_trim, b + on + west * LANE_OFF, west * 2.5, on, 0.0, 0.08, TAR)
 
 func finish(info: Dictionary) -> void:
 	for s: Dictionary in info.get("shops", []) as Array:

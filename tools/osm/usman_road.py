@@ -219,17 +219,57 @@ def inside(x, z, ring):
 
 
 # The suburban lines under the Kodambakkam bridge: the strip they run in, fenced and built over by nothing.
+from build_street_signs import TriGrid
+
 RAIL_X, RAIL_Z = (-3037.0, -3008.0), (-700.0, -420.0)
 
 
-def railway():
+# The main line beside Bazulla, north to south, as far as the south-west arm's landing.
+LINE_X, LINE_Z = (-3240.0, -3000.0), (-420.0, 560.0)
+TRACK_LOTS = []  # filled by railway(); nothing else may be built on these
+
+
+def main_line(graph, osm, nodes):
+    """Track pieces [x1, z1, x2, z2] of the mapped line, left off where a ground road crosses."""
+    ground = Ground(graph, set(), (*LINE_X, *LINE_Z))
+    tracks = []
+    for way in osm:
+        if way["type"] != "way" or way.get("tags", {}).get("railway") != "rail":
+            continue
+        pts = way.get("geometry") or [nodes[i] for i in way["nodes"] if i in nodes]
+        pts = [((p["lon"] - 80.259) * 108445, -(p["lat"] - 13.049) * 110800) for p in pts]
+        for a, b in zip(pts, pts[1:]):
+            n = max(1, math.ceil(math.dist(a, b) / 10.0))
+            for i in range(n):
+                p, q = [(a[0] + (b[0] - a[0]) * t / n, a[1] + (b[1] - a[1]) * t / n) for t in (i, i + 1)]
+                mid = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
+                if not (LINE_X[0] < mid[0] < LINE_X[1] and LINE_Z[0] <= mid[1] <= LINE_Z[1]):
+                    continue
+                if any(ground.gap(x, z) < 2.0 for x, z in (p, mid, q)):
+                    continue
+                tracks.append([round(p[0], 2), round(p[1], 2), round(q[0], 2), round(q[1], 2)])
+    return tracks
+
+
+def beside_tracks(x, z, tracks, reach):
+    return any(seg_gap(x, z, (t[0], t[1]), (t[2], t[3])) < reach for t in tracks
+               if abs(t[0] - x) < 30 and abs(t[1] - z) < 30)
+
+
+def railway(graph):
     """The mapped tracks inside the strip, after clearing the houses that were drawn over them."""
     lots = [(RAIL_X[1], z + 20.0, 1.0, 0.0, 40.0, RAIL_X[1] - RAIL_X[0])
             for z in range(int(RAIL_Z[0]), int(RAIL_Z[1]), 40)]
     lots.append((-3144.8, -564.0, 1.0, 0.0, 11.0, 11.4))  # two shops drawn where the deck passes
-    removed = clear(lots)
     osm = json.loads(gzip.decompress((WORLD.parent / "osm" / "chennai_mvp.osm.json.gz").read_bytes()))["elements"]
     nodes = {e["id"]: e for e in osm if e["type"] == "node"}
+    line = main_line(graph, osm, nodes)
+    TRACK_LOTS.clear()
+    for x1, z1, x2, z2 in line:
+        length = math.hypot(x2 - x1, z2 - z1)
+        nx, nz = -(z2 - z1) / length, (x2 - x1) / length
+        TRACK_LOTS.append(((x1 + x2) / 2 + nx * 3.5, (z1 + z2) / 2 + nz * 3.5, nx, nz, length + 0.5, 7.0))
+    removed = clear(lots + TRACK_LOTS)
     tracks = []
     for way in osm:
         if way["type"] != "way" or way.get("tags", {}).get("railway") != "rail":
@@ -245,7 +285,7 @@ def railway():
             if all(RAIL_X[0] < x < RAIL_X[1] for x in ends):
                 tracks.append([round(ends[0], 2), round(z0, 2), round(ends[1], 2), round(z1, 2)])
     print(f"railway: {len(tracks)} track pieces, {removed} buildings cleared")
-    return {"x": list(RAIL_X), "z": list(RAIL_Z), "tracks": tracks}
+    return {"x": list(RAIL_X), "z": list(RAIL_Z), "tracks": tracks + line}
 
 
 # Along Arcot Road both ends of the Kodambakkam bridge: the temple tower by its west foot and the
@@ -371,16 +411,72 @@ LANDMARKS = {"apartment": (-2893.0, 148.0, 0.0, 1.0, 17.0, 11.0), "glass": (-287
              "inn": (-2934.0, 171.0, 0.0, -1.0, 13.0, 9.0)}
 
 
+# Past the map edge the south-west arm runs down beside the railway and lands near Subramaniyan
+# Nagar: traced by position from the owner's map, scenery only (no road-graph edges out there).
+TAIL = [(-3160.0, 197.0), (-3167.0, 260.0), (-3180.0, 375.0), (-3195.0, 420.0), (-3208.0, 462.0), (-3215.0, 505.0)]
+TAIL_HEIGHT = [(197.0, 5.8), (375.0, 5.8), (420.0, 3.6), (462.0, 1.6), (505.0, 0.0)]
+SERVICE_OFF = 6.0  # centre of the lane beside the tail, west of the deck's centre line
+
+
+def tail():
+    """[x, y, z] every 6 m or so down the south-west arm."""
+    out = []
+    for a, b in zip(TAIL, TAIL[1:]):
+        n = max(1, round(math.dist(a, b) / 6.0))
+        for i in range(0 if not out else 1, n + 1):
+            x, z = a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n
+            y = next((p[1] + (q[1] - p[1]) * (z - p[0]) / (q[0] - p[0])
+                      for p, q in zip(TAIL_HEIGHT, TAIL_HEIGHT[1:]) if p[0] <= z <= q[0]), 5.8)
+            out.append([round(x, 2), round(y, 2), round(z, 2)])
+    return out
+
+
+def tree_strip(ground, decks, lots):
+    """The green strip the arms run through: trees wherever the deck passes close to the line."""
+    rng = random.Random(3107)
+    drawn = TriGrid()  # every drawn carriageway, which is wider than its edge at junctions
+    for path in sorted((WORLD / "chunks").glob("c_-13_*.json")):
+        for kind, part in json.loads(path.read_text()).get("surf", {}).items():
+            if kind.removesuffix("_up") in ("road", "lane", "junction", "centre"):
+                v, idx = part["v"], part["i"]
+                for k in range(0, len(idx), 3):
+                    drawn.add(*[(v[2 * idx[k + m]], v[2 * idx[k + m] + 1]) for m in range(3)])
+    pts = [(p[0], p[2]) for d in decks for p in d["pts"]]
+    rows, placed = {}, []
+    for x, y, z, ux, uz in _cross(None, decks, 6.0):
+        for side in (1.0, -1.0):
+            for off in (5.5, 9.0, 13.0):
+                tx, tz = x + uz * side * off + rng.uniform(-1.2, 1.2), z - ux * side * off + rng.uniform(-1.2, 1.2)
+                near_line = any(within(tx, tz, t, 9.0) for t in TRACK_LOTS)
+                if (not near_line or drawn.hit(tx, tz, 0.6) or any(within(tx, tz, t, 1.5) for t in TRACK_LOTS) or ground.gap(tx, tz) < 2.5
+                        or any(math.dist((tx, tz), q) < 5.0 for q in pts) or any(within(tx, tz, l, 1.5) for l in lots)
+                        or any(math.dist((tx, tz), q) < 4.5 for q in placed)):
+                    continue
+                placed.append((tx, tz))
+                key = f"c_{math.floor(tx / 250)}_{math.floor(tz / 250)}"
+                rows.setdefault(key, []).append([round(tx, 2), round(tz, 2), rng.randrange(5),
+                                                 round(rng.uniform(0.8, 1.15), 2), rng.randrange(1000)])
+    for key, new in rows.items():
+        path = WORLD / "dress" / f"{key}.json"
+        if path.exists():
+            data = json.loads(path.read_text())
+            data["trees"] = data.get("trees", []) + new
+            path.write_text(json.dumps(data, separators=(",", ":")))
+    return len(placed)
+
+
 def bazulla(graph, decks, closed):
     """The corner showroom, three buildings from the photos and houses along both sides."""
-    pts = [(p[0], p[2]) for d in decks for p in d["pts"]]
+    down = tail()
+    pts = [(p[0], p[2]) for d in decks for p in d["pts"]] + [(p[0], p[2]) for p in down]
     box = (min(p[0] for p in pts) - 60, max(p[0] for p in pts) + 60, min(p[1] for p in pts) - 60, max(p[1] for p in pts) + 60)
     ground = Ground(graph, {d["edge"] for d in decks} | closed, box)
     keep = keep_points()
 
     def free(lot, lots):
         mine = list(samples(lot, 1.5))
-        return not (any(ground.gap(x, z) < 0.9 for x, z in mine)
+        return not (any(within(x, z, t, 1.0) for t in TRACK_LOTS for x, z in mine)
+                    or any(ground.gap(x, z) < 0.9 for x, z in mine)
                     or any(math.dist((x, z), q) < 3.6 for x, z in mine for q in pts)
                     or any(within(x, z, o, 0.15) for o in lots for x, z in mine)
                     or any(within(x, z, lot, 0.15) for o in lots for x, z in samples(o, 1.5))
@@ -392,6 +488,12 @@ def bazulla(graph, decks, closed):
                 "w": round(w, 1), "d": round(d, 1), **more}
 
     lots, out = [], {}
+    # The deck and the lane beside it first, so nothing is left standing in them.
+    for a, b in zip(down, down[1:]):
+        length = math.hypot(b[0] - a[0], b[2] - a[2])
+        nx, nz = -(b[2] - a[2]) / length, (b[0] - a[0]) / length  # west
+        edge = SERVICE_OFF + 2.7
+        lots.append(((a[0] + b[0]) / 2 + nx * edge, (a[2] + b[2]) / 2 + nz * edge, nx, nz, length + 0.5, edge + 3.0))
     for key, want in {"showroom": SHOWROOM, **LANDMARKS}.items():
         cx, cz, ox, oz, w, d = want
         for step in [(u, v) for v in range(0, 13) for u in sorted(range(-12, 13, 2), key=abs)]:
@@ -402,7 +504,7 @@ def bazulla(graph, decks, closed):
                 break
     rng = random.Random(2701)
     houses = []
-    for deck in decks:
+    for deck, sides, near in [(d, (1.0, -1.0), 5.0) for d in decks] + [({"pts": down}, (-1.0,), SERVICE_OFF + 3.0)]:
         run = 0.0
         for a, b in zip(deck["pts"], deck["pts"][1:]):
             ux, uz = b[0] - a[0], b[2] - a[2]
@@ -411,11 +513,11 @@ def bazulla(graph, decks, closed):
             if length < 0.5 or run < 5.0:
                 continue
             ux, uz = ux / length, uz / length
-            for side in (1.0, -1.0):
+            for side in sides:
                 nx, nz = uz * side, -ux * side
                 w = rng.uniform(7.0, 12.0)
                 for k in range(0, 18):
-                    off = 5.0 + k * 0.6
+                    off = near + k * 0.6
                     lot = (b[0] + nx * off, b[2] + nz * off, -nx, -nz, w, 8.0)
                     if free(lot, lots):
                         lots.append(lot)
@@ -424,9 +526,25 @@ def bazulla(graph, decks, closed):
                                           board=rng.randrange(BOARD_COUNT) if rng.random() < 0.12 else -1))
                         run = 0.0
                         break
+    # Second pass: narrower houses wherever a full one would not fit, so no frontage is left bare.
+    for deck in decks:
+        for x, y, z, ux, uz in _cross(None, [deck], 4.0):
+            for side in (1.0, -1.0):
+                nx, nz = uz * side, -ux * side
+                if any(within(x + nx * o, z + nz * o, l, 1.0) for l in lots for o in range(5, 22, 2)):
+                    continue
+                for w, off in [(w, 5.0 + k * 0.6) for w in (6.0, 4.5) for k in range(0, 18)]:
+                    lot = (x + nx * off, z + nz * off, -nx, -nz, w, w)
+                    if free(lot, lots):
+                        lots.append(lot)
+                        houses.append(row(lot, floors=rng.choice((2, 3, 3, 4)), style=rng.randrange(8),
+                                          sign=len(houses) % BAZULLA_SIGNS, blade=-1, board=-1))
+                        break
     removed = clear(lots)
+    trees = tree_strip(Ground(graph, set(), box), decks + [{"pts": down, "w": 5.0}], lots)
+    print(f"bazulla: {trees} trees between the deck and the tracks")
     print(f"bazulla: {len(houses)} frontages, landmarks {sorted(out)}, {removed} buildings replaced")
-    return {**out, "shops": houses}
+    return {**out, "shops": houses, "tail": down}
 
 
 def platform_shops(lots, ground, umbrellas):

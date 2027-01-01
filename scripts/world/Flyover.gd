@@ -29,6 +29,8 @@ const CITY: Array[String] = [USMAN, "Mahalingapuram Flyover", "Kodambakkam Railw
 const KODAMBAKKAM: String = "Kodambakkam Railway Flyover"
 const MAHALINGAPURAM: String = "Mahalingapuram Flyover"
 const BAZULLA: String = "Bazulla Flyover"
+const BAZULLA_TAIL: String = "Bazulla Flyover south-west landing" ## Scenery past the map edge.
+const BAZULLA_HALF: float = 2.5
 const TURN_GAP: Vector2 = Vector2(-3076.0, -3060.0) ## x range left open in Bazulla's fence.
 const FOOTPATH_M: float = 1.15
 const CRASH_H: float = 0.8
@@ -45,7 +47,7 @@ const PIPE: Color = Color(0.66, 0.74, 0.68)
 const PIER_GREEN: Color = Color(0.42, 0.62, 0.4)
 const CREEPER: Color = Color(0.13, 0.27, 0.11)
 const PAVERS: Color = Color(0.6, 0.45, 0.4)
-const BALLAST: Color = Color(0.3, 0.27, 0.24)
+const BALLAST: Color = Color(0.47, 0.41, 0.34)
 const SLEEPER: Color = Color(0.52, 0.5, 0.47)
 const RAIL: Color = Color(0.64, 0.68, 0.72)
 const UNDER_FLOOR_Y: float = 0.13 ## Over the lane paint of the mapped road the bridge follows.
@@ -72,6 +74,7 @@ var _decks: Array[Dictionary] = [] # {pts: PackedVector3Array, half: float}
 var _graph: RoadGraph
 var _faces: PackedVector3Array = PackedVector3Array()
 var pier_count: int = 0
+var _tracks: Array = [] ## Rail pieces [x1, z1, x2, z2]: no pier may stand on one.
 var _rail_x: Vector2 = Vector2.ZERO ## The railway strip (x), where no pier may stand.
 var _rail_z: Vector2 = Vector2.ZERO
 var post_count: int = 0
@@ -115,6 +118,12 @@ func build(path: String, graph: RoadGraph, road_material: Material) -> void:
 		for d: Dictionary in all:
 			if CITY.has(str(d["flyover"])) == usman:
 				_decks.append({"pts": d["pts"], "half": float(d["w"]) * 0.5, "name": str(d["flyover"])})
+		var tail: Array = (data.get("bazulla", {}) as Dictionary).get("tail", []) as Array
+		if usman and not tail.is_empty():
+			var pts: PackedVector3Array = PackedVector3Array()
+			for p: Array in tail:
+				pts.append(Vector3(float(p[0]), float(p[1]), float(p[2])))
+			_decks.append({"pts": pts, "half": BAZULLA_HALF, "name": BAZULLA_TAIL})
 		if not _decks.is_empty():
 			_build_one(data, road_material, usman)
 	var holder: StaticBody3D = StaticBody3D.new()
@@ -145,6 +154,7 @@ func _build_one(data: Dictionary, road_material: Material, usman: bool) -> void:
 		var rail: Dictionary = data["rail"] as Dictionary
 		_rail_x = Vector2(float(rail["x"][0]), float(rail["x"][1]))
 		_rail_z = Vector2(float(rail["z"][0]), float(rail["z"][1]))
+		_tracks = rail["tracks"] as Array
 		if usman:
 			_railway(body, rail["tracks"] as Array)
 	if usman:
@@ -246,7 +256,7 @@ func _deck(index: int, road: SurfaceTool, body: SurfaceTool) -> void:
 			for gap: float in [0.3, 0.55]:
 				_strip(road, a, b, la, lb, divided * (absf(ma + mb) * 0.25 - gap), 0.1, paint_lift)
 		var walked: bool = str(_decks[index].get("name", "")) == KODAMBAKKAM
-		var y_shaped: bool = str(_decks[index].get("name", "")) == BAZULLA
+		var y_shaped: bool = str(_decks[index].get("name", "")).begins_with(BAZULLA)
 		var fa: float = _footpath(a.y) if walked else 0.0
 		var fb: float = _footpath(b.y) if walked else 0.0
 		if _usman:
@@ -416,6 +426,7 @@ func _bazulla_extras(info: Dictionary) -> void:
 		if end.x < -3155.0 and end.z > 190.0:
 			var out: Vector3 = (end - pts[pts.size() - 2]).normalized()
 			bazulla.barrier(end - out * 0.4, out, half)
+	bazulla.lane(info.get("tail", []) as Array)
 	bazulla.finish(info)
 	_faces.append_array(bazulla.faces)
 
@@ -473,6 +484,11 @@ func _poster(oa: Vector3, ob: Vector3, height: float, out: Vector3, k: int) -> v
 
 ## Piers stay off every road that runs on the ground.
 func pier_clear(p: Vector2) -> bool:
+	for t: Array in _tracks:
+		var from: Vector2 = Vector2(float(t[0]), float(t[1]))
+		if p.distance_squared_to(from) < 400.0 and Geometry2D.get_closest_point_to_segment(
+				p, from, Vector2(float(t[2]), float(t[3]))).distance_to(p) < 2.6:
+			return false
 	if p.x > _rail_x.x - 1.5 and p.x < _rail_x.y + 1.5 and p.y > _rail_z.x and p.y < _rail_z.y:
 		return false
 	if _graph == null:
@@ -860,7 +876,7 @@ func _railway(st: SurfaceTool, tracks: Array) -> void:
 		var fwd: Vector3 = (b - a).normalized()
 		var side: Vector3 = Vector3(fwd.z, 0.0, -fwd.x)
 		var bed: Vector3 = Vector3.UP * UNDER_FLOOR_Y
-		_quad(st, a - side * 1.9 + bed, b - side * 1.9 + bed, b + side * 1.9 + bed, a + side * 1.9 + bed, BALLAST)
+		_quad(st, a + side * 1.9 + bed, b + side * 1.9 + bed, b - side * 1.9 + bed, a - side * 1.9 + bed, BALLAST)
 		var length: float = a.distance_to(b)
 		var top: Vector3 = bed + Vector3.UP * 0.05
 		var at: float = 0.3
@@ -868,7 +884,7 @@ func _railway(st: SurfaceTool, tracks: Array) -> void:
 			var p: Vector3 = a + fwd * at + top
 			var long: Vector3 = side * 1.3
 			var thick: Vector3 = fwd * 0.13
-			_quad(st, p - long - thick, p + long - thick, p + long + thick, p - long + thick, SLEEPER)
+			_quad(st, p - long + thick, p + long + thick, p + long - thick, p - long - thick, SLEEPER)
 			at += 0.7
 		for gauge: float in [-0.84, 0.84]:
 			_box(st, (a + b) * 0.5 + side * gauge, fwd * (length * 0.5), side * 0.04, UNDER_FLOOR_Y + 0.05,
