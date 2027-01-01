@@ -308,7 +308,8 @@ def arcot(graph, decks):
     temple = (TEMPLE_FRONT[0], TEMPLE_FRONT[1], 1.0, 0.0, 22.0, 18.0)
     stalls = [(x, STALL_Z, 0.0, 1.0, 5.8, 8.0) for x in STALL_X]
     road = (TEMPLE_FRONT[0] + 6.5, -565.0, 1.0, 0.0, 70.0, 6.3)  # the side road, drawn only
-    lots, out = [temple, road, *stalls], {"temple": row(temple), "stalls": [row(s) for s in stalls]}
+    approach = (pts[0][0], pts[0][1], 1.0, 0.0, 10.0, 28.0)  # the way onto the west ramp stays open
+    lots, out = [temple, road, approach, *stalls], {"temple": row(temple), "stalls": [row(s) for s in stalls]}
     for key, x0, w, depth in (("mosque", MOSQUE_X, 24.0, 12.0),):
         for dx in sorted(range(-60, 61, 3), key=abs):
             lot = fit(x0 + dx, 1.0, w, depth, lots) or fit(x0 + dx, 1.0, w, 7.0, lots)

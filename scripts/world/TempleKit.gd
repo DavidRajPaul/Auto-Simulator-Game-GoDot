@@ -325,6 +325,10 @@ func _side_road(front: Vector3) -> void:
 	_block(Vector3(x, 0.0, -565.0), 6.2, 70.0, -0.1, 0.03, Color(0.24, 0.24, 0.25), WHITEWASH)
 	for i: int in 17:
 		_block(Vector3(x, 0.0, -598.0 + i * 4.0), 0.12, 2.0, 0.03, 0.04, WHITE_PAINT)
+	# The tar from this junction up to the foot of the bridge.
+	var start: float = front.x + 6.5
+	var finish: float = -3330.5
+	_block(Vector3((start + finish) * 0.5, 0.0, -559.0), finish - start, 8.4, -0.1, 0.02, Color(0.24, 0.24, 0.25), WHITEWASH)
 
 ## A two-storey stall on the corner: counter, sheet awning, board, balustraded balcony, flags.
 func _stall(s: Dictionary, i: int) -> void:
