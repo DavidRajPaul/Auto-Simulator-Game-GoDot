@@ -766,6 +766,133 @@ def gopathi(graph, decks, line):
     return {"marks": marks, "shops": houses}
 
 
+# Sathyam (Peters Road) flyover: distance along the deck from the west foot, side (1 = north).
+SATHYAM_MARKS = [  # (s, side, kind, width, depth, nearest offset from the deck's centre line)
+    (262, 1, "whitetower", 40.0, 16.0, 28), (4, 1, "travels", 12.0, 9.0, 10), (27, 1, "tyre", 11.0, 10.0, 10),
+    (43, 1, "guest", 15.0, 10.0, 10), (170, 1, "hq", 20.0, 12.0, 10), (195, 1, "redband", 13.0, 11.0, 10),
+    (232, 1, "netsite", 28.0, 12.0, 10), (390, 1, "netsite", 30.0, 10.0, 10), (455, 1, "brick", 16.0, 11.0, 10),
+    (24, -1, "apartment", 17.0, 12.0, 10), (85, -1, "wall", 50.0, 8.0, 10), (178, -1, "brown", 14.0, 11.0, 10),
+    (196, -1, "cafe", 18.0, 12.0, 10), (385, -1, "bank", 60.0, 12.0, 10), (440, -1, "dept", 36.0, 4.0, 10),
+    (470, -1, "kiosk", 4.0, 3.0, 10),
+]
+
+
+SATHYAM_MARK = 4205
+
+
+def sathyam(graph, decks):
+    """The buildings beside Peters Road in street order, shop houses between them, the gantry."""
+    line = decks[0]["pts"]
+    xs, zs = [p[0] for p in line], [p[2] for p in line]
+    ground = Ground(graph, {d["edge"] for d in decks}, (min(xs) - 90, max(xs) + 90, min(zs) - 90, max(zs) + 90))
+    keep = keep_points()
+    pts = [(p[0], p[2]) for p in line]
+    lots, marks, houses = [], [], []
+
+    def free(lot):
+        mine = list(samples(lot, 1.5))
+        return not (any(ground.gap(x, z) < 0.9 for x, z in mine)
+                    or any(math.dist((x, z), q) < 4.5 for x, z in mine for q in pts)
+                    or any(within(x, z, o, 0.15) for o in lots for x, z in mine)
+                    or any(within(x, z, lot, 0.15) for o in lots for x, z in samples(o, 1.5))
+                    or any(within(x, z, lot, 1.5, 2.0) for x, z in keep))
+
+    def put(s, side, w, d, shifts, near):
+        for ds in shifts:
+            here = _at(line, s + ds)
+            if here is None:
+                continue
+            x, z, ux, uz = here
+            nx, nz = uz * side, -ux * side
+            for k in range(24):
+                off = near + k * 0.8
+                lot = (x + nx * off, z + nz * off, -nx, -nz, w, d)
+                if free(lot):
+                    lots.append(lot)
+                    return lot
+        return None
+
+    def row(lot, **more):
+        cx, cz, ox, oz, w, d = lot
+        return {"x": round(cx, 2), "z": round(cz, 2), "ox": round(ox, 4), "oz": round(oz, 4),
+                "w": round(w, 1), "d": round(d, 1), **more}
+
+    shifts = sorted(range(-14, 15, 2), key=abs)
+    for s, side, kind, w, d, near in SATHYAM_MARKS:
+        lot = put(s, side, w, d, shifts, near) or put(s, side, w * 0.7, d * 0.75, shifts, near)
+        if lot:
+            marks.append(row(lot, kind=kind))
+        else:
+            print(f"sathyam: no room for {kind}")
+    rng = random.Random(1305)
+    length = sum(math.hypot(b[0] - a[0], b[2] - a[2]) for a, b in zip(line, line[1:]))
+    for widths in ((10.0, 8.0), (6.0, 4.5)):
+        for side in (1, -1):
+            s = 4.0
+            while s < length:
+                for w in widths:
+                    lot = put(s, side, w, min(w, 8.0), (0,), 10)
+                    if lot:
+                        houses.append(row(lot, floors=rng.choice((2, 3, 3, 4, 4, 5)), style=rng.randrange(8),
+                                          sign=rng.randrange(16), blade=-1,
+                                          board=rng.randrange(BOARD_COUNT) if rng.random() < 0.1 else -1))
+                        break
+                s += 3.0
+    gantry = []
+    x, z, ux, uz = _at(line, 0.0)
+    gx = x - 22.0
+    for k in range(0, 60):
+        gz = z - 6.0 - k * 0.2
+        if ground.gap(gx, gz) >= 0.3 and ground.gap(gx, gz + 1.0) < 0.3:
+            gantry.append([round(gx, 2), round(gz, 2), 0.0, 1.0])
+            break
+    removed = clear(lots)
+    # The game's own trees: behind the college wall, and wherever the kerb has room for one.
+    trees: dict = {}
+    spots = []
+    for m in marks:
+        if m["kind"] == "wall":
+            for i in range(int(m["w"] / 5.0)):
+                u, v = i * 5.0 - m["w"] / 2 + 2.5, -3.5 - rng.random() * 2.0
+                spots.append((m["x"] + m["oz"] * u + m["ox"] * v, m["z"] - m["ox"] * u + m["oz"] * v, 1.1))
+    s = 8.0
+    while s < length:
+        for side in (1, -1):
+            x, z, ux, uz = _at(line, s)
+            for off in (10.5, 11.5, 12.5, 13.5):
+                tx, tz = x + uz * side * off, z - ux * side * off
+                if 0.5 < ground.gap(tx, tz) < 2.5 and not any(within(tx, tz, o, 1.0) for o in lots) \
+                        and all(math.dist((tx, tz), (p[0], p[1])) > 9.0 for p in spots):
+                    spots.append((tx, tz, 0.8))
+                    break
+        s += 12.0
+    drawn = _drawn()  # junctions are wider than their edges
+    spots = [p for p in spots if not drawn.hit(p[0], p[1], 0.8)]
+    for tx, tz, size in spots:
+        key = f"c_{math.floor(tx / 250)}_{math.floor(tz / 250)}"
+        trees.setdefault(key, []).append([round(tx, 2), round(tz, 2), rng.choice((0, 0, 2, 3, 4)),
+                                          round(size * rng.uniform(0.85, 1.15), 2), SATHYAM_MARK])
+    # Barricades standing where the service roads moved to.
+    for path in sorted((WORLD / "dress").glob("c_*.json")):
+        data = json.loads(path.read_text())
+        rows = data.get("barricades", [])
+        left = [r for r in rows if not (min(xs) - 30 < r[0] < max(xs) + 30 and min(zs) - 30 < r[1] < max(zs) + 30
+                                        and ground.gap(r[0], r[1]) < 0.1)]
+        if len(left) != len(rows):
+            data["barricades"] = left
+            path.write_text(json.dumps(data, separators=(",", ":")))
+    for path in sorted((WORLD / "dress").glob("c_*.json")):
+        data = json.loads(path.read_text())
+        old = data.get("trees", [])
+        new = [t for t in old if t[4] != SATHYAM_MARK] + trees.get(path.stem, [])
+        if new != old:
+            data["trees"] = new
+            path.write_text(json.dumps(data, separators=(",", ":")))
+    print(f"sathyam: {len(spots)} trees")
+    print(f"sathyam: {len(marks)} landmarks, {len(houses)} frontages, gantry {len(gantry)}, {removed} buildings replaced")
+    return {"marks": marks, "shops": houses, "gantry": gantry}
+
+
 RAIL_GAP = 3.2  # the wall stands this far outside the outer line
 
 

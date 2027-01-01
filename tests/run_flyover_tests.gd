@@ -15,7 +15,7 @@ func _ready() -> void:
 	var graph: RoadGraph = RoadGraph.from_json_file("res://data/world/road_graph.json")
 	var decks: Array[Dictionary] = Flyover.read("res://data/world/flyovers.json")
 	var usman: Array[Dictionary] = decks.filter(func(d: Dictionary) -> bool: return d["flyover"] == Flyover.USMAN)
-	_check("all six flyovers have decks", decks.size() == 40 and usman.size() == 8, "%d %d" % [decks.size(), usman.size()])
+	_check("all seven flyovers have decks", decks.size() == 41 and usman.size() == 8, "%d %d" % [decks.size(), usman.size()])
 	var top: float = 0.0
 	var steepest: float = 0.0
 	var all_raised: bool = true
@@ -78,12 +78,12 @@ func _ready() -> void:
 	GameState.shift_minute = 1170.0
 	fly._update_usman()
 	var dark: Array[String] = []
-	for sheet: String in ["GopathiSigns", "GopathiHoardings", "RailWall"]:
+	for sheet: String in ["GopathiSigns", "GopathiHoardings", "RailWall", "SathyamSigns"]:
 		var board: MeshInstance3D = fly.find_child(sheet, true, false) as MeshInstance3D
 		var mat: StandardMaterial3D = (board.mesh.surface_get_material(0) if board.material_override == null else board.material_override) as StandardMaterial3D
 		if not mat.emission_enabled or mat.emission_energy_multiplier <= 0.0:
 			dark.append(sheet)
-	_check("Gopathi boards and track adverts glow at night", dark.is_empty(), str(dark))
+	_check("Gopathi and Sathyam boards and track adverts glow at night", dark.is_empty(), str(dark))
 	_check("traffic lanes stay inside the deck", wide.is_empty(), str(wide.slice(0, 6)))
 	_check("the whole deck carries the wheels", gaps.is_empty(), "%d %s" % [gaps.size(), str(gaps.slice(0, 6))])
 	_check("no parapet or pier blocks a carriageway", walls.is_empty(), "%d %s" % [walls.size(), str(walls.slice(0, 6))])

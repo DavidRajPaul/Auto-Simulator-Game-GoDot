@@ -64,6 +64,9 @@ GOPATHI = [((-2242, 547), (-2237, 544)), ((-2237, 544), (-2080, 456)), ((-2080, 
            ((-1984, 401), (-1822, 310)), ((-1822, 310), (-1813, 305)),
            ((-1811, 312), (-1817, 316)), ((-1817, 316), (-1981, 408)), ((-1981, 408), (-2076, 463)),
            ((-2076, 463), (-2233, 552)), ((-2233, 552), (-2239, 555))]
+# Sathyam flyover on Peters Road: the one mapped bridge way, two-way, foot to foot.
+SATHYAM_FEET = [(-349, -621), (130, -578)]
+SATHYAM = [((-349, -621), (130, -578))]
 # The west foot of Kodambakkam meets the service road at Varadarajapet Main Road: not in the extract.
 APPROACHES = [((-3331, -559), (-3359, -560), "Arcot Road")]
 FLYOVERS = [{"name": "Anna Flyover", "edges": ANNA, "feet": FEET},
@@ -73,7 +76,8 @@ FLYOVERS = [{"name": "Anna Flyover", "edges": ANNA, "feet": FEET},
             {"name": "Kodambakkam Railway Flyover", "edges": KODAMBAKKAM, "feet": KODAMBAKKAM_FEET, "w": 8.4, "footpaths": 3.2,
              "lamps": 2.5},
             {"name": "Bazulla Flyover", "edges": BAZULLA, "feet": BAZULLA_FEET, "w": 5.0, "lamps": 2.5},
-            {"name": "Gopathi Narayana Flyover", "edges": GOPATHI, "feet": GOPATHI_FEET, "w": 7.0, "lamps": 2.5}]
+            {"name": "Gopathi Narayana Flyover", "edges": GOPATHI, "feet": GOPATHI_FEET, "w": 7.0, "lamps": 2.5},
+            {"name": "Sathyam Flyover", "edges": SATHYAM, "feet": SATHYAM_FEET, "w": 7.5, "lamps": 2.5}]
 
 
 def near(p, q) -> bool:
@@ -319,10 +323,61 @@ def join(graph) -> None:
         (WORLD / "road_graph.json").write_text(json.dumps(graph, separators=(",", ":"), ensure_ascii=False))
 
 
+ROOM_LAT, ROOM_W = 6.4, 5.0  # service road centre from the deck's centre line, and its width
+
+
+def ramp_room(graph) -> list:
+    """Peters Road's service roads are mapped too close to the Sathyam ramps: moves them out (and
+    narrows them). Returns the quads of extra asphalt along their outer edges."""
+    (ax, az), (bx, bz) = SATHYAM_FEET
+    length = math.dist((ax, az), (bx, bz))
+    ux, uz = (bx - ax) / length, (bz - az) / length
+
+    def frame(p):
+        return (p[0] - ax) * ux + (p[1] - az) * uz, (p[0] - ax) * uz - (p[1] - az) * ux
+
+    def moved(p):
+        s, lat = frame(p)
+        if not (-20 <= s <= length + 20 and 2.0 < abs(lat) < ROOM_LAT - 0.05):
+            return None
+        push = math.copysign(ROOM_LAT, lat) - lat
+        return [round(p[0] + uz * push, 2), round(p[1] - ux * push, 2)]
+
+    quads, changed = [], False
+    for e in graph["edges"]:
+        old = [list(p) for p in e["pts"]]
+        new = [moved(p) or p for p in old]
+        if new == old:
+            continue
+        changed = True
+        for (a, b), (c, d) in zip(zip(old, old[1:]), zip(new, new[1:])):
+            (sa, la), (sb, lb), (_, lc), (_, ld) = frame(a), frame(b), frame(c), frame(d)
+            if abs(sb - sa) < 2.0 or min(abs(la), abs(lb)) < 2.0 or max(abs(la), abs(lb)) > 12.0:
+                continue
+            side = math.copysign(1.0, la)
+            ring = []
+            for p, s, now, new_lat in ((a, sa, la, lc), (b, sb, lb, ld)):
+                for lat in (abs(now) + e["w"] / 2 - 0.1, max(abs(new_lat) + ROOM_W / 2, abs(now) + e["w"] / 2)):
+                    ring.append([ax + ux * s + uz * side * lat, az + uz * s - ux * side * lat])
+            quads.append([round(v, 2) for p in (ring[0], ring[1], ring[3], ring[2]) for v in p])
+        e["pts"] = new
+        e["w"] = min(e["w"], ROOM_W)
+    for i, node in enumerate(graph["nodes"]):
+        to = moved(node)
+        if to:
+            graph["nodes"][i] = to
+    if changed:
+        (WORLD / "road_graph.json").write_text(json.dumps(graph, separators=(",", ":"), ensure_ascii=False))
+        return quads
+    old_data = json.loads((WORLD / "flyovers.json").read_text())
+    return old_data.get("sathyam", {}).get("verge", [])
+
+
 def main() -> int:
     graph = json.loads((WORLD / "road_graph.json").read_text())
     join(graph)
     reshape_bazulla(graph)
+    verge = ramp_room(graph)
     decks = []
     for fly in FLYOVERS:
         picked = []
@@ -389,6 +444,12 @@ def main() -> int:
     extras["gopathi"] = usman_road.gopathi(graph, gopathi, line)
     extras["usman"]["under"] += usman_road.under_deck(graph, [{"pts": line, "w": 15.0, "edge": d["edge"]} for d in gopathi[:1]]
                                                       + [{"pts": [], "w": 0.0, "edge": d["edge"]} for d in gopathi[1:]])
+    sathyam = [d for d in decks if d["flyover"] == "Sathyam Flyover"]
+    print(f"sathyam: {usman_road.clear_under(sathyam)} buildings removed from under the deck")
+    print(f"sathyam: {usman_road.mark_bridged(sathyam)} road triangles filed under the bridge")
+    extras["sathyam"] = usman_road.sathyam(graph, sathyam)
+    extras["sathyam"]["verge"] = verge
+    extras["usman"]["under"] += usman_road.under_deck(graph, sathyam)
     extras["rail"]["walls"], extras["rail"]["masts"] = usman_road.railway_walls(graph, extras["rail"]["tracks"], decks)
     extras["closed"] = closed
     extras.update({"_note": "made by tools/osm/build_flyover.py", "decks": decks})
