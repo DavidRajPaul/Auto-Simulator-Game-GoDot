@@ -532,6 +532,14 @@ def plant_trees() -> None:
                 continue
             rows.setdefault((math.floor(x / size), math.floor(wz / size)), []).append(
                 [round(x, 2), round(wz, 2), (3, 3, 0, 3, 1)[n % 5], round(0.82 + (n % 7) * 0.05, 2), TREE_MARK])
+    anna = next(m for m in models if m["id"] == "marina_anna_arch")
+    for side in (-1.0, 1.0):  # palms down both sides of the memorial grounds
+        for k, lz in enumerate(np.arange(-40.0, -160.0, -13.0)):
+            c, s = math.cos(anna["yaw"]), math.sin(anna["yaw"])
+            lx = AXIS_X + side * 27.0
+            x, wz = anna["x"] + lx * c + float(lz) * s, anna["z"] - lx * s + float(lz) * c
+            rows.setdefault((math.floor(x / size), math.floor(wz / size)), []).append(
+                [round(x, 2), round(wz, 2), 1, round(0.9 + (k % 3) * 0.08, 2), TREE_MARK])
     for path in sorted((WORLD / "dress").glob("*.json")):
         i, j = (int(v) for v in path.stem.split("_")[1:])
         dress = json.loads(path.read_text())
@@ -542,12 +550,163 @@ def plant_trees() -> None:
             path.write_text(json.dumps(dress, separators=(",", ":")))
 
 
+# ------------------------------------------------------------ inside the memorial arch
+PAVE = (196, 188, 174)
+LAWN = (78, 118, 52)
+HEDGE = (44, 84, 38)
+PINE = (34, 70, 40)
+PURE = (248, 247, 242)
+AXIS_X = -6.6  # the Anna platform sits this far left of the arch's centre line
+KAL = (-17.0, -234.0)
+
+
+def dome(m: LM, cx: float, cz: float, r: float, y: float, col=PURE) -> None:
+    m.lathe([(r, 0.0), (r * 0.96, r * 0.22), (r * 0.74, r * 0.52), (r * 0.4, r * 0.72), (0.0, r * 0.8)], 10, col, cx=cx, cz=cz, y=y)
+    m.prism(6, 0.14, 0.0, y + r * 0.8, y + r * 0.8 + 0.8, GOLD, cx=cx, cz=cz)
+
+
+def chhatri(m: LM, cx: float, cz: float, r: float = 3.2) -> None:
+    """An open white pavilion: plinth, eight columns, ring beam and ribbed dome."""
+    m.prism(8, r + 0.5, r + 0.5, 0.0, 0.5, CREAM, cx=cx, cz=cz)
+    for i in range(8):
+        a = math.tau * (i + 0.5) / 8
+        x, z = cx + math.cos(a) * (r - 0.4), cz + math.sin(a) * (r - 0.4)
+        m.prism(6, 0.2, 0.16, 0.5, 3.9, PURE, cx=x, cz=z)
+    m.prism(8, r + 0.35, r + 0.35, 3.9, 4.5, PURE, bottom=True, cx=cx, cz=cz)
+    dome(m, cx, cz, r * 0.92, 4.5)
+    m.collider((cx, 0.8, cz), (r * 1.8, 1.6, r * 1.8))
+
+
+def elephant(m: LM, cx: float, cz: float, face: float) -> None:
+    m.push((cx, 0, cz), face)
+    m.cbox((0, 0.35, 0), (2.3, 0.7, 1.4), STONE)
+    for x in (-0.55, 0.55):
+        for z in (-0.3, 0.3):
+            m.prism(6, 0.2, 0.2, 0.7, 1.5, PURE, cx=x, cz=z)
+    m.cbox((0, 2.0, 0), (1.7, 1.05, 1.0), PURE)
+    m.cbox((1.05, 2.3, 0), (0.7, 0.85, 0.75), PURE)
+    for z in (-0.5, 0.5):
+        m.cbox((0.85, 2.35, z), (0.12, 0.85, 0.5), CREAM)
+    m.bar((1.38, 2.15, 0), (1.6, 1.0, 0), 0.16, PURE, 5)
+    m.pop()
+
+
+def blade(m: LM, side: float, x0: float, z: float) -> None:
+    """A tall white curved tusk rising from x0 and leaning to the middle, with its brace."""
+    pts = []
+    for i in range(11):
+        t = i / 10
+        pts.append((x0 - side * 7.6 * t * t, 0.4 + 12.5 * math.sin(t * math.pi / 2), z))
+    for i, (a, b) in enumerate(zip(pts, pts[1:])):
+        m.bar(a, b, 0.55 * (1.0 - i / 11) + 0.07, PURE, 7)
+    m.bar((x0 - side * 0.2, 0.4, z + 1.6), pts[6], 0.18, PURE, 5)
+    m.collider((x0, 1.5, z), (1.3, 3.0, 1.3))
+
+
+def globe_lamp(m: LM, x: float, z: float) -> None:
+    m.bar((x, 0, z), (x, 4.6, z), 0.09, PURE, 5)
+    m.lathe([(0.0, 0.0), (0.36, 0.2), (0.4, 0.45), (0.0, 0.75)], 8, CREAM, cx=x, cz=z, y=4.55)
+
+
+def conifer(m: LM, x: float, z: float, h: float) -> None:
+    m.bar((x, 0, z), (x, 1.2, z), 0.22, STONE, 5)
+    for i, (r, y0, y1) in enumerate(((1.9, 0.9, 0.55), (1.55, 0.35, 0.8), (1.1, 0.62, 1.0))):
+        m.prism(8, r, 0.0, h * (0.08 + 0.26 * i), h * (0.5 + 0.25 * i), PINE, cx=x, cz=z, rot=i * 0.4)
+
+
+def memorial_front() -> LM:
+    """What the road sees through the arch: the forecourt, tusks, pavilions and the lawn walk."""
+    m = LM()
+    m.flat_y(-22, 22, -34, -2.6, 0.06, PAVE)
+    for s in (-1.0, 1.0):
+        blade(m, s, s * 6.2, -24.0)
+        elephant(m, s * 5.0, -19.0, math.pi / 2)
+        chhatri(m, s * 15.0, -22.0)
+        conifer(m, s * 9.4, -31.0, 11.0)
+        conifer(m, s * 20.5, -12.0, 9.0)
+        for z in (-8.0, -34.0):
+            globe_lamp(m, s * 12.0, z)
+        # Low white railing round the forecourt, open on the walk.
+        for x in np.arange(3.5, 21.6, 1.5):
+            m.cbox((s * float(x), 0.55, -28.5), (0.12, 1.1, 0.12), PURE)
+        m.cbox((s * 12.5, 1.08, -28.5), (18.2, 0.1, 0.14), PURE)
+        m.collider((s * 12.5, 0.55, -28.5), (18.2, 1.1, 0.2))
+    return m
+
+
+def memorial_walk() -> LM:
+    """The long lawn walk and the round Anna memorial platform."""
+    m = LM()
+    m.flat_y(AXIS_X - 24, AXIS_X + 24, -158, -34, 0.04, PAVE)
+    m.flat_y(AXIS_X - 9, AXIS_X + 9, -150, -40, 0.07, LAWN)
+    for s in (-1.0, 1.0):
+        m.cbox((AXIS_X + s * 9.4, 0.4, -95), (0.8, 0.8, 110), HEDGE)
+        for z in (-48.0, -74.0, -100.0, -126.0, -150.0):
+            globe_lamp(m, AXIS_X + s * 11.5, z)
+        for z in (-62.0, -128.0):
+            chhatri(m, AXIS_X + s * 17.0, z, 2.6)
+    for z in np.arange(-52.0, -146.0, -15.5):
+        m.lathe([(1.3, 0.0), (1.1, 0.7), (0.0, 1.1)], 8, HEDGE, cx=AXIS_X, cz=float(z), y=0.06)
+    # The Anna platform: two round steps, a colonnade ring at the back and the red column.
+    cz = -176.0
+    m.prism(20, 19.0, 19.0, 0.0, 0.35, PAVE, cx=AXIS_X, cz=cz)
+    m.prism(20, 14.0, 14.0, 0.35, 0.7, PURE, cx=AXIS_X, cz=cz)
+    m.cbox((AXIS_X, 1.1, cz), (3.4, 0.8, 5.0), IRON)
+    m.prism(8, 0.55, 0.35, 0.7, 12.0, MAROON, cx=AXIS_X + 5.0, cz=cz)
+    m.prism(8, 0.6, 0.0, 12.0, 13.2, GOLD, cx=AXIS_X + 5.0, cz=cz)
+    for i in range(9):
+        a = math.pi * (1.1 + 0.8 * i / 8)
+        x, z = AXIS_X + math.cos(a) * 12.0, cz + math.sin(a) * 12.0
+        m.prism(6, 0.3, 0.25, 0.7, 4.8, PURE, cx=x, cz=z)
+        if i:
+            m.bar(prev, (x, 5.0, z), 0.35, PURE, 4)
+        prev = (x, 5.0, z)
+    return m
+
+
+def memorial_kalaignar() -> LM:
+    """The Kalaignar memorial: a round court, two arcs of curved white ribs and the fan canopy."""
+    m = LM()
+    kx, kz = KAL
+    m.prism(24, 30.0, 30.0, 0.0, 0.08, PAVE, cx=kx, cz=kz)
+    m.prism(20, 12.0, 12.0, 0.08, 0.8, PURE, cx=kx, cz=kz)
+    m.cbox((kx, 1.15, kz), (3.6, 0.7, 5.6), IRON)
+    m.prism(6, 0.5, 0.7, 0.8, 2.2, GOLD, cx=kx, cz=kz + 5.0)
+    m.prism(6, 0.35, 0.0, 2.2, 3.4, ORANGE, cx=kx, cz=kz + 5.0)
+    # The two arcs of ribs (north and south), each rib a white hoop leaning inwards.
+    for middle in (0.0, math.pi):
+        for i in range(13):
+            a = middle + math.radians(-58 + 116 * i / 12)
+            c, s = math.cos(a), math.sin(a)
+            foot = (kx + c * 27.0, 0.0, kz + s * 27.0)
+            knee = (kx + c * 25.5, 4.8, kz + s * 25.5)
+            tip = (kx + c * 19.5, 6.6, kz + s * 19.5)
+            m.bar(foot, knee, 0.32, PURE, 5)
+            m.bar(knee, tip, 0.24, PURE, 5)
+    # The fan behind the tomb, like a sun rising to the sea.
+    for i in range(11):
+        a = math.radians(18 + 144 * i / 10)
+        tip = (kx + math.cos(a) * 11.0, 1.0 + math.sin(a) * 11.0, kz - 10.5)
+        m.bar((kx, 1.0, kz - 9.0), tip, 0.42, PURE, 5)
+        m.prism(6, 0.5, 0.0, tip[1], tip[1] + 0.9, GOLD, cx=tip[0], cz=tip[2])
+    m.collider((kx, 1.0, kz), (8.0, 2.0, 8.0))
+    return m
+
+
 def main() -> None:
     # The Anna / Kalaignar memorial arch (sea side).
     x, z, yaw = spot("sea", -1861.0, 7.5)
     code("marina_anna_arch", anna_arch(), x, z, yaw, clear=rect(x, z, yaw, -16, 16, -12, 7),
          clear_fill=strip("sea", -2040.0, 290.0, 45.0),
          labels=[label(0, 12.55, 0.2, "அண்ணா - கலைஞர் நினைவிடம்\nANNA - KALAIGNAR MEMORIAL", 0.66)])
+    for ident, mesh in (("front", memorial_front()), ("walk", memorial_walk()), ("kalaignar", memorial_kalaignar())):
+        extra = {"clear": rect(x, z, yaw, -33, 33, -160 if ident == "walk" else -36, -34)} if ident == "walk" else {}
+        if ident == "front":
+            extra = {"clear": rect(x, z, yaw, -24, 24, -36, -6),
+                     "labels": [label(-9.9, 3.3, 0.62, "பேரறிஞர் அண்ணா\nநினைவிடம்", 0.24), label(9.9, 3.3, 0.62, "ANNA\nMEMORIAL", 0.28)]}
+        if ident == "kalaignar":
+            extra = {"clear": rect(x, z, yaw, -50, 20, -268, -160)}
+        code(f"marina_memorial_{ident}", mesh, x, z, yaw, view=420.0, **extra)
     # The MGR / Jayalalithaa columns and the winged horse.
     x, z, yaw = spot("sea", -1751.0, 8.0)
     code("marina_columns", column_memorial(), x, z, yaw, clear=rect(x, z, yaw, -10, 16, -10, 7.5),
@@ -620,11 +779,11 @@ def main() -> None:
     plant_trees()
 
     # The beach barricade must not run through the pool (clear_landmark_sites keeps barricades).
-    poly = next(m["clear"] for m in models if m["id"] == "marina_pool")
+    polys = [m["clear"] for m in models if m["id"] == "marina_pool" or m["id"].startswith("marina_memorial_") and m.get("clear")]
     for path in sorted((WORLD / "dress").glob("*.json")):
         dress = json.loads(path.read_text())
         fence_rows = dress.get("beach_fence", [])
-        kept = [p for p in fence_rows if not inside(p[0], p[1], poly)]
+        kept = [p for p in fence_rows if not any(inside(p[0], p[1], poly) for poly in polys)]
         if len(kept) != len(fence_rows):
             dress["beach_fence"] = kept
             path.write_text(json.dumps(dress, separators=(",", ":")))
