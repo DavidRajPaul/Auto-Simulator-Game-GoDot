@@ -540,6 +540,12 @@ def plant_trees() -> None:
             x, wz = anna["x"] + lx * c + float(lz) * s, anna["z"] - lx * s + float(lz) * c
             rows.setdefault((math.floor(x / size), math.floor(wz / size)), []).append(
                 [round(x, 2), round(wz, 2), 1, round(0.9 + (k % 3) * 0.08, 2), TREE_MARK])
+    # The college garden: trees behind the fence, leaving the gate's view of the building.
+    for k, dz in enumerate((-78.0, -66.0, -55.0, -45.0, -35.0, -22.0, 22.0, 35.0, 45.0, 55.0, 66.0, 78.0)):
+        for off in ((8.0, 18.0, 32.0, 45.0) if abs(dz) > 38.0 else (11.0,)):
+            x, wz, _ = spot("land", -1190.0 + dz + (off % 7) - 2.0, off)
+            rows.setdefault((math.floor(x / size), math.floor(wz / size)), []).append(
+                [round(x, 2), round(wz, 2), (3, 0, 3, 3)[k % 4], round(0.72 + (k % 5) * 0.06, 2), TREE_MARK])
     for path in sorted((WORLD / "dress").glob("*.json")):
         i, j = (int(v) for v in path.stem.split("_")[1:])
         dress = json.loads(path.read_text())
@@ -735,10 +741,16 @@ def main() -> None:
     code("marina_presidency_fence", fence(x, z, yaw, -1276.0, -1108.0, -1190.0), x, z, yaw,
          clear_fill=strip("land", -1280.0, -1104.0, 42.0), view=300.0,
          labels=[label(0, 4.75, 0.2, "மாநிலக் கல்லூரி\nPRESIDENCY COLLEGE", 0.48)])
-    tx, tz, tyaw = spot("land", -1190.0, 19.0)
-    tris = tripo("presidency_clock_tower", (9.0, 27.0, 9.0), 1024)
+    # The main building about 24 m behind the fence, the clock tower rising from its middle.
+    bx, bz, byaw = spot("land", -1190.0, 32.5)
+    tris = tripo("presidency_college", (60.0, 21.0, 17.0), 1024)
+    place("marina_presidency_college", "marina_presidency_college", bx, bz, byaw, tris,
+          [[0.0, 5.0, -1.0, 58.0, 10.0, 14.0, 0.0]], textured=True, view=380.0,
+          clear=rect(bx, bz, byaw, -55, 55, -40, 12))  # takes the old cream block with it
+    tx, tz, tyaw = spot("land", -1190.0, 36.0)
+    tris = tripo("presidency_clock_tower", (8.0, 32.0, 8.0), 1024)
     place("marina_presidency_clock_tower", "marina_presidency_clock_tower", tx, tz, tyaw, tris,
-          [[0.0, 3.0, 0.0, 8.0, 6.0, 8.0, 0.0]], textured=True, clear=rect(tx, tz, tyaw, -9, 9, -8, 12))
+          [[0.0, 3.0, 0.0, 7.0, 6.0, 7.0, 0.0]], textured=True, view=380.0)
     # Public Works: white compound wall.
     x, z, yaw = spot("land", -1497.0, 3.2)
     code("marina_pwd_wall", fence(x, z, yaw, -1542.0, -1452.0, None, wall=True), x, z, yaw,

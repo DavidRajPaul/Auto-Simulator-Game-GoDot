@@ -6382,8 +6382,8 @@
    ]
   },
   {
-   "x": 2518.604,
-   "z": -1193.689,
+   "x": 2501.928,
+   "z": -1196.989,
    "yaw": 1.375406,
    "id": "marina_presidency_clock_tower",
    "glb": "res://assets/models/landmarks/marina_presidency_clock_tower.glb",
@@ -6393,31 +6393,54 @@
      0.0,
      3.0,
      0.0,
-     8.0,
+     7.0,
      6.0,
-     8.0,
+     7.0,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "textured": true,
+   "view": 380.0
+  },
+  {
+   "x": 2505.361,
+   "z": -1196.31,
+   "yaw": 1.375406,
+   "id": "marina_presidency_college",
+   "glb": "res://assets/models/landmarks/marina_presidency_college.glb",
+   "tris": 7660,
+   "boxes": [
+    [
+     0.0,
+     5.0,
+     -1.0,
+     58.0,
+     10.0,
+     14.0,
      0.0
     ]
    ],
    "clear": [
     [
-     2509.01,
-     -1186.41
+     2455.44,
+     -1150.12
     ],
     [
-     2512.5,
-     -1204.07
+     2476.8,
+     -1258.03
     ],
     [
-     2532.12,
-     -1200.19
+     2527.81,
+     -1247.93
     ],
     [
-     2528.63,
-     -1182.53
+     2506.45,
+     -1140.03
     ]
    ],
-   "textured": true
+   "textured": true,
+   "view": 380.0
   },
   {
    "x": 2534.104,
