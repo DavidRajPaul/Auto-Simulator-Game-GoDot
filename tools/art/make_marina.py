@@ -394,7 +394,7 @@ FENCE_Z = (-2060.0, WHITE_WALL_Z[1])
 FENCE_SKIP = ((-1550.0, -1445.0), (-1282.0, -1102.0), (-42.0, 42.0), (144.0, 276.0))  # their own walls
 ENTRANCES = {"sea": ((-1861.0, 13.0), (-1751.0, 6.0), (-1107.0, 6.0), (-359.4, 5.0)),
              "land": ((-1190.0, 6.0), (210.0, 6.0), (2.0, 5.0))}
-TREE_MARK = 77
+TREE_MARK = 990077  # the tree seed slot; far outside real seeds
 PIPE = (172, 176, 180)
 POST = (168, 164, 152)
 BLUE = (30, 96, 176)
