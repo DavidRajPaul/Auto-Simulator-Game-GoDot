@@ -790,10 +790,48 @@ func street_spots(kind: String, at: Vector3, radius: float) -> Array:
 					out.append([Vector3(float(rec[0]), 0.0, float(rec[1])), float(rec[2]), rec])
 	return out
 
-## How worn a road is at (x, z), 0..1: a slow noise over the city (about 130 m across, with a
+## Showpiece roads the city keeps resurfaced (the Marina promenade road): no patches, sand
+## drifts or potholes. The shader reads KEPT_ROAD from UV.y the same way.
+const KEPT_ROADS: Array[String] = ["Kamarajar Salai"]
+const KEPT_ROAD: float = -1.0
+const KEPT_BUCKET_M: float = 50.0
+const KEPT_HALF_M: float = 8.0
+static var _kept: Dictionary = {} # z bucket -> Vector2(west-most x, east-most x) of the centre lines
+
+static func well_kept(x: float, z: float) -> bool:
+	if _kept.is_empty():
+		_load_kept()
+	var span: Variant = _kept.get(floori(z / KEPT_BUCKET_M))
+	if span == null:
+		return false
+	return x > (span as Vector2).x - KEPT_HALF_M and x < (span as Vector2).y + KEPT_HALF_M
+
+static func _load_kept() -> void:
+	var table: Dictionary = {}
+	var graph: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/world/road_graph.json"))
+	if graph is Dictionary:
+		for edge: Dictionary in (graph as Dictionary)["edges"]:
+			if not KEPT_ROADS.has(str(edge.get("n", ""))):
+				continue
+			var pts: Array = edge["pts"]
+			for i: int in range(pts.size() - 1):
+				var a: Vector2 = Vector2(float(pts[i][0]), float(pts[i][1]))
+				var b: Vector2 = Vector2(float(pts[i + 1][0]), float(pts[i + 1][1]))
+				var steps: int = maxi(1, ceili(a.distance_to(b) / 10.0))
+				for s: int in range(steps + 1):
+					var at: Vector2 = a.lerp(b, float(s) / float(steps))
+					var key: int = floori(at.y / KEPT_BUCKET_M)
+					var span: Vector2 = table.get(key, Vector2(at.x, at.x))
+					table[key] = Vector2(minf(span.x, at.x), maxf(span.y, at.x))
+	table[1 << 30] = Vector2.ZERO # never empty, so the file is read once
+	_kept = table
+
+## How worn a road is at (x, z), 0..1 (KEPT_ROAD on the showpiece roads): a slow noise over the city (about 130 m across, with a
 ## 45 m ripple), so whole stretches are clean, dusty (> ~0.45) or broken with potholes (> ~0.6)
 ## and neighbouring chunks agree. street_surface.gdshader reads it from UV.y.
 static func road_condition(x: float, z: float) -> float:
+	if well_kept(x, z):
+		return KEPT_ROAD
 	return clampf(_value_noise(x / 130.0, z / 130.0, 11) * 0.78 + _value_noise(x / 45.0, z / 45.0, 29) * 0.3 - 0.04, 0.0, 1.0)
 
 static func _value_noise(x: float, z: float, salt: int) -> float:

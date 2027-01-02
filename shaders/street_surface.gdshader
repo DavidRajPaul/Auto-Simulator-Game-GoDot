@@ -68,6 +68,9 @@ void fragment() {
 		// Rotated, so repair patches never line up with a road or repeat along it.
 		wear = texture(detail, mat2(vec2(0.848, 0.53), vec2(-0.53, 0.848)) * wpos / 53.0).a;
 	}
+	if (cond < -0.5) {
+		wear = 0.4; // a kept road (WorldChunkStreamer.KEPT_ROAD): evenly weathered, never patched
+	}
 	vec3 col = tint;
 	float rough = 0.95;
 	float hole = 0.0;
