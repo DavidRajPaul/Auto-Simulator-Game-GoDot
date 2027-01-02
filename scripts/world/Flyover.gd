@@ -149,6 +149,17 @@ func build(path: String, graph: RoadGraph, road_material: Material) -> void:
 	col.shape = shape
 	holder.add_child(col)
 	add_child(holder)
+	_drop_builders(self)
+
+## Frees the mesh builders the kits keep in member variables. Each one holds a CPU copy of every
+## vertex it committed (4 million across the flyovers, ~750 MB), which the mesh no longer needs.
+## SurfaceTool.clear() keeps that buffer, so the reference itself has to go.
+static func _drop_builders(node: Node) -> void:
+	for p: Dictionary in node.get_property_list():
+		if int(p["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE and node.get(str(p["name"])) is SurfaceTool:
+			node.set(str(p["name"]), null)
+	for child: Node in node.get_children():
+		_drop_builders(child)
 
 func _build_one(data: Dictionary, road_material: Material, usman: bool) -> void:
 	var tag: String = "Usman" if usman else ""
@@ -236,21 +247,29 @@ func _build_one(data: Dictionary, road_material: Material, usman: bool) -> void:
 		add_child(arcot)
 		arcot.build_arcot(data.get("arcot", {}) as Dictionary)
 		_faces.append_array(arcot.faces)
+		_drop_builders(arcot)
 		_bazulla_extras(data.get("bazulla", {}) as Dictionary)
 		gopathi.finish(data.get("gopathi", {}) as Dictionary)
 		_faces.append_array(gopathi.faces)
+		_drop_builders(gopathi)
 		sathyam.finish(data.get("sathyam", {}) as Dictionary)
 		_faces.append_array(sathyam.faces)
+		_drop_builders(sathyam)
 		royapettah.finish(data.get("royapettah", {}) as Dictionary)
 		_faces.append_array(royapettah.faces)
+		_drop_builders(royapettah)
 		music.finish(data.get("music", {}) as Dictionary)
 		_faces.append_array(music.faces)
+		_drop_builders(music)
 		alwarpet.finish(data.get("alwarpet", {}) as Dictionary)
 		_faces.append_array(alwarpet.faces)
+		_drop_builders(alwarpet)
 		moopanar.finish(data.get("moopanar", {}) as Dictionary)
 		_faces.append_array(moopanar.faces)
+		_drop_builders(moopanar)
 		thiruvika.finish(data.get("thiruvika", {}) as Dictionary)
 		_faces.append_array(thiruvika.faces)
+		_drop_builders(thiruvika)
 		_finish_usman(data.get("usman", {}) as Dictionary)
 		return
 	_ad_mat = StandardMaterial3D.new()
@@ -513,6 +532,7 @@ func _bazulla_extras(info: Dictionary) -> void:
 	bazulla.lane(info.get("tail", []) as Array)
 	bazulla.finish(info)
 	_faces.append_array(bazulla.faces)
+	_drop_builders(bazulla)
 
 ## Signed distance (+ = left) to a carriageway running the other way alongside point k, or 0.
 func _median(index: int, k: int) -> float:
@@ -1301,6 +1321,7 @@ func _finish_usman(info: Dictionary) -> void:
 	add_child(showrooms)
 	showrooms.build(info.get("showrooms", []) as Array)
 	_faces.append_array(showrooms.faces)
+	_drop_builders(showrooms)
 	_update_usman()
 
 func _update_usman() -> void:
