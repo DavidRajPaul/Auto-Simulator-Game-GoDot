@@ -92,6 +92,14 @@ def strip(side: str, z0: float, z1: float, depth: float, step: float = 40.0) -> 
     return [[round(a, 2), round(b, 2)] for a, b in near + far[::-1]]
 
 
+def inside(x: float, z: float, poly: list) -> bool:
+    odd = False
+    for (ax, az), (bx, bz) in zip(poly, poly[1:] + poly[:1]):
+        if (az > z) != (bz > z) and x < ax + (bx - ax) * (z - az) / (bz - az):
+            odd = not odd
+    return odd
+
+
 # ------------------------------------------------------------ Tripo models
 def tripo(name: str, size: tuple, texture: int, lift: float = 0.0, turn: float = 0.0, gamma: float = 1.0) -> int:
     """Scale a Tripo GLB to size (w, h, d in metres after `turn`), stand it `lift` above ground."""
@@ -267,24 +275,70 @@ def name_board() -> LM:
 
 
 def pool() -> LM:
+    """Marina Swimming Pool as the road sees it (Street View, Jan 2025): a tall banded stone wall,
+    black gate pillars with silver balls, black and gold leaves and a blue board high over the gate.
+    The water (about 100 x 26 m, along the road) is hidden inside. +z faces the road, +x is south."""
     m = LM()
-    m.flat_y(-13, 13, -6, 6, 0.12, WATER)
-    m.flat_y(-14, 14, -7, -6, 0.14, CREAM)
-    m.flat_y(-14, 14, 6, 7, 0.14, CREAM)
-    for x0, x1, z0, z1 in ((-14.4, 14.4, 7.0, 7.4), (-14.4, 14.4, -7.4, -7.0), (-14.4, -14.0, -7, 7), (14.0, 14.4, -7, 7)):
-        m.ybox(x0, x1, 0, 1.25, z0, z1, WHITE)
-        m.ybox(x0, x1, 1.25, 1.45, z0, z1, BLUE)
-        m.collider(((x0 + x1) / 2, 0.75, (z0 + z1) / 2), (x1 - x0, 1.5, z1 - z0))
-    for x in (-9.0, -6.0, -3.0, 0.0, 3.0, 6.0, 9.0):  # lane ropes
-        m.ybox(x - 0.05, x + 0.05, 0.14, 0.18, -5.8, 5.8, WHITE)
-    m.cbox((-9.0, 1.8, -9.4), (9.0, 3.6, 3.6), WHITE)
-    m.cbox((-9.0, 3.7, -9.4), (9.6, 0.25, 4.2), BLUE)
-    for x in (-12.0, -9.0, -6.0):
-        m.cbox((x, 1.1, -7.58), (1.1, 2.2, 0.05), IRON)
-    m.collider((-9.0, 1.8, -9.4), (9.0, 3.6, 3.6))
-    m.cbox((0, 2.35, 7.25), (9.6, 1.25, 0.2), BLUE)  # name board over the front wall
-    for x in (-4.6, 4.6):
-        m.cbox((x, 1.6, 7.25), (0.2, 1.6, 0.2), IRON)
+    gate, half = 38.0, 3.0
+    bands = ((0.0, 0.55, IRON), (0.55, 0.9, STONE), (0.9, 1.35, IRON), (1.35, 1.7, STONE), (1.7, 2.15, IRON),
+             (2.15, 2.5, STONE), (2.5, 2.65, WHITE))
+    runs = [(-62.0, gate - half, 24.0, 0.4), (gate + half, 62.0, 24.0, 0.4), (-62.0, 62.0, -24.0, 0.4)]
+    for x0, x1, z, t in runs:
+        for y0, y1, col in bands:
+            m.ybox(x0, x1, y0, y1, z - t / 2, z + t / 2, col)
+        m.collider(((x0 + x1) / 2, 1.35, z), (x1 - x0, 2.7, t))
+        for x in np.arange(x0, x1, 5.0):
+            m.cbox((float(x) + 0.2, 1.4, z), (0.4, 2.8, 0.55), WHITE)
+    for x in (-62.0, 62.0):
+        for y0, y1, col in bands:
+            m.ybox(x - 0.2, x + 0.2, y0, y1, -24.0, 24.0, col)
+        m.collider((x, 1.35, 0), (0.4, 2.7, 48.0))
+    for s in (-1.0, 1.0):  # gate pillars and their silver balls
+        m.cbox((gate + s * (half + 0.4), 2.1, 24.0), (0.9, 4.2, 0.9), IRON)
+        for y in (3.0, 3.5, 4.0, 4.5):
+            m.prism(6, 0.22, 0.22, y - 0.2, y + 0.2, (200, 204, 210), cx=gate + s * (half + 1.0), cz=24.3)
+        m.cbox((gate + s * (half + 0.4), 4.9, 23.4), (0.22, 3.4, 0.22), BLUE)
+        for k in range(1, 8):  # the two leaves
+            x = gate + s * (half - k * 0.36)
+            top = 2.9 - 0.09 * k
+            m.bar((x, 0.2, 23.9), (x, top, 23.9), 0.04, IRON, 4)
+            m.prism(4, 0.09, 0.0, top, top + 0.22, GOLD, cx=x, cz=23.9)
+        for y in (0.4, 1.9):
+            m.cbox((gate + s * half / 2, y, 23.9), (half, 0.1, 0.08), GOLD)
+    m.collider((gate, 1.5, 23.9), (2 * half, 3.0, 0.3))
+    m.cbox((gate, 6.2, 23.4), (8.6, 2.5, 0.25), BLUE)
+    # Inside: deck, water, lane ropes, the small round pool, changing rooms at both ends.
+    m.flat_y(-55, 50, -18, 14, 0.1, CREAM)
+    m.flat_y(-52, 47, -15, 11, 0.14, WATER)
+    for z in (-11.0, -7.0, -3.0, 1.0, 5.0):
+        m.ybox(-52.0, 47.0, 0.15, 0.2, z - 0.05, z + 0.05, WHITE)
+    m.prism(12, 5.0, 5.0, 0.0, 0.5, WHITE, cx=20.0, cz=19.0)
+    m.prism(12, 4.4, 4.4, 0.5, 0.52, WATER, cx=20.0, cz=19.0)
+    for x, w in ((-58.0, 6.0), (56.0, 8.0)):
+        m.cbox((x, 1.9, -2.0), (w, 3.8, 26.0), WHITE)
+        m.cbox((x, 3.95, -2.0), (w + 0.6, 0.3, 26.6), BLUE)
+    return m
+
+
+def memorial_wall(ox: float, oz: float, yaw: float, z0: float, z1: float, gaps: list) -> LM:
+    """The low white wall with railings the memorial frontage stands behind; gaps = (z, half)."""
+    m = LM()
+    zs = [float(v) for v in np.arange(z0, z1 + 0.01, 4.0)]
+    pts = [to_local(*spot("sea", z, 4.6)[:2], ox, oz, yaw) for z in zs]
+    for i, (a, b) in enumerate(zip(pts, pts[1:])):
+        if any(abs((zs[i] + zs[i + 1]) / 2 - g) < h for g, h in gaps):
+            continue
+        dx, dz = b[0] - a[0], b[1] - a[1]
+        ln = math.hypot(dx, dz)
+        m.push((a[0], 0, a[1]), math.atan2(-dz, dx))
+        m.cbox((ln / 2, 0.4, 0), (ln, 0.8, 0.35), WHITE)
+        m.cbox((ln / 2, 0.84, 0), (ln, 0.08, 0.45), CREAM)
+        m.cbox((ln / 2, 1.55, 0), (ln, 0.07, 0.06), MAROON)
+        for k in range(1, int(ln / 0.35)):
+            m.bar((k * 0.35, 0.85, 0), (k * 0.35, 1.72, 0), 0.022, MAROON, 3)
+        m.cbox((0, 0.95, 0), (0.45, 1.9, 0.45), WHITE)
+        m.collider((ln / 2, 0.95, 0), (ln, 1.9, 0.35))
+        m.pop()
     return m
 
 
@@ -340,7 +394,7 @@ def main() -> None:
     c, s = math.cos(yaw), math.sin(yaw)
     place("marina_winged_horse", "marina_winged_horse", x + 12.0 * c, z - 12.0 * s, yaw, tris, [[0.0, 5.0, 0.0, 2.4, 3.6, 2.4, 0.0]], textured=True)
     # Triumph of Labour.
-    x, z, yaw = spot("sea", -355.0, 8.0)
+    x, z, yaw = 2458.0, -359.4, spot("sea", -359.4, 8.0)[2]
     code("marina_labour_plinth", labour_plinth(), x, z, yaw, clear=rect(x, z, yaw, -9, 9, -7, 7),
          labels=[label(0, 1.05, 2.18, "உழைப்பாளர் சிலை\nTRIUMPH OF LABOUR", 0.36)])
     tris = tripo("triumph_of_labour", (7.4, 4.4, 3.1), 1024, lift=1.8, gamma=0.55)
@@ -385,17 +439,30 @@ def main() -> None:
     x, z, yaw = spot("land", 2.0, 3.6)
     code("marina_vivekananda_board", name_board(), x, z, yaw, view=300.0,
          labels=[label(0, 3.4, 0.14, "விவேகானந்தர் இல்லம்\nVIVEKANANDAR ILLAM", 0.38)])
-    # The swimming pool (position approximate).
-    x, z, yaw = spot("sea", -75.0, 13.0)
-    code("marina_pool", pool(), x, z, yaw, clear=rect(x, z, yaw, -17, 17, -13, 10), view=300.0,
-         labels=[label(0, 2.35, 7.4, "மெரினா நீச்சல் குளம்\nMARINA SWIMMING POOL", 0.42, "ffffff")])
+    # The swimming pool: opposite Presidency College, behind its wall about 40 m back.
+    x, z, yaw = spot("sea", -1145.0, 64.0)
+    code("marina_pool", pool(), x, z, yaw, clear=rect(x, z, yaw, -64, 64, -26, 30), view=320.0,
+         labels=[label(38.0, 6.2, 23.56, "பெருநகர சென்னை மாநகராட்சி\nமெரினா நீச்சல் குளம்\nGREATER CHENNAI CORPORATION\nMARINA SWIMMING POOL", 0.42, "ffffff")])
+    x, z, yaw = spot("sea", -1806.0, 4.6)
+    code("marina_memorial_wall", memorial_wall(x, z, yaw, -1906.0, -1706.0, [(-1861.0, 13.0), (-1751.0, 6.0)]),
+         x, z, yaw, view=300.0)
     # Beach-side lamps, in 200 m pieces so far ones are culled.
-    busy = (-1861.0, -1751.0, -1219.0, -355.0, -75.0)
+    busy = (-1861.0, -1751.0, -1219.0)
     posts = [float(v) for v in np.arange(-1690.0, 290.0, 30.0) if all(abs(v - b) > 22.0 for b in busy)]
     for i in range(0, len(posts), 7):
         part = posts[i:i + 7]
         x, z, yaw = spot("sea", part[len(part) // 2], 1.9)
         code(f"marina_lamps_{i // 7:02d}", lamps(x, z, yaw, part), x, z, yaw, view=260.0)
+
+    # The beach barricade must not run through the pool (clear_landmark_sites keeps barricades).
+    poly = next(m["clear"] for m in models if m["id"] == "marina_pool")
+    for path in sorted((WORLD / "dress").glob("*.json")):
+        dress = json.loads(path.read_text())
+        fence_rows = dress.get("beach_fence", [])
+        kept = [p for p in fence_rows if not inside(p[0], p[1], poly)]
+        if len(kept) != len(fence_rows):
+            dress["beach_fence"] = kept
+            path.write_text(json.dumps(dress, separators=(",", ":")))
 
     data = json.loads(PLACEMENTS.read_text())
     ids = {m["id"] for m in models}
