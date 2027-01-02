@@ -388,6 +388,7 @@ def amir_mahal() -> None:
     drive.flat_y(-4.0, 4.0, gz + 2.0 - gz, -945.0 - gz, 0.05, PAVE)
     for s in (-1.0, 1.0):
         drive.flat_y(s * 4.0 - (8.0 if s < 0 else 0.0), s * 4.0 + (8.0 if s > 0 else 0.0), 4.0, -945.0 - gz, 0.03, LAWN)
+    drive.collider((0, -0.5, 2.0), (1.0, 0.4, 1.0))  # under the ground: every model carries one
     code("amir_mahal_drive", drive, gate_x, gz, 0.0, view=260.0)
     code("amir_mahal_palace", palace(), gate_x, -930.0, yaw, view=420.0)
 

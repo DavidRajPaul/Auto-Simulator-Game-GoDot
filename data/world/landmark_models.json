@@ -146,7 +146,17 @@
    "id": "amir_mahal_drive",
    "glb": "res://assets/models/landmarks/amir_mahal_drive.glb",
    "tris": 6,
-   "boxes": [],
+   "boxes": [
+    [
+     0.0,
+     -0.5,
+     2.0,
+     1.0,
+     0.4,
+     1.0,
+     0.0
+    ]
+   ],
    "clear": [],
    "view": 260.0
   },
@@ -3890,6 +3900,619 @@
    ]
   },
   {
+   "x": 2436.231,
+   "z": -512.89,
+   "yaw": -1.745143,
+   "id": "icon_namma_chennai",
+   "glb": "res://assets/models/landmarks/icon_namma_chennai.glb",
+   "tris": 24,
+   "boxes": [
+    [
+     0.0,
+     1.0,
+     0.0,
+     9.2,
+     2.0,
+     1.4,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     2439.24,
+     -518.45
+    ],
+    [
+     2437.16,
+     -506.63
+    ],
+    [
+     2431.25,
+     -507.67
+    ],
+    [
+     2433.33,
+     -519.49
+    ]
+   ],
+   "labels": [
+    [
+     -0.6,
+     2.55,
+     0.1,
+     0.0,
+     "\u0ba8\u0bae\u0bcd\u0bae",
+     1.5,
+     "ff4438"
+    ],
+    [
+     0.0,
+     1.2,
+     0.2,
+     0.0,
+     "Chennai",
+     1.65,
+     "ffffff"
+    ]
+   ]
+  },
+  {
+   "x": 1732.517,
+   "z": -2265.151,
+   "yaw": -1.838947,
+   "id": "icon_rajaji_hall",
+   "glb": "res://assets/models/landmarks/icon_rajaji_hall.glb",
+   "tris": 7528,
+   "boxes": [
+    [
+     0.0,
+     2.0,
+     0.0,
+     23.33,
+     4.0,
+     41.72,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     1758.18,
+     -2272.27
+    ],
+    [
+     1750.94,
+     -2245.92
+    ],
+    [
+     1704.92,
+     -2258.56
+    ],
+    [
+     1712.16,
+     -2284.91
+    ]
+   ],
+   "textured": true,
+   "view": 420.0,
+   "clear_fill": [
+    [
+     1763.63,
+     -2277.0
+    ],
+    [
+     1753.21,
+     -2239.07
+    ],
+    [
+     1647.22,
+     -2259.9
+    ],
+    [
+     1661.88,
+     -2313.25
+    ]
+   ]
+  },
+  {
+   "x": 1710.473,
+   "z": -2271.208,
+   "yaw": -1.838947,
+   "id": "icon_rajaji_hall_board",
+   "glb": "res://assets/models/landmarks/icon_rajaji_hall_board.glb",
+   "tris": 48,
+   "boxes": [
+    [
+     0.0,
+     1.2,
+     0.0,
+     4.8,
+     2.4,
+     0.3,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "labels": [
+    [
+     0,
+     3.4,
+     0.13,
+     0.0,
+     "\u0bb0\u0bbe\u0b9c\u0bbe\u0b9c\u0bbf \u0bae\u0ba3\u0bcd\u0b9f\u0baa\u0bae\u0bcd\nRAJAJI HALL",
+     0.326,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 1709.509,
+   "z": -2271.473,
+   "yaw": -1.838947,
+   "id": "icon_rajaji_hall_garden",
+   "glb": "res://assets/models/landmarks/icon_rajaji_hall_garden.glb",
+   "tris": 60,
+   "boxes": [
+    [
+     -16.664,
+     0.35,
+     15.0,
+     0.7,
+     0.7,
+     30.0,
+     0.0
+    ],
+    [
+     16.664,
+     0.35,
+     15.0,
+     0.7,
+     0.7,
+     30.0,
+     0.0
+    ]
+   ],
+   "clear": []
+  },
+  {
+   "x": 932.345,
+   "z": 1990.444,
+   "yaw": -1.540344,
+   "id": "icon_ramakrishna_temple",
+   "glb": "res://assets/models/landmarks/icon_ramakrishna_temple.glb",
+   "tris": 7460,
+   "boxes": [
+    [
+     0.0,
+     2.0,
+     0.0,
+     18.48,
+     4.0,
+     48.12,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     958.05,
+     1978.41
+    ],
+    [
+     958.73,
+     2000.89
+    ],
+    [
+     904.64,
+     2002.54
+    ],
+    [
+     903.96,
+     1980.06
+    ]
+   ],
+   "textured": true,
+   "view": 420.0,
+   "clear_fill": [
+    [
+     961.86,
+     1972.3
+    ],
+    [
+     962.91,
+     2006.76
+    ],
+    [
+     849.09,
+     2018.23
+    ],
+    [
+     847.56,
+     1967.77
+    ]
+   ]
+  },
+  {
+   "x": 906.298,
+   "z": 1991.238,
+   "yaw": -1.540344,
+   "id": "icon_ramakrishna_temple_board",
+   "glb": "res://assets/models/landmarks/icon_ramakrishna_temple_board.glb",
+   "tris": 48,
+   "boxes": [
+    [
+     0.0,
+     1.2,
+     0.0,
+     4.8,
+     2.4,
+     0.3,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "labels": [
+    [
+     0,
+     3.4,
+     0.13,
+     0.0,
+     "\u0bb8\u0bcd\u0bb0\u0bc0 \u0bb0\u0bbe\u0bae\u0b95\u0bbf\u0bb0\u0bc1\u0bb7\u0bcd\u0ba3 \u0bae\u0b9f\u0bae\u0bcd\nSRI RAMAKRISHNA MATH",
+     0.228,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 905.299,
+   "z": 1991.268,
+   "yaw": -1.540344,
+   "id": "icon_ramakrishna_temple_garden",
+   "glb": "res://assets/models/landmarks/icon_ramakrishna_temple_garden.glb",
+   "tris": 60,
+   "boxes": [
+    [
+     -14.242,
+     0.35,
+     15.0,
+     0.7,
+     0.7,
+     30.0,
+     0.0
+    ],
+    [
+     14.242,
+     0.35,
+     15.0,
+     0.7,
+     0.7,
+     30.0,
+     0.0
+    ]
+   ],
+   "clear": []
+  },
+  {
+   "x": -667.034,
+   "z": -347.868,
+   "yaw": -0.952335,
+   "id": "icon_st_george_cathedral",
+   "glb": "res://assets/models/landmarks/icon_st_george_cathedral.glb",
+   "tris": 7332,
+   "boxes": [
+    [
+     0.0,
+     2.0,
+     0.0,
+     22.99,
+     4.0,
+     49.85,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     -652.92,
+     -374.47
+    ],
+    [
+     -637.27,
+     -352.48
+    ],
+    [
+     -682.78,
+     -320.1
+    ],
+    [
+     -698.42,
+     -342.09
+    ]
+   ],
+   "textured": true,
+   "view": 420.0,
+   "clear_fill": [
+    [
+     -653.14,
+     -381.68
+    ],
+    [
+     -630.54,
+     -349.91
+    ],
+    [
+     -720.29,
+     -276.23
+    ],
+    [
+     -752.17,
+     -321.03
+    ]
+   ]
+  },
+  {
+   "x": -688.972,
+   "z": -332.257,
+   "yaw": -0.952335,
+   "id": "icon_st_george_cathedral_board",
+   "glb": "res://assets/models/landmarks/icon_st_george_cathedral_board.glb",
+   "tris": 48,
+   "boxes": [
+    [
+     0.0,
+     1.2,
+     0.0,
+     4.8,
+     2.4,
+     0.3,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "labels": [
+    [
+     0,
+     3.4,
+     0.13,
+     0.0,
+     "\u0baa\u0bc1\u0ba9\u0bbf\u0ba4 \u0b9c\u0bbe\u0bb0\u0bcd\u0b9c\u0bcd \u0baa\u0bc7\u0bb0\u0bbe\u0bb2\u0baf\u0bae\u0bcd\nST GEORGE'S CATHEDRAL",
+     0.218,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": -689.786,
+   "z": -331.678,
+   "yaw": -0.952335,
+   "id": "icon_st_george_cathedral_garden",
+   "glb": "res://assets/models/landmarks/icon_st_george_cathedral_garden.glb",
+   "tris": 60,
+   "boxes": [
+    [
+     -16.494,
+     0.35,
+     15.0,
+     0.7,
+     0.7,
+     30.0,
+     0.0
+    ],
+    [
+     16.494,
+     0.35,
+     15.0,
+     0.7,
+     0.7,
+     30.0,
+     0.0
+    ]
+   ],
+   "clear": []
+  },
+  {
+   "x": -415.899,
+   "z": -672.484,
+   "yaw": 2.626875,
+   "id": "icon_thousand_lights_mosque",
+   "glb": "res://assets/models/landmarks/icon_thousand_lights_mosque.glb",
+   "tris": 7056,
+   "boxes": [
+    [
+     0.0,
+     2.0,
+     0.0,
+     19.9,
+     4.0,
+     24.67,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     -412.56,
+     -654.12
+    ],
+    [
+     -433.36,
+     -665.89
+    ],
+    [
+     -418.26,
+     -692.59
+    ],
+    [
+     -397.46,
+     -680.82
+    ]
+   ],
+   "textured": true,
+   "view": 420.0,
+   "clear_fill": [
+    [
+     -409.3,
+     -647.69
+    ],
+    [
+     -440.55,
+     -665.36
+    ],
+    [
+     -402.88,
+     -748.22
+    ],
+    [
+     -357.7,
+     -722.67
+    ]
+   ]
+  },
+  {
+   "x": -408.841,
+   "z": -684.964,
+   "yaw": 2.626875,
+   "id": "icon_thousand_lights_mosque_board",
+   "glb": "res://assets/models/landmarks/icon_thousand_lights_mosque_board.glb",
+   "tris": 48,
+   "boxes": [
+    [
+     0.0,
+     1.2,
+     0.0,
+     4.8,
+     2.4,
+     0.3,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "labels": [
+    [
+     0,
+     3.4,
+     0.13,
+     0.0,
+     "\u0b86\u0baf\u0bbf\u0bb0\u0bae\u0bcd \u0bb5\u0bbf\u0bb3\u0b95\u0bcd\u0b95\u0bc1 \u0bae\u0b9a\u0bc2\u0ba4\u0bbf\nTHOUSAND LIGHTS MOSQUE",
+     0.228,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": -1876.099,
+   "z": -631.56,
+   "yaw": 1.570796,
+   "id": "icon_valluvar_kottam_chariot",
+   "glb": "res://assets/models/landmarks/icon_valluvar_kottam_chariot.glb",
+   "tris": 7738,
+   "boxes": [
+    [
+     0.0,
+     2.0,
+     0.0,
+     16.95,
+     4.0,
+     25.25,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     -1890.72,
+     -621.09
+    ],
+    [
+     -1890.72,
+     -642.03
+    ],
+    [
+     -1859.47,
+     -642.03
+    ],
+    [
+     -1859.47,
+     -621.09
+    ]
+   ],
+   "textured": true,
+   "view": 420.0,
+   "clear_fill": [
+    [
+     -1894.72,
+     -615.09
+    ],
+    [
+     -1894.72,
+     -648.03
+    ],
+    [
+     -1803.47,
+     -656.03
+    ],
+    [
+     -1803.47,
+     -607.09
+    ]
+   ]
+  },
+  {
+   "x": -1861.473,
+   "z": -631.56,
+   "yaw": 1.570796,
+   "id": "icon_valluvar_kottam_chariot_board",
+   "glb": "res://assets/models/landmarks/icon_valluvar_kottam_chariot_board.glb",
+   "tris": 48,
+   "boxes": [
+    [
+     0.0,
+     1.2,
+     0.0,
+     4.8,
+     2.4,
+     0.3,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "labels": [
+    [
+     0,
+     3.4,
+     0.13,
+     0.0,
+     "\u0bb5\u0bb3\u0bcd\u0bb3\u0bc1\u0bb5\u0bb0\u0bcd \u0b95\u0bcb\u0b9f\u0bcd\u0b9f\u0bae\u0bcd\nVALLUVAR KOTTAM",
+     0.286,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": -1860.473,
+   "z": -631.56,
+   "yaw": 1.570796,
+   "id": "icon_valluvar_kottam_chariot_garden",
+   "glb": "res://assets/models/landmarks/icon_valluvar_kottam_chariot_garden.glb",
+   "tris": 60,
+   "boxes": [
+    [
+     -13.473,
+     0.35,
+     15.0,
+     0.7,
+     0.7,
+     30.0,
+     0.0
+    ],
+    [
+     13.473,
+     0.35,
+     15.0,
+     0.7,
+     0.7,
+     30.0,
+     0.0
+    ]
+   ],
+   "clear": []
+  },
+  {
    "x": 1051.5,
    "z": 1720.6,
    "yaw": -0.13265,
@@ -5381,6 +6004,36 @@
      2.2,
      0.35,
      -0.0175
+    ]
+   ],
+   "clear": [],
+   "view": 240.0
+  },
+  {
+   "x": 2311.095,
+   "z": 114.557,
+   "yaw": 1.431849,
+   "id": "marina_iron_14",
+   "glb": "res://assets/models/landmarks/marina_iron_14.glb",
+   "tris": 208,
+   "boxes": [
+    [
+     -19.694,
+     1.1,
+     -0.028,
+     3.03,
+     2.2,
+     0.35,
+     -0.0014
+    ],
+    [
+     -22.723,
+     1.1,
+     -0.033,
+     3.03,
+     2.2,
+     0.35,
+     -0.0014
     ]
    ],
    "clear": [],
@@ -7523,7 +8176,7 @@
    "yaw": -1.808114,
    "id": "marina_metro_01",
    "glb": "res://assets/models/landmarks/marina_metro_01.glb",
-   "tris": 5184,
+   "tris": 4536,
    "boxes": [
     [
      -74.68,
@@ -7785,60 +8438,6 @@
      2.5,
      0.2,
      0.0551
-    ],
-    [
-     13.697,
-     1.25,
-     -0.382,
-     3.387,
-     2.5,
-     0.2,
-     -0.1438
-    ],
-    [
-     22.399,
-     1.25,
-     -3.001,
-     3.003,
-     2.5,
-     0.2,
-     0.2792
-    ],
-    [
-     25.434,
-     1.25,
-     -3.21,
-     3.211,
-     2.5,
-     0.2,
-     -0.1281
-    ],
-    [
-     28.698,
-     1.25,
-     -2.472,
-     3.509,
-     2.5,
-     0.2,
-     -0.3089
-    ],
-    [
-     32.285,
-     1.25,
-     -0.655,
-     4.611,
-     2.5,
-     0.2,
-     -0.5901
-    ],
-    [
-     35.534,
-     1.25,
-     0.017,
-     2.933,
-     2.5,
-     0.2,
-     0.4292
     ],
     [
      38.382,
@@ -8523,7 +9122,7 @@
    "yaw": -1.777676,
    "id": "marina_metro_03",
    "glb": "res://assets/models/landmarks/marina_metro_03.glb",
-   "tris": 5400,
+   "tris": 3456,
    "boxes": [
     [
      -74.301,
@@ -8634,87 +9233,6 @@
      0.0567
     ],
     [
-     -37.95,
-     1.25,
-     1.952,
-     3.034,
-     2.5,
-     0.2,
-     0.0567
-    ],
-    [
-     -34.921,
-     1.25,
-     1.779,
-     3.034,
-     2.5,
-     0.2,
-     0.0567
-    ],
-    [
-     -31.892,
-     1.25,
-     1.607,
-     3.034,
-     2.5,
-     0.2,
-     0.0567
-    ],
-    [
-     -28.863,
-     1.25,
-     1.435,
-     3.034,
-     2.5,
-     0.2,
-     0.0567
-    ],
-    [
-     -25.833,
-     1.25,
-     1.263,
-     3.034,
-     2.5,
-     0.2,
-     0.0567
-    ],
-    [
-     -22.804,
-     1.25,
-     1.091,
-     3.035,
-     2.5,
-     0.2,
-     0.0567
-    ],
-    [
-     -19.772,
-     1.25,
-     0.919,
-     3.039,
-     2.5,
-     0.2,
-     0.0567
-    ],
-    [
-     -16.737,
-     1.25,
-     0.747,
-     3.04,
-     2.5,
-     0.2,
-     0.0567
-    ],
-    [
-     -13.702,
-     1.25,
-     0.574,
-     3.04,
-     2.5,
-     0.2,
-     0.0567
-    ],
-    [
      -10.666,
      1.25,
      0.402,
@@ -8740,87 +9258,6 @@
      2.5,
      0.2,
      0.0566
-    ],
-    [
-     -1.539,
-     1.25,
-     -0.014,
-     3.078,
-     2.5,
-     0.2,
-     -0.0092
-    ],
-    [
-     1.553,
-     1.25,
-     0.08,
-     3.109,
-     2.5,
-     0.2,
-     -0.0516
-    ],
-    [
-     4.658,
-     1.25,
-     0.24,
-     3.109,
-     2.5,
-     0.2,
-     -0.0516
-    ],
-    [
-     7.763,
-     1.25,
-     0.401,
-     3.109,
-     2.5,
-     0.2,
-     -0.0516
-    ],
-    [
-     10.868,
-     1.25,
-     0.561,
-     3.109,
-     2.5,
-     0.2,
-     -0.0516
-    ],
-    [
-     13.973,
-     1.25,
-     0.722,
-     3.109,
-     2.5,
-     0.2,
-     -0.0516
-    ],
-    [
-     17.078,
-     1.25,
-     0.882,
-     3.109,
-     2.5,
-     0.2,
-     -0.0517
-    ],
-    [
-     20.181,
-     1.25,
-     1.043,
-     3.106,
-     2.5,
-     0.2,
-     -0.0517
-    ],
-    [
-     23.282,
-     1.25,
-     1.203,
-     3.103,
-     2.5,
-     0.2,
-     -0.0517
     ],
     [
      26.381,
@@ -8989,28 +9426,10 @@
      "ffffff"
     ],
     [
-     -37.94241723498122,
-     1.55,
-     2.091284327228806,
-     0.05673726397049042,
-     "\u0b9a\u0bc6\u0ba9\u0bcd\u0ba9\u0bc8 \u0bae\u0bc6\u0b9f\u0bcd\u0bb0\u0bcb \u0bb0\u0baf\u0bbf\u0bb2\u0bcd\nCHENNAI METRO RAIL",
-     0.34,
-     "ffffff"
-    ],
-    [
      -10.658227694552128,
      1.55,
      0.5418238189906581,
      0.05668448458424784,
-     "\u0b9a\u0bc6\u0ba9\u0bcd\u0ba9\u0bc8 \u0bae\u0bc6\u0b9f\u0bcd\u0bb0\u0bcb \u0bb0\u0baf\u0bbf\u0bb2\u0bcd\nCHENNAI METRO RAIL",
-     0.34,
-     "ffffff"
-    ],
-    [
-     17.07076126628806,
-     1.55,
-     1.0219946723133235,
-     -0.05165679021720024,
      "\u0b9a\u0bc6\u0ba9\u0bcd\u0ba9\u0bc8 \u0bae\u0bc6\u0b9f\u0bcd\u0bb0\u0bcb \u0bb0\u0baf\u0bbf\u0bb2\u0bcd\nCHENNAI METRO RAIL",
      0.34,
      "ffffff"
@@ -28429,6 +28848,1399 @@
     [
      2643.75,
      -1706.14
+    ]
+   ]
+  },
+  {
+   "x": 2350.059,
+   "z": -156.121,
+   "yaw": 1.41534,
+   "id": "statue_annie_besant",
+   "glb": "res://assets/models/landmarks/statue_annie_besant.glb",
+   "tris": 2922,
+   "boxes": [
+    [
+     0.0,
+     3.6,
+     0.0,
+     0.8,
+     2.0,
+     0.8,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "textured": true,
+   "view": 240.0
+  },
+  {
+   "x": 2350.059,
+   "z": -156.121,
+   "yaw": 1.41534,
+   "id": "statue_annie_besant_base",
+   "glb": "res://assets/models/landmarks/statue_annie_besant_base.glb",
+   "tris": 156,
+   "boxes": [
+    [
+     0.0,
+     1.3,
+     0.0,
+     4.4,
+     2.6,
+     4.2,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     2346.54,
+     -153.03
+    ],
+    [
+     2347.65,
+     -160.14
+    ],
+    [
+     2352.99,
+     -159.31
+    ],
+    [
+     2351.87,
+     -152.19
+    ]
+   ],
+   "view": 240.0,
+   "labels": [
+    [
+     0,
+     1.4040000000000001,
+     0.94,
+     0.0,
+     "\u0b85\u0ba9\u0bcd\u0ba9\u0bbf \u0baa\u0bc6\u0b9a\u0ba3\u0bcd\u0b9f\u0bcd\nANNIE BESANT",
+     0.17573964497041422,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 2318.537,
+   "z": 306.108,
+   "yaw": -1.713403,
+   "id": "statue_avvaiyar",
+   "glb": "res://assets/models/landmarks/statue_avvaiyar.glb",
+   "tris": 2894,
+   "boxes": [
+    [
+     0.0,
+     4.0,
+     0.0,
+     0.8,
+     2.0,
+     0.8,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "textured": true,
+   "view": 240.0
+  },
+  {
+   "x": 2318.537,
+   "z": 306.108,
+   "yaw": -1.713403,
+   "id": "statue_avvaiyar_base",
+   "glb": "res://assets/models/landmarks/statue_avvaiyar_base.glb",
+   "tris": 156,
+   "boxes": [
+    [
+     0.0,
+     1.5,
+     0.0,
+     4.4,
+     3.0,
+     4.2,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     2322.02,
+     302.97
+    ],
+    [
+     2320.99,
+     310.1
+    ],
+    [
+     2315.65,
+     309.33
+    ],
+    [
+     2316.67,
+     302.2
+    ]
+   ],
+   "view": 240.0,
+   "labels": [
+    [
+     0,
+     1.62,
+     0.94,
+     0.0,
+     "\u0b94\u0bb5\u0bc8\u0baf\u0bbe\u0bb0\u0bcd\nAVVAIYAR",
+     0.32637362637362644,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 2618.885,
+   "z": -1428.213,
+   "yaw": -1.774527,
+   "id": "statue_bharathiar",
+   "glb": "res://assets/models/landmarks/statue_bharathiar.glb",
+   "tris": 2966,
+   "boxes": [
+    [
+     0.0,
+     4.2,
+     0.0,
+     0.8,
+     2.0,
+     0.8,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "textured": true,
+   "view": 240.0
+  },
+  {
+   "x": 2618.885,
+   "z": -1428.213,
+   "yaw": -1.774527,
+   "id": "statue_bharathiar_base",
+   "glb": "res://assets/models/landmarks/statue_bharathiar_base.glb",
+   "tris": 156,
+   "boxes": [
+    [
+     0.0,
+     1.6,
+     0.0,
+     4.4,
+     3.2,
+     4.2,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     2622.55,
+     -1431.13
+    ],
+    [
+     2621.1,
+     -1424.08
+    ],
+    [
+     2615.81,
+     -1425.17
+    ],
+    [
+     2617.26,
+     -1432.22
+    ]
+   ],
+   "view": 240.0,
+   "labels": [
+    [
+     0,
+     1.7280000000000002,
+     0.94,
+     0.0,
+     "\u0bae\u0b95\u0bbe\u0b95\u0bb5\u0bbf \u0baa\u0bbe\u0bb0\u0ba4\u0bbf\u0baf\u0bbe\u0bb0\u0bcd\nSUBRAMANIA BHARATHIAR",
+     0.14142857142857146,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 2350.367,
+   "z": 69.673,
+   "yaw": -1.709771,
+   "id": "statue_bharathidasan",
+   "glb": "res://assets/models/landmarks/statue_bharathidasan.glb",
+   "tris": 2834,
+   "boxes": [
+    [
+     0.0,
+     4.0,
+     0.0,
+     0.8,
+     2.0,
+     0.8,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "textured": true,
+   "view": 240.0
+  },
+  {
+   "x": 2350.367,
+   "z": 69.673,
+   "yaw": -1.709771,
+   "id": "statue_bharathidasan_base",
+   "glb": "res://assets/models/landmarks/statue_bharathidasan_base.glb",
+   "tris": 156,
+   "boxes": [
+    [
+     0.0,
+     1.5,
+     0.0,
+     4.4,
+     3.0,
+     4.2,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     2353.84,
+     66.52
+    ],
+    [
+     2352.84,
+     73.65
+    ],
+    [
+     2347.49,
+     72.91
+    ],
+    [
+     2348.49,
+     65.78
+    ]
+   ],
+   "view": 240.0,
+   "labels": [
+    [
+     0,
+     1.62,
+     0.94,
+     0.0,
+     "\u0baa\u0bbe\u0bb5\u0bc7\u0ba8\u0bcd\u0ba4\u0bb0\u0bcd \u0baa\u0bbe\u0bb0\u0ba4\u0bbf\u0ba4\u0bbe\u0b9a\u0ba9\u0bcd\nBHARATHIDASAN",
+     0.11423076923076926,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 2739.212,
+   "z": -1979.891,
+   "yaw": -1.778215,
+   "id": "statue_caldwell",
+   "glb": "res://assets/models/landmarks/statue_caldwell.glb",
+   "tris": 2890,
+   "boxes": [
+    [
+     0.0,
+     3.8,
+     0.0,
+     0.8,
+     2.0,
+     0.8,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "textured": true,
+   "view": 240.0
+  },
+  {
+   "x": 2739.212,
+   "z": -1979.891,
+   "yaw": -1.778215,
+   "id": "statue_caldwell_base",
+   "glb": "res://assets/models/landmarks/statue_caldwell_base.glb",
+   "tris": 156,
+   "boxes": [
+    [
+     0.0,
+     1.4,
+     0.0,
+     4.4,
+     2.8,
+     4.2,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     2742.89,
+     -1982.8
+    ],
+    [
+     2741.41,
+     -1975.75
+    ],
+    [
+     2736.12,
+     -1976.86
+    ],
+    [
+     2737.61,
+     -1983.91
+    ]
+   ],
+   "view": 240.0,
+   "labels": [
+    [
+     0,
+     1.512,
+     0.94,
+     0.0,
+     "\u0bb0\u0bbe\u0baa\u0bb0\u0bcd\u0b9f\u0bcd \u0b95\u0bbe\u0bb2\u0bcd\u0b9f\u0bc1\u0bb5\u0bc6\u0bb2\u0bcd\nROBERT CALDWELL",
+     0.12692307692307694,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 2177.11,
+   "z": 1081.28,
+   "yaw": -1.870335,
+   "id": "statue_cow_elephant",
+   "glb": "res://assets/models/landmarks/statue_cow_elephant.glb",
+   "tris": 2926,
+   "boxes": [
+    [
+     0.0,
+     2.6,
+     0.0,
+     0.8,
+     2.0,
+     0.8,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "textured": true,
+   "view": 240.0
+  },
+  {
+   "x": 2177.11,
+   "z": 1081.28,
+   "yaw": -1.870335,
+   "id": "statue_cow_elephant_base",
+   "glb": "res://assets/models/landmarks/statue_cow_elephant_base.glb",
+   "tris": 156,
+   "boxes": [
+    [
+     0.0,
+     0.8,
+     0.0,
+     6.6,
+     1.6,
+     4.2,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     2181.36,
+     1077.68
+    ],
+    [
+     2178.59,
+     1086.66
+    ],
+    [
+     2173.43,
+     1085.06
+    ],
+    [
+     2176.2,
+     1076.08
+    ]
+   ],
+   "view": 240.0,
+   "labels": [
+    [
+     0,
+     0.8640000000000001,
+     0.94,
+     0.0,
+     "\u0baa\u0b9a\u0bc1\u0bb5\u0bc1\u0bae\u0bcd \u0baf\u0bbe\u0ba9\u0bc8\u0baf\u0bc1\u0bae\u0bcd\nCOW AND ELEPHANT",
+     0.2855769230769231,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 2267.862,
+   "z": 629.449,
+   "yaw": -1.773937,
+   "id": "statue_gandhi",
+   "glb": "res://assets/models/landmarks/statue_gandhi.glb",
+   "tris": 2930,
+   "boxes": [
+    [
+     0.0,
+     4.2,
+     0.0,
+     0.8,
+     2.0,
+     0.8,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "textured": true,
+   "view": 240.0
+  },
+  {
+   "x": 2267.862,
+   "z": 629.449,
+   "yaw": -1.773937,
+   "id": "statue_gandhi_base",
+   "glb": "res://assets/models/landmarks/statue_gandhi_base.glb",
+   "tris": 200,
+   "boxes": [
+    [
+     0.0,
+     1.6,
+     0.0,
+     4.4,
+     3.2,
+     4.2,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     2271.53,
+     626.53
+    ],
+    [
+     2270.07,
+     633.58
+    ],
+    [
+     2264.79,
+     632.49
+    ],
+    [
+     2266.24,
+     625.44
+    ]
+   ],
+   "view": 240.0,
+   "labels": [
+    [
+     0,
+     1.7280000000000002,
+     1.37,
+     0.0,
+     "\u0bae\u0b95\u0bbe\u0ba4\u0bcd\u0bae\u0bbe \u0b95\u0bbe\u0ba8\u0bcd\u0ba4\u0bbf\nMAHATMA GANDHI",
+     0.16318681318681322,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": -865.572,
+   "z": -347.289,
+   "yaw": -0.089204,
+   "id": "statue_gemini_horse_0",
+   "glb": "res://assets/models/landmarks/statue_gemini_horse.glb",
+   "tris": 7760,
+   "boxes": [
+    [
+     0.0,
+     3.0,
+     0.0,
+     1.5,
+     2.0,
+     2.5,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "textured": true,
+   "view": 320.0
+  },
+  {
+   "x": -881.223,
+   "z": -379.854,
+   "yaw": -1.904389,
+   "id": "statue_gemini_horse_1",
+   "glb": "res://assets/models/landmarks/statue_gemini_horse.glb",
+   "tris": 7760,
+   "boxes": [
+    [
+     0.0,
+     3.0,
+     0.0,
+     1.5,
+     2.0,
+     2.5,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "textured": true,
+   "view": 320.0
+  },
+  {
+   "x": 2403.883,
+   "z": -323.053,
+   "yaw": -1.716992,
+   "id": "statue_gu_pope",
+   "glb": "res://assets/models/landmarks/statue_gu_pope.glb",
+   "tris": 2962,
+   "boxes": [
+    [
+     0.0,
+     3.8,
+     0.0,
+     0.8,
+     2.0,
+     0.8,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "textured": true,
+   "view": 240.0
+  },
+  {
+   "x": 2403.883,
+   "z": -323.053,
+   "yaw": -1.716992,
+   "id": "statue_gu_pope_base",
+   "glb": "res://assets/models/landmarks/statue_gu_pope_base.glb",
+   "tris": 156,
+   "boxes": [
+    [
+     0.0,
+     1.4,
+     0.0,
+     4.4,
+     2.8,
+     4.2,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     2407.38,
+     -326.18
+    ],
+    [
+     2406.33,
+     -319.05
+    ],
+    [
+     2400.98,
+     -319.84
+    ],
+    [
+     2402.03,
+     -326.96
+    ]
+   ],
+   "view": 240.0,
+   "labels": [
+    [
+     0,
+     1.512,
+     0.94,
+     0.0,
+     "\u0b9c\u0bbf. \u0baf\u0bc1. \u0baa\u0bcb\u0baa\u0bcd\nG. U. POPE",
+     0.1903846153846154,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 2707.83,
+   "z": -1842.966,
+   "yaw": -1.794818,
+   "id": "statue_ilango_adigal",
+   "glb": "res://assets/models/landmarks/statue_ilango_adigal.glb",
+   "tris": 2934,
+   "boxes": [
+    [
+     0.0,
+     4.0,
+     0.0,
+     0.8,
+     2.0,
+     0.8,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "textured": true,
+   "view": 240.0
+  },
+  {
+   "x": 2707.83,
+   "z": -1842.966,
+   "yaw": -1.794818,
+   "id": "statue_ilango_adigal_base",
+   "glb": "res://assets/models/landmarks/statue_ilango_adigal_base.glb",
+   "tris": 156,
+   "boxes": [
+    [
+     0.0,
+     1.5,
+     0.0,
+     4.4,
+     3.0,
+     4.2,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     2711.55,
+     -1845.81
+    ],
+    [
+     2709.95,
+     -1838.79
+    ],
+    [
+     2704.69,
+     -1839.99
+    ],
+    [
+     2706.29,
+     -1847.01
+    ]
+   ],
+   "view": 240.0,
+   "labels": [
+    [
+     0,
+     1.62,
+     0.94,
+     0.0,
+     "\u0b87\u0bb3\u0b99\u0bcd\u0b95\u0bcb \u0b85\u0b9f\u0bbf\u0b95\u0bb3\u0bcd\nILANGO ADIGAL",
+     0.17573964497041422,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 2306.774,
+   "z": 132.267,
+   "yaw": 1.431799,
+   "id": "statue_jayalalithaa",
+   "glb": "res://assets/models/landmarks/statue_jayalalithaa.glb",
+   "tris": 2878,
+   "boxes": [
+    [
+     0.0,
+     3.0,
+     0.0,
+     0.8,
+     2.0,
+     0.8,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "textured": true,
+   "view": 240.0
+  },
+  {
+   "x": 2306.774,
+   "z": 132.267,
+   "yaw": 1.431799,
+   "id": "statue_jayalalithaa_base",
+   "glb": "res://assets/models/landmarks/statue_jayalalithaa_base.glb",
+   "tris": 156,
+   "boxes": [
+    [
+     0.0,
+     1.0,
+     0.0,
+     4.4,
+     2.0,
+     4.2,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     2303.3,
+     135.42
+    ],
+    [
+     2304.3,
+     128.29
+    ],
+    [
+     2309.65,
+     129.03
+    ],
+    [
+     2308.65,
+     136.17
+    ]
+   ],
+   "view": 240.0,
+   "labels": [
+    [
+     0,
+     1.08,
+     0.94,
+     0.0,
+     "\u0b9c\u0bc6. \u0b9c\u0bc6\u0baf\u0bb2\u0bb2\u0bbf\u0ba4\u0bbe\nJ. JAYALALITHAA",
+     0.1903846153846154,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 2224.179,
+   "z": 915.771,
+   "yaw": -1.800458,
+   "id": "statue_kamarajar",
+   "glb": "res://assets/models/landmarks/statue_kamarajar.glb",
+   "tris": 2892,
+   "boxes": [
+    [
+     0.0,
+     5.0,
+     0.0,
+     0.8,
+     2.0,
+     0.8,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "textured": true,
+   "view": 240.0
+  },
+  {
+   "x": 2224.179,
+   "z": 915.771,
+   "yaw": -1.800458,
+   "id": "statue_kamarajar_base",
+   "glb": "res://assets/models/landmarks/statue_kamarajar_base.glb",
+   "tris": 156,
+   "boxes": [
+    [
+     0.0,
+     2.0,
+     0.0,
+     4.9,
+     4.0,
+     4.2,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     2227.98,
+     912.7
+    ],
+    [
+     2226.22,
+     920.2
+    ],
+    [
+     2220.97,
+     918.97
+    ],
+    [
+     2222.72,
+     911.48
+    ]
+   ],
+   "view": 240.0,
+   "labels": [
+    [
+     0,
+     2.16,
+     0.94,
+     0.0,
+     "\u0baa\u0bc6\u0bb0\u0bc1\u0ba8\u0bcd\u0ba4\u0bb2\u0bc8\u0bb5\u0bb0\u0bcd \u0b95\u0bbe\u0bae\u0bb0\u0bbe\u0b9c\u0bb0\u0bcd\nK. KAMARAJAR",
+     0.13351648351648354,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 2710.395,
+   "z": -1854.157,
+   "yaw": -1.794818,
+   "id": "statue_kambar",
+   "glb": "res://assets/models/landmarks/statue_kambar.glb",
+   "tris": 2920,
+   "boxes": [
+    [
+     0.0,
+     4.0,
+     0.0,
+     0.8,
+     2.0,
+     0.8,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "textured": true,
+   "view": 240.0
+  },
+  {
+   "x": 2710.395,
+   "z": -1854.157,
+   "yaw": -1.794818,
+   "id": "statue_kambar_base",
+   "glb": "res://assets/models/landmarks/statue_kambar_base.glb",
+   "tris": 156,
+   "boxes": [
+    [
+     0.0,
+     1.5,
+     0.0,
+     4.4,
+     3.0,
+     4.2,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     2714.12,
+     -1857.0
+    ],
+    [
+     2712.52,
+     -1849.98
+    ],
+    [
+     2707.26,
+     -1851.18
+    ],
+    [
+     2708.86,
+     -1858.2
+    ]
+   ],
+   "view": 240.0,
+   "labels": [
+    [
+     0,
+     1.62,
+     0.94,
+     0.0,
+     "\u0b95\u0bae\u0bcd\u0baa\u0bb0\u0bcd\nKAMBAR",
+     0.34,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 2515.526,
+   "z": -942.14,
+   "yaw": -1.754574,
+   "id": "statue_kannagi",
+   "glb": "res://assets/models/landmarks/statue_kannagi.glb",
+   "tris": 2870,
+   "boxes": [
+    [
+     0.0,
+     4.4,
+     0.0,
+     0.8,
+     2.0,
+     0.8,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "textured": true,
+   "view": 240.0
+  },
+  {
+   "x": 2515.526,
+   "z": -942.14,
+   "yaw": -1.754574,
+   "id": "statue_kannagi_base",
+   "glb": "res://assets/models/landmarks/statue_kannagi_base.glb",
+   "tris": 156,
+   "boxes": [
+    [
+     0.0,
+     1.7,
+     0.0,
+     4.4,
+     3.4,
+     4.2,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     2519.13,
+     -945.13
+    ],
+    [
+     2517.82,
+     -938.05
+    ],
+    [
+     2512.51,
+     -939.04
+    ],
+    [
+     2513.82,
+     -946.12
+    ]
+   ],
+   "view": 240.0,
+   "labels": [
+    [
+     0,
+     1.836,
+     0.94,
+     0.0,
+     "\u0b95\u0ba3\u0bcd\u0ba3\u0b95\u0bbf\nKANNAGI",
+     0.34,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 2488.683,
+   "z": -789.759,
+   "yaw": -1.762219,
+   "id": "statue_netaji",
+   "glb": "res://assets/models/landmarks/statue_netaji.glb",
+   "tris": 2974,
+   "boxes": [
+    [
+     0.0,
+     4.0,
+     0.0,
+     0.8,
+     2.0,
+     0.8,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "textured": true,
+   "view": 240.0
+  },
+  {
+   "x": 2488.683,
+   "z": -789.759,
+   "yaw": -1.762219,
+   "id": "statue_netaji_base",
+   "glb": "res://assets/models/landmarks/statue_netaji_base.glb",
+   "tris": 156,
+   "boxes": [
+    [
+     0.0,
+     1.5,
+     0.0,
+     4.4,
+     3.0,
+     4.2,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     2492.31,
+     -792.72
+    ],
+    [
+     2490.94,
+     -785.65
+    ],
+    [
+     2485.64,
+     -786.68
+    ],
+    [
+     2487.01,
+     -793.75
+    ]
+   ],
+   "view": 240.0,
+   "labels": [
+    [
+     0,
+     1.62,
+     0.94,
+     0.0,
+     "\u0ba8\u0bc7\u0ba4\u0bbe\u0b9c\u0bbf \u0b9a\u0bc1\u0baa\u0bbe\u0bb7\u0bcd \u0b9a\u0ba8\u0bcd\u0ba4\u0bbf\u0bb0 \u0baa\u0bcb\u0bb8\u0bcd\nNETAJI SUBHAS CHANDRA BOSE",
+     0.0913846153846154,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 2451.224,
+   "z": -601.963,
+   "yaw": -1.750291,
+   "id": "statue_thiruvalluvar",
+   "glb": "res://assets/models/landmarks/statue_thiruvalluvar.glb",
+   "tris": 2890,
+   "boxes": [
+    [
+     0.0,
+     4.4,
+     0.0,
+     0.8,
+     2.0,
+     0.8,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "textured": true,
+   "view": 240.0
+  },
+  {
+   "x": 2451.224,
+   "z": -601.963,
+   "yaw": -1.750291,
+   "id": "statue_thiruvalluvar_base",
+   "glb": "res://assets/models/landmarks/statue_thiruvalluvar_base.glb",
+   "tris": 156,
+   "boxes": [
+    [
+     0.0,
+     1.7,
+     0.0,
+     4.4,
+     3.4,
+     4.2,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     2454.82,
+     -604.97
+    ],
+    [
+     2453.53,
+     -597.89
+    ],
+    [
+     2448.22,
+     -598.85
+    ],
+    [
+     2449.51,
+     -605.93
+    ]
+   ],
+   "view": 240.0,
+   "labels": [
+    [
+     0,
+     1.836,
+     0.94,
+     0.0,
+     "\u0ba4\u0bbf\u0bb0\u0bc1\u0bb5\u0bb3\u0bcd\u0bb3\u0bc1\u0bb5\u0bb0\u0bcd\nTHIRUVALLUVAR",
+     0.1903846153846154,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 2516.584,
+   "z": -1131.916,
+   "yaw": 1.374381,
+   "id": "statue_uv_swaminatha_iyer",
+   "glb": "res://assets/models/landmarks/statue_uv_swaminatha_iyer.glb",
+   "tris": 2854,
+   "boxes": [
+    [
+     0.0,
+     3.6,
+     0.0,
+     0.8,
+     2.0,
+     0.8,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "textured": true,
+   "view": 240.0
+  },
+  {
+   "x": 2516.584,
+   "z": -1131.916,
+   "yaw": 1.374381,
+   "id": "statue_uv_swaminatha_iyer_base",
+   "glb": "res://assets/models/landmarks/statue_uv_swaminatha_iyer_base.glb",
+   "tris": 156,
+   "boxes": [
+    [
+     0.0,
+     1.3,
+     0.0,
+     4.4,
+     2.6,
+     4.2,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     2512.94,
+     -1128.97
+    ],
+    [
+     2514.34,
+     -1136.03
+    ],
+    [
+     2519.64,
+     -1134.98
+    ],
+    [
+     2518.24,
+     -1127.92
+    ]
+   ],
+   "view": 240.0,
+   "labels": [
+    [
+     0,
+     1.4040000000000001,
+     0.94,
+     0.0,
+     "\u0b89. \u0bb5\u0bc7. \u0b9a\u0bbe\u0bae\u0bbf\u0ba8\u0bbe\u0ba4 \u0b90\u0baf\u0bb0\u0bcd\nU. V. SWAMINATHA IYER",
+     0.12024291497975712,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 2222.11,
+   "z": 879.58,
+   "yaw": -1.716749,
+   "id": "statue_veeramamunivar",
+   "glb": "res://assets/models/landmarks/statue_veeramamunivar.glb",
+   "tris": 2802,
+   "boxes": [
+    [
+     0.0,
+     4.0,
+     0.0,
+     0.8,
+     2.0,
+     0.8,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "textured": true,
+   "view": 240.0
+  },
+  {
+   "x": 2222.11,
+   "z": 879.58,
+   "yaw": -1.716749,
+   "id": "statue_veeramamunivar_base",
+   "glb": "res://assets/models/landmarks/statue_veeramamunivar_base.glb",
+   "tris": 156,
+   "boxes": [
+    [
+     0.0,
+     1.5,
+     0.0,
+     4.4,
+     3.0,
+     4.2,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     2225.6,
+     876.45
+    ],
+    [
+     2224.55,
+     883.58
+    ],
+    [
+     2219.21,
+     882.79
+    ],
+    [
+     2220.26,
+     875.67
+    ]
+   ],
+   "view": 240.0,
+   "labels": [
+    [
+     0,
+     1.62,
+     0.94,
+     0.0,
+     "\u0bb5\u0bc0\u0bb0\u0bae\u0bbe\u0bae\u0bc1\u0ba9\u0bbf\u0bb5\u0bb0\u0bcd\nVEERAMAMUNIVAR",
+     0.1903846153846154,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 2509.27,
+   "z": -910.391,
+   "yaw": -1.758456,
+   "id": "statue_vivekananda",
+   "glb": "res://assets/models/landmarks/statue_vivekananda.glb",
+   "tris": 2860,
+   "boxes": [
+    [
+     0.0,
+     4.0,
+     0.0,
+     0.8,
+     2.0,
+     0.8,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "textured": true,
+   "view": 240.0
+  },
+  {
+   "x": 2509.27,
+   "z": -910.391,
+   "yaw": -1.758456,
+   "id": "statue_vivekananda_base",
+   "glb": "res://assets/models/landmarks/statue_vivekananda_base.glb",
+   "tris": 156,
+   "boxes": [
+    [
+     0.0,
+     1.5,
+     0.0,
+     4.4,
+     3.0,
+     4.2,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     2512.89,
+     -913.37
+    ],
+    [
+     2511.55,
+     -906.29
+    ],
+    [
+     2506.24,
+     -907.3
+    ],
+    [
+     2507.58,
+     -914.38
+    ]
+   ],
+   "view": 240.0,
+   "labels": [
+    [
+     0,
+     1.62,
+     0.94,
+     0.0,
+     "\u0b9a\u0bc1\u0bb5\u0bbe\u0bae\u0bbf \u0bb5\u0bbf\u0bb5\u0bc7\u0b95\u0bbe\u0ba9\u0ba8\u0bcd\u0ba4\u0bb0\u0bcd\nSWAMI VIVEKANANDA",
+     0.12024291497975712,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 2532.574,
+   "z": -1202.478,
+   "yaw": 1.375076,
+   "id": "statue_vp_singh",
+   "glb": "res://assets/models/landmarks/statue_vp_singh.glb",
+   "tris": 2832,
+   "boxes": [
+    [
+     0.0,
+     4.4,
+     0.0,
+     0.8,
+     2.0,
+     0.8,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "textured": true,
+   "view": 240.0
+  },
+  {
+   "x": 2532.574,
+   "z": -1202.478,
+   "yaw": 1.375076,
+   "id": "statue_vp_singh_base",
+   "glb": "res://assets/models/landmarks/statue_vp_singh_base.glb",
+   "tris": 156,
+   "boxes": [
+    [
+     0.0,
+     1.7,
+     0.0,
+     4.4,
+     3.4,
+     4.2,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     2528.93,
+     -1199.53
+    ],
+    [
+     2530.33,
+     -1206.59
+    ],
+    [
+     2535.63,
+     -1205.54
+    ],
+    [
+     2534.23,
+     -1198.48
+    ]
+   ],
+   "view": 240.0,
+   "labels": [
+    [
+     0,
+     1.836,
+     0.94,
+     0.0,
+     "\u0bb5\u0bbf. \u0baa\u0bbf. \u0b9a\u0bbf\u0b99\u0bcd\nV. P. SINGH",
+     0.1903846153846154,
+     "ffdc78"
     ]
    ]
   },

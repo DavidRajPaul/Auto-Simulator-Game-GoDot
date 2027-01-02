@@ -389,6 +389,7 @@ def label(x: float, y: float, z: float, text: str, height: float, colour: str = 
 # pillar wall in the south, blue Metro works hoardings on the sea side and trees behind the rail.
 RAIL_Z = (-2085.0, 1100.0)
 METRO_Z = (380.0, 1050.0)
+STATUE_GAPS = (629.0, 880.0, 916.0)  # Gandhi, Veeramamunivar, Kamarajar show through the hoarding
 WHITE_WALL_Z = (760.0, 1000.0)
 FENCE_Z = (-2060.0, WHITE_WALL_Z[1])
 FENCE_SKIP = ((-1550.0, -1445.0), (-1282.0, -1102.0), (-42.0, 42.0), (144.0, 276.0))  # their own walls
@@ -508,7 +509,8 @@ def edges() -> None:
 
     edge_pieces("rail_sea", "sea", 0.35, "rail", *RAIL_Z, lambda z: not metro(z) and is_open("sea", z, 0.35), 200.0)
     edge_pieces("rail_land", "land", 0.35, "rail", *RAIL_Z, lambda z: is_open("land", z, 0.35), 200.0)
-    edge_pieces("metro", "sea", 0.7, "metro", *METRO_Z, lambda z: is_open("sea", z, 0.7), 300.0)
+    edge_pieces("metro", "sea", 0.7, "metro", *METRO_Z,
+                lambda z: is_open("sea", z, 0.7) and all(abs(z - s) > 13.0 for s in STATUE_GAPS), 300.0)
     # No invented shops between the works hoarding and the beach.
     next(m for m in models if m["id"] == "marina_metro_00")["clear_fill"] = strip("sea", 290.0, 1150.0, 45.0)
     edge_pieces("iron", "land", 3.2, "iron", *FENCE_Z,

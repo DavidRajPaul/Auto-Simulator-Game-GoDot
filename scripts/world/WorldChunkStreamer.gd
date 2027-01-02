@@ -149,7 +149,6 @@ const ISLAND_COLLIDE_H: float = 1.1
 const ISLAND_GRASS: Color = Color(0.27, 0.45, 0.16)
 const ISLAND_HEDGE: Color = Color(0.13, 0.33, 0.12)
 const ISLAND_GRANITE: Color = Color(0.5, 0.47, 0.45)
-const ISLAND_BRONZE: Color = Color(0.46, 0.35, 0.21)
 const ISLAND_WATER: Color = Color(0.35, 0.62, 0.78)
 const ISLAND_CREAM: Color = Color(0.9, 0.86, 0.74)
 const FLOOR_M: float = 3.2
@@ -2375,7 +2374,7 @@ func _medians(m: MeshBuf, faces: PackedVector3Array, medians: Array) -> void:
 ## Roundabout traffic islands (tools/osm/build_roundabouts.py): [kind, cx, cz, yaw, x0, z0, …],
 ## the outline sitting on the inner edge of the drawn ring road. A raised island with Chennai's
 ## black / yellow painted kerb, a grass bed and a centre-piece: "horse" = one side of Gemini Circle
-## under the Anna Flyover (a bronze horse-tamer statue on a granite plinth facing `yaw`, outwards,
+## under the Anna Flyover (a granite plinth for the horse-tamer statue facing `yaw`, outwards,
 ## and a fountain behind it), "garden" = a hedge ring and an ornamental lamp pillar. Merged into the
 ## chunk mesh (no draw calls) and its collider, so traffic has to go round.
 func _islands(m: MeshBuf, faces: PackedVector3Array, islands: Array) -> void:
@@ -2422,7 +2421,7 @@ func _islands(m: MeshBuf, faces: PackedVector3Array, islands: Array) -> void:
 			var ahead: float = _island_reach(pts, c, dir)
 			var behind: float = _island_reach(pts, c, -dir)
 			var spot: Vector2 = c + dir * clampf(ahead - 4.5, 0.0, ahead * 0.3)
-			_horse_statue(m, faces, Vector3(spot.x, y, spot.y), dir)
+			_horse_plinth(m, faces, Vector3(spot.x, y, spot.y), dir)
 			if behind > 5.5:
 				var fr: float = clampf(behind * 0.3, 1.2, 2.4)
 				var fc: Vector2 = c - dir * minf(behind - fr - 1.0, 2.5 + fr)
@@ -2467,35 +2466,13 @@ func _beam(m: MeshBuf, a: Vector3, b: Vector3, t: float, col: Color) -> void:
 	_face(m, [b - z - y, b + z - y, b + z + y, b - z + y], x, col)
 	_face(m, [a - z - y, a + z - y, a + z + y, a - z + y], -x, shade)
 
-## Gemini Circle's statue: a bronze man reining in a rearing horse on a granite plinth (the pair
-## was put up when horse racing was banned). Low-poly beams; `out` = where the horse faces.
-func _horse_statue(m: MeshBuf, faces: PackedVector3Array, base: Vector3, out: Vector2) -> void:
-	var f: Vector3 = Vector3(out.x, 0.0, out.y)
-	var s: Vector3 = Vector3(-out.y, 0.0, out.x)
+## Gemini Circle's statue plinth. The bronze man and rearing horse on it are a model placed by
+## tools/art/make_statues.py (the pair was put up when horse racing was banned).
+func _horse_plinth(m: MeshBuf, faces: PackedVector3Array, base: Vector3, out: Vector2) -> void:
 	var plinth_h: float = 1.9
 	_dbox(m, base + Vector3(0.0, plinth_h * 0.5, 0.0), Vector3(3.4, plinth_h, 2.0), out, ISLAND_GRANITE)
 	_dbox(m, base + Vector3(0.0, plinth_h + 0.06, 0.0), Vector3(3.6, 0.12, 2.2), out, ISLAND_GRANITE.lightened(0.1))
 	_dbox(m, base + Vector3(0.0, 0.12, 0.0), Vector3(3.7, 0.24, 2.3), out, ISLAND_GRANITE.darkened(0.15))
-	var p: Vector3 = base + Vector3(0.0, plinth_h + 0.12, 0.0)
-	var br: Color = ISLAND_BRONZE
-	# Horse, rearing: hind legs on the plinth, body raised ~35 degrees, forelegs folded in the air.
-	_beam(m, _at(p, f, s, -0.85, 1.05, 0.0), _at(p, f, s, 0.55, 2.0, 0.0), 0.72, br) # body
-	_beam(m, _at(p, f, s, 0.45, 1.95, 0.0), _at(p, f, s, 0.95, 2.75, 0.0), 0.4, br) # neck
-	_beam(m, _at(p, f, s, 0.9, 2.85, 0.0), _at(p, f, s, 1.4, 2.5, 0.0), 0.28, br) # head
-	_beam(m, _at(p, f, s, -1.0, 1.2, 0.0), _at(p, f, s, -1.35, 0.35, 0.0), 0.14, br) # tail
-	for side: float in [-0.2, 0.2]:
-		_beam(m, _at(p, f, s, -0.75, 1.0, side), _at(p, f, s, -0.6, 0.45, side), 0.2, br) # thigh
-		_beam(m, _at(p, f, s, -0.6, 0.45, side), _at(p, f, s, -0.85, 0.0, side), 0.13, br) # hock to hoof
-		_beam(m, _at(p, f, s, 0.45, 1.7, side), _at(p, f, s, 0.95, 1.55, side * 1.2), 0.15, br) # foreleg up
-		_beam(m, _at(p, f, s, 0.95, 1.55, side * 1.2), _at(p, f, s, 0.9, 1.1, side * 1.2), 0.12, br) # foreleg down
-	# The tamer, leaning back with one arm up to the bridle.
-	var side_m: float = 0.85
-	_beam(m, _at(p, f, s, -0.05, 0.0, side_m + 0.1), _at(p, f, s, 0.3, 0.95, side_m), 0.17, br) # back leg
-	_beam(m, _at(p, f, s, 0.75, 0.0, side_m - 0.05), _at(p, f, s, 0.35, 0.95, side_m), 0.17, br) # front leg
-	_beam(m, _at(p, f, s, 0.35, 0.9, side_m), _at(p, f, s, 0.15, 1.65, side_m - 0.05), 0.36, br) # torso
-	_beam(m, _at(p, f, s, 0.13, 1.65, side_m - 0.05), _at(p, f, s, 0.1, 1.95, side_m - 0.05), 0.24, br) # head
-	_beam(m, _at(p, f, s, 0.2, 1.55, side_m - 0.2), _at(p, f, s, 1.05, 2.55, 0.2), 0.11, br) # arm to the bridle
-	_beam(m, _at(p, f, s, 0.2, 1.55, side_m + 0.15), _at(p, f, s, -0.15, 1.05, side_m + 0.35), 0.11, br) # other arm
 	_wall_faces(faces, Vector2(base.x, base.z) - out * 1.8, Vector2(base.x, base.z) + out * 1.8, 0.0, 3.0, 2.2)
 
 ## Round fountain: granite basin, water, a two-tier pedestal and a white spray.
