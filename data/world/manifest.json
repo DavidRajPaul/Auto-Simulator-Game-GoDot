@@ -2149,7 +2149,7 @@
   {
    "id": "vivekananda_house",
    "name": "Vivekananda House",
-   "kind": "heritage",
+   "kind": "model",
    "x": 2311.95,
    "z": -5.97,
    "yaw": -1.571

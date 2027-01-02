@@ -53,7 +53,7 @@ func _ready() -> void:
 		board.outline_modulate = Color(0.16, 0.07, 0.02)
 		# Just over 1 so the letters bloom without blurring.
 		board.modulate = Color(1.25, 1.08, 0.7)
-		board.shaded = false
+		SignGlow.label(board)
 		board.double_sided = false
 		board.visible = false
 		add_child(board)

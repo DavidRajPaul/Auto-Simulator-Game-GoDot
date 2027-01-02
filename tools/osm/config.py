@@ -32,9 +32,9 @@ LANDMARKS = [
     {"id": "marina_lighthouse", "name": "Marina Lighthouse", "lat": 13.0398, "lon": 80.2797, "kind": "lighthouse"},
     # Midway along the two OSM Napier Bridge carriageways (ways 24888589 / 28295242) over the Cooum.
     {"id": "napier_bridge", "name": "Napier Bridge", "lat": 13.06875, "lon": 80.28448, "kind": "bridge"},
-    # Vivekanandar Illam stands on the LAND side of Kamarajar Salai facing the sea (Nov 27: it sat on the
-    # beach side); "yaw" turns its curved front (-Z of LandmarkKit.vivekananda_house) to face east.
-    {"id": "vivekananda_house", "name": "Vivekananda House", "lat": 13.049054, "lon": 80.280319, "kind": "heritage", "yaw": -1.571},
+    # Vivekanandar Illam stands on the LAND side of Kamarajar Salai facing the sea; the model itself is in
+    # data/world/landmark_models.json (tools/art/make_marina.py).
+    {"id": "vivekananda_house", "name": "Vivekananda House", "lat": 13.049054, "lon": 80.280319, "kind": "model"},
     # kind "temple": drawn by the procedural model in data/world/landmark_models.json (make_landmarks.py).
     {"id": "kapaleeshwarar", "name": "Kapaleeshwarar Temple", "lat": 13.033807, "lon": 80.269876, "kind": "temple"},
     {"id": "chitrakulam_tank", "name": "Mylapore Temple Tank", "lat": 13.03354, "lon": 80.268701, "kind": "tank"},
