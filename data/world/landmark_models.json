@@ -3626,6 +3626,2730 @@
    ]
   },
   {
+   "x": -2946.911,
+   "z": -843.175,
+   "yaw": 1.944568,
+   "id": "city_ayyappan",
+   "glb": "res://assets/models/landmarks/city_ayyappan.glb",
+   "tris": 236,
+   "boxes": [
+    [
+     0.0,
+     2.5,
+     0.0,
+     18.0,
+     5.0,
+     14.0,
+     0.0
+    ],
+    [
+     -8.1,
+     1.0,
+     16.0,
+     9.8,
+     2.0,
+     0.4,
+     0.0
+    ],
+    [
+     8.1,
+     1.0,
+     16.0,
+     9.8,
+     2.0,
+     0.4,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     -2949.25,
+     -827.22
+    ],
+    [
+     -2959.47,
+     -853.29
+    ],
+    [
+     -2935.27,
+     -862.78
+    ],
+    [
+     -2925.04,
+     -836.71
+    ]
+   ],
+   "view": 320.0,
+   "clear_fill": [
+    [
+     -2933.46,
+     -828.04
+    ],
+    [
+     -2947.33,
+     -863.42
+    ],
+    [
+     -2911.96,
+     -877.29
+    ],
+    [
+     -2898.08,
+     -841.92
+    ]
+   ]
+  },
+  {
+   "x": -2929.177,
+   "z": -843.149,
+   "yaw": 1.944568,
+   "id": "city_ayyappan_board",
+   "glb": "res://assets/models/landmarks/city_ayyappan_board.glb",
+   "tris": 48,
+   "boxes": [
+    [
+     0.0,
+     1.2,
+     0.0,
+     4.8,
+     2.4,
+     0.3,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "view": 160.0,
+   "labels": [
+    [
+     0,
+     3.4,
+     0.13,
+     0.0,
+     "\u0b90\u0baf\u0baa\u0bcd\u0baa\u0ba9\u0bcd \u0b95\u0bcb\u0bb5\u0bbf\u0bb2\u0bcd\nAYYAPPAN TEMPLE",
+     0.326,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 1802.052,
+   "z": -595.97,
+   "yaw": 0.670729,
+   "id": "city_bharati_house",
+   "glb": "res://assets/models/landmarks/city_bharati_house.glb",
+   "tris": 224,
+   "boxes": [
+    [
+     0.0,
+     3.4,
+     0.0,
+     9.0,
+     6.8,
+     9.0,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     1793.93,
+     -596.55
+    ],
+    [
+     1803.33,
+     -604.01
+    ],
+    [
+     1812.04,
+     -593.04
+    ],
+    [
+     1802.63,
+     -585.58
+    ]
+   ],
+   "view": 320.0,
+   "clear_fill": [
+    [
+     1796.23,
+     -585.61
+    ],
+    [
+     1813.47,
+     -599.28
+    ],
+    [
+     1832.73,
+     -575.0
+    ],
+    [
+     1815.5,
+     -561.32
+    ]
+   ]
+  },
+  {
+   "x": 1806.403,
+   "z": -590.486,
+   "yaw": 0.670729,
+   "id": "city_bharati_house_board",
+   "glb": "res://assets/models/landmarks/city_bharati_house_board.glb",
+   "tris": 48,
+   "boxes": [
+    [
+     0.0,
+     1.2,
+     0.0,
+     4.8,
+     2.4,
+     0.3,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "view": 160.0,
+   "labels": [
+    [
+     0,
+     3.4,
+     0.13,
+     0.0,
+     "\u0baa\u0bbe\u0bb0\u0ba4\u0bbf\u0baf\u0bbe\u0bb0\u0bcd \u0ba8\u0bbf\u0ba9\u0bc8\u0bb5\u0bc1 \u0b87\u0bb2\u0bcd\u0bb2\u0bae\u0bcd\nBHARATHI MEMORIAL HOUSE",
+     0.199,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 1177.774,
+   "z": -1917.049,
+   "yaw": -2.547178,
+   "id": "city_christ_church",
+   "glb": "res://assets/models/landmarks/city_christ_church.glb",
+   "tris": 292,
+   "boxes": [
+    [
+     0.0,
+     3.5,
+     0.0,
+     13.0,
+     7.0,
+     20.0,
+     0.0
+    ],
+    [
+     -7.6,
+     1.0,
+     19.0,
+     8.8,
+     2.0,
+     0.4,
+     0.0
+    ],
+    [
+     7.6,
+     1.0,
+     19.0,
+     8.8,
+     2.0,
+     0.4,
+     0.0
+    ],
+    [
+     -3.6,
+     2.0,
+     19.0,
+     0.9,
+     4.0,
+     0.9,
+     0.0
+    ],
+    [
+     3.6,
+     2.0,
+     19.0,
+     0.9,
+     4.0,
+     0.9,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     1194.7,
+     -1915.22
+    ],
+    [
+     1173.16,
+     -1900.66
+    ],
+    [
+     1155.24,
+     -1927.17
+    ],
+    [
+     1176.78,
+     -1941.73
+    ]
+   ],
+   "view": 320.0,
+   "clear_fill": [
+    [
+     1187.09,
+     -1935.41
+    ],
+    [
+     1157.26,
+     -1915.25
+    ],
+    [
+     1135.98,
+     -1946.74
+    ],
+    [
+     1165.81,
+     -1966.9
+    ]
+   ]
+  },
+  {
+   "x": 1172.239,
+   "z": -1936.844,
+   "yaw": -2.547178,
+   "id": "city_christ_church_board",
+   "glb": "res://assets/models/landmarks/city_christ_church_board.glb",
+   "tris": 48,
+   "boxes": [
+    [
+     0.0,
+     1.2,
+     0.0,
+     4.8,
+     2.4,
+     0.3,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "view": 160.0,
+   "labels": [
+    [
+     0,
+     3.4,
+     0.13,
+     0.0,
+     "\u0b95\u0bbf\u0bb1\u0bbf\u0bb8\u0bcd\u0ba4\u0bc1 \u0b86\u0bb2\u0baf\u0bae\u0bcd\nCHRIST CHURCH",
+     0.326,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 772.414,
+   "z": -1649.566,
+   "yaw": -0.593557,
+   "id": "city_cinema_devi",
+   "glb": "res://assets/models/landmarks/city_cinema_devi.glb",
+   "tris": 442,
+   "boxes": [
+    [
+     0.0,
+     5.4,
+     0.0,
+     26.0,
+     10.8,
+     18.0,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     765.57,
+     -1666.24
+    ],
+    [
+     790.44,
+     -1649.47
+    ],
+    [
+     776.46,
+     -1628.74
+    ],
+    [
+     751.59,
+     -1645.52
+    ]
+   ],
+   "view": 320.0,
+   "clear_fill": [
+    [
+     750.8,
+     -1653.29
+    ],
+    [
+     783.96,
+     -1630.92
+    ],
+    [
+     765.5,
+     -1603.56
+    ],
+    [
+     732.34,
+     -1625.94
+    ]
+   ]
+  },
+  {
+   "x": 759.475,
+   "z": -1642.01,
+   "yaw": -0.593557,
+   "id": "city_cinema_devi_board",
+   "glb": "res://assets/models/landmarks/city_cinema_devi_board.glb",
+   "tris": 48,
+   "boxes": [
+    [
+     0.0,
+     1.2,
+     0.0,
+     4.8,
+     2.4,
+     0.3,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "view": 160.0,
+   "labels": [
+    [
+     0,
+     3.4,
+     0.13,
+     0.0,
+     "\u0ba4\u0bc7\u0bb5\u0b95\u0bbf \u0ba4\u0bbf\u0bb0\u0bc8\u0baf\u0bb0\u0b99\u0bcd\u0b95\u0bae\u0bcd\nDEVAKI CINEMAS",
+     0.269,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 433.78,
+   "z": -501.6,
+   "yaw": 0.733553,
+   "id": "city_cinema_wood",
+   "glb": "res://assets/models/landmarks/city_cinema_wood.glb",
+   "tris": 492,
+   "boxes": [
+    [
+     0.0,
+     5.4,
+     0.0,
+     22.0,
+     10.8,
+     18.0,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     417.8,
+     -500.66
+    ],
+    [
+     436.37,
+     -517.4
+    ],
+    [
+     451.77,
+     -500.31
+    ],
+    [
+     433.2,
+     -483.57
+    ]
+   ],
+   "view": 320.0,
+   "clear_fill": [
+    [
+     426.81,
+     -483.2
+    ],
+    [
+     452.8,
+     -506.63
+    ],
+    [
+     473.56,
+     -483.6
+    ],
+    [
+     447.56,
+     -460.17
+    ]
+   ]
+  },
+  {
+   "x": 436.651,
+   "z": -488.706,
+   "yaw": 0.733553,
+   "id": "city_cinema_wood_board",
+   "glb": "res://assets/models/landmarks/city_cinema_wood_board.glb",
+   "tris": 48,
+   "boxes": [
+    [
+     0.0,
+     1.2,
+     0.0,
+     4.8,
+     2.4,
+     0.3,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "view": 160.0,
+   "labels": [
+    [
+     0,
+     3.4,
+     0.13,
+     0.0,
+     "\u0bb5\u0ba9\u0bae\u0bbe\u0bb2\u0bbe \u0ba4\u0bbf\u0bb0\u0bc8\u0baf\u0bb0\u0b99\u0bcd\u0b95\u0bae\u0bcd\nVANAMALA CINEMAS",
+     0.254,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 1594.142,
+   "z": 667.8,
+   "yaw": -2.074049,
+   "id": "city_city_mall",
+   "glb": "res://assets/models/landmarks/city_city_mall.glb",
+   "tris": 684,
+   "boxes": [
+    [
+     0.0,
+     9.0,
+     0.0,
+     36.0,
+     18.0,
+     22.0,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     1614.06,
+     656.5
+    ],
+    [
+     1595.25,
+     690.67
+    ],
+    [
+     1571.6,
+     677.65
+    ],
+    [
+     1590.41,
+     643.48
+    ]
+   ],
+   "view": 320.0,
+   "clear_fill": [
+    [
+     1596.32,
+     641.03
+    ],
+    [
+     1572.69,
+     683.96
+    ],
+    [
+     1545.53,
+     669.01
+    ],
+    [
+     1569.16,
+     626.08
+    ]
+   ]
+  },
+  {
+   "x": 1585.45,
+   "z": 655.595,
+   "yaw": -2.074049,
+   "id": "city_city_mall_board",
+   "glb": "res://assets/models/landmarks/city_city_mall_board.glb",
+   "tris": 48,
+   "boxes": [
+    [
+     0.0,
+     1.2,
+     0.0,
+     4.8,
+     2.4,
+     0.3,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "view": 160.0,
+   "labels": [
+    [
+     0,
+     3.4,
+     0.13,
+     0.0,
+     "\u0ba8\u0b95\u0bb0 \u0bae\u0bc8\u0baf\u0bae\u0bcd\nCITY SQUARE MALL",
+     0.371,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 257.638,
+   "z": -1572.367,
+   "yaw": 3.016806,
+   "id": "city_connemara",
+   "glb": "res://assets/models/landmarks/city_connemara.glb",
+   "tris": 1402,
+   "boxes": [
+    [
+     0.0,
+     7.2,
+     0.0,
+     40.0,
+     14.4,
+     16.0,
+     0.0
+    ],
+    [
+     -13.6,
+     1.0,
+     17.0,
+     20.8,
+     2.0,
+     0.4,
+     0.0
+    ],
+    [
+     13.6,
+     1.0,
+     17.0,
+     20.8,
+     2.0,
+     0.4,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     281.32,
+     -1560.33
+    ],
+    [
+     231.71,
+     -1566.55
+    ],
+    [
+     235.2,
+     -1594.33
+    ],
+    [
+     284.81,
+     -1588.11
+    ]
+   ],
+   "view": 320.0,
+   "clear_fill": [
+    [
+     288.4,
+     -1576.57
+    ],
+    [
+     228.87,
+     -1584.04
+    ],
+    [
+     233.6,
+     -1621.74
+    ],
+    [
+     293.13,
+     -1614.28
+    ]
+   ]
+  },
+  {
+   "x": 266.266,
+   "z": -1588.922,
+   "yaw": 3.016806,
+   "id": "city_connemara_board",
+   "glb": "res://assets/models/landmarks/city_connemara_board.glb",
+   "tris": 48,
+   "boxes": [
+    [
+     0.0,
+     1.2,
+     0.0,
+     4.8,
+     2.4,
+     0.3,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "view": 160.0,
+   "labels": [
+    [
+     0,
+     3.4,
+     0.13,
+     0.0,
+     "\u0b95\u0ba9\u0bcd\u0ba9\u0bbf\u0b95\u0bbe \u0bb9\u0bcb\u0b9f\u0bcd\u0b9f\u0bb2\u0bcd\nKANNIGA HOTEL",
+     0.305,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 564.368,
+   "z": -1114.225,
+   "yaw": 2.479109,
+   "id": "city_express_mall",
+   "glb": "res://assets/models/landmarks/city_express_mall.glb",
+   "tris": 926,
+   "boxes": [
+    [
+     0.0,
+     9.0,
+     0.0,
+     44.0,
+     18.0,
+     24.0,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     575.29,
+     -1089.21
+    ],
+    [
+     537.45,
+     -1118.74
+    ],
+    [
+     556.52,
+     -1143.18
+    ],
+    [
+     594.36,
+     -1113.66
+    ]
+   ],
+   "view": 320.0,
+   "clear_fill": [
+    [
+     594.61,
+     -1105.85
+    ],
+    [
+     548.88,
+     -1141.52
+    ],
+    [
+     569.18,
+     -1167.54
+    ],
+    [
+     614.91,
+     -1131.87
+    ]
+   ]
+  },
+  {
+   "x": 579.642,
+   "z": -1123.237,
+   "yaw": 2.479109,
+   "id": "city_express_mall_board",
+   "glb": "res://assets/models/landmarks/city_express_mall_board.glb",
+   "tris": 48,
+   "boxes": [
+    [
+     0.0,
+     1.2,
+     0.0,
+     4.8,
+     2.4,
+     0.3,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "view": 160.0,
+   "labels": [
+    [
+     0,
+     3.4,
+     0.13,
+     0.0,
+     "\u0b8e\u0b95\u0bcd\u0bb8\u0bcd\u0baa\u0bcd\u0bb3\u0bcb\u0bb0\u0bcd \u0b85\u0bb5\u0bc6\u0ba9\u0bcd\u0baf\u0bc2\nEXPLORE AVENUE",
+     0.24,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 2604.991,
+   "z": -1639.84,
+   "yaw": 1.570796,
+   "id": "city_ezhilagam",
+   "glb": "res://assets/models/landmarks/city_ezhilagam.glb",
+   "tris": 3326,
+   "boxes": [
+    [
+     0.0,
+     6.6,
+     0.0,
+     46.0,
+     13.2,
+     16.0,
+     0.0
+    ],
+    [
+     -15.1,
+     1.0,
+     17.0,
+     23.8,
+     2.0,
+     0.4,
+     0.0
+    ],
+    [
+     15.1,
+     1.0,
+     17.0,
+     23.8,
+     2.0,
+     0.4,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     2595.99,
+     -1611.84
+    ],
+    [
+     2595.99,
+     -1667.84
+    ],
+    [
+     2623.99,
+     -1667.84
+    ],
+    [
+     2623.99,
+     -1611.84
+    ]
+   ],
+   "view": 320.0,
+   "clear_fill": [
+    [
+     2612.99,
+     -1606.84
+    ],
+    [
+     2612.99,
+     -1672.84
+    ],
+    [
+     2650.99,
+     -1672.84
+    ],
+    [
+     2650.99,
+     -1606.84
+    ]
+   ]
+  },
+  {
+   "x": 2622.491,
+   "z": -1633.34,
+   "yaw": 1.570796,
+   "id": "city_ezhilagam_board",
+   "glb": "res://assets/models/landmarks/city_ezhilagam_board.glb",
+   "tris": 48,
+   "boxes": [
+    [
+     0.0,
+     1.2,
+     0.0,
+     4.8,
+     2.4,
+     0.3,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "view": 160.0,
+   "labels": [
+    [
+     0,
+     3.4,
+     0.13,
+     0.0,
+     "\u0b8e\u0bb4\u0bbf\u0bb2\u0b95\u0bae\u0bcd\nEZHILAGAM",
+     0.38,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": -1373.333,
+   "z": -174.415,
+   "yaw": -1.410953,
+   "id": "city_gurudwara",
+   "glb": "res://assets/models/landmarks/city_gurudwara.glb",
+   "tris": 1506,
+   "boxes": [
+    [
+     0.0,
+     3.6,
+     0.0,
+     18.0,
+     7.2,
+     16.0,
+     0.0
+    ],
+    [
+     -7.1,
+     1.0,
+     12.0,
+     7.8,
+     2.0,
+     0.4,
+     0.0
+    ],
+    [
+     7.1,
+     1.0,
+     12.0,
+     7.8,
+     2.0,
+     0.4,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     -1366.44,
+     -188.19
+    ],
+    [
+     -1362.46,
+     -163.51
+    ],
+    [
+     -1386.15,
+     -159.69
+    ],
+    [
+     -1390.13,
+     -184.37
+    ]
+   ],
+   "view": 320.0,
+   "clear_fill": [
+    [
+     -1384.02,
+     -190.42
+    ],
+    [
+     -1378.45,
+     -155.86
+    ],
+    [
+     -1412.01,
+     -150.45
+    ],
+    [
+     -1417.58,
+     -185.01
+    ]
+   ]
+  },
+  {
+   "x": -1387.696,
+   "z": -178.683,
+   "yaw": -1.410953,
+   "id": "city_gurudwara_board",
+   "glb": "res://assets/models/landmarks/city_gurudwara_board.glb",
+   "tris": 48,
+   "boxes": [
+    [
+     0.0,
+     1.2,
+     0.0,
+     4.8,
+     2.4,
+     0.3,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "view": 160.0,
+   "labels": [
+    [
+     0,
+     3.4,
+     0.13,
+     0.0,
+     "\u0b95\u0bc1\u0bb0\u0bc1\u0ba4\u0bcd\u0bb5\u0bbe\u0bb0\u0bbe\nGURUDWARA SAHIB",
+     0.38,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 1926.939,
+   "z": -1884.302,
+   "yaw": -0.862905,
+   "id": "city_kalaivanar",
+   "glb": "res://assets/models/landmarks/city_kalaivanar.glb",
+   "tris": 1782,
+   "boxes": [
+    [
+     0.0,
+     6.3,
+     0.0,
+     36.0,
+     12.6,
+     22.0,
+     0.0
+    ],
+    [
+     -12.6,
+     1.0,
+     20.0,
+     18.8,
+     2.0,
+     0.4,
+     0.0
+    ],
+    [
+     12.6,
+     1.0,
+     20.0,
+     18.8,
+     2.0,
+     0.4,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     1921.1,
+     -1909.58
+    ],
+    [
+     1951.01,
+     -1874.63
+    ],
+    [
+     1925.18,
+     -1852.52
+    ],
+    [
+     1895.27,
+     -1887.47
+    ]
+   ],
+   "view": 320.0,
+   "clear_fill": [
+    [
+     1900.38,
+     -1898.42
+    ],
+    [
+     1936.79,
+     -1855.88
+    ],
+    [
+     1907.92,
+     -1831.17
+    ],
+    [
+     1871.51,
+     -1873.71
+    ]
+   ]
+  },
+  {
+   "x": 1907.138,
+   "z": -1875.911,
+   "yaw": -0.862905,
+   "id": "city_kalaivanar_board",
+   "glb": "res://assets/models/landmarks/city_kalaivanar_board.glb",
+   "tris": 48,
+   "boxes": [
+    [
+     0.0,
+     1.2,
+     0.0,
+     4.8,
+     2.4,
+     0.3,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "view": 160.0,
+   "labels": [
+    [
+     0,
+     3.4,
+     0.13,
+     0.0,
+     "\u0b95\u0bb2\u0bc8\u0bb5\u0bbe\u0ba3\u0bb0\u0bcd \u0b85\u0bb0\u0b99\u0bcd\u0b95\u0bae\u0bcd\nKALAIVANAR ARANGAM",
+     0.286,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": -2106.833,
+   "z": 166.2,
+   "yaw": 1.544994,
+   "id": "city_kamaraj_house",
+   "glb": "res://assets/models/landmarks/city_kamaraj_house.glb",
+   "tris": 264,
+   "boxes": [
+    [
+     0.0,
+     3.4,
+     0.0,
+     12.0,
+     6.8,
+     10.0,
+     0.0
+    ],
+    [
+     -6.6,
+     1.0,
+     14.0,
+     6.8,
+     2.0,
+     0.4,
+     0.0
+    ],
+    [
+     6.6,
+     1.0,
+     14.0,
+     6.8,
+     2.0,
+     0.4,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     -2113.11,
+     177.04
+    ],
+    [
+     -2112.55,
+     155.05
+    ],
+    [
+     -2090.55,
+     155.62
+    ],
+    [
+     -2091.12,
+     177.61
+    ]
+   ],
+   "view": 320.0,
+   "clear_fill": [
+    [
+     -2102.25,
+     182.32
+    ],
+    [
+     -2101.42,
+     150.33
+    ],
+    [
+     -2063.43,
+     151.31
+    ],
+    [
+     -2064.26,
+     183.3
+    ]
+   ]
+  },
+  {
+   "x": -2092.506,
+   "z": 173.072,
+   "yaw": 1.544994,
+   "id": "city_kamaraj_house_board",
+   "glb": "res://assets/models/landmarks/city_kamaraj_house_board.glb",
+   "tris": 48,
+   "boxes": [
+    [
+     0.0,
+     1.2,
+     0.0,
+     4.8,
+     2.4,
+     0.3,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "view": 160.0,
+   "labels": [
+    [
+     0,
+     3.4,
+     0.13,
+     0.0,
+     "\u0b95\u0bbe\u0bae\u0bb0\u0bbe\u0b9c\u0bb0\u0bcd \u0ba8\u0bbf\u0ba9\u0bc8\u0bb5\u0bc1 \u0b87\u0bb2\u0bcd\u0bb2\u0bae\u0bcd\nKAMARAJ MEMORIAL HOUSE",
+     0.208,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 1597.902,
+   "z": 1187.998,
+   "yaw": 1.796369,
+   "scale": 0.75,
+   "textured": true,
+   "id": "city_karaneeswarar",
+   "glb": "res://assets/models/landmarks/parthasarathy_gopuram.glb",
+   "tris": 7710,
+   "boxes": [
+    [
+     0.0,
+     3.0,
+     0.0,
+     12.5,
+     6.0,
+     8.4,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     1593.84,
+     1197.14
+    ],
+    [
+     1590.26,
+     1181.54
+    ],
+    [
+     1604.88,
+     1178.19
+    ],
+    [
+     1608.46,
+     1193.78
+    ]
+   ]
+  },
+  {
+   "x": 1605.579,
+   "z": 1192.392,
+   "yaw": 1.796369,
+   "id": "city_karaneeswarar_board",
+   "glb": "res://assets/models/landmarks/city_karaneeswarar_board.glb",
+   "tris": 48,
+   "boxes": [
+    [
+     0.0,
+     1.2,
+     0.0,
+     4.8,
+     2.4,
+     0.3,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "view": 160.0,
+   "labels": [
+    [
+     0,
+     3.4,
+     0.13,
+     0.0,
+     "\u0b95\u0bbe\u0bb0\u0ba3\u0bc0\u0bb8\u0bcd\u0bb5\u0bb0\u0bb0\u0bcd \u0b95\u0bcb\u0bb5\u0bbf\u0bb2\u0bcd\nKARANEESWARAR TEMPLE",
+     0.24,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": -460.405,
+   "z": -1738.519,
+   "yaw": 1.396352,
+   "id": "city_lalit_kala",
+   "glb": "res://assets/models/landmarks/city_lalit_kala.glb",
+   "tris": 384,
+   "boxes": [
+    [
+     0.0,
+     3.6,
+     0.0,
+     20.0,
+     7.2,
+     14.0,
+     0.0
+    ],
+    [
+     -8.6,
+     1.0,
+     16.0,
+     10.8,
+     2.0,
+     0.4,
+     0.0
+    ],
+    [
+     8.6,
+     1.0,
+     16.0,
+     10.8,
+     2.0,
+     0.4,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     -470.89,
+     -1725.13
+    ],
+    [
+     -465.68,
+     -1754.68
+    ],
+    [
+     -440.07,
+     -1750.17
+    ],
+    [
+     -445.28,
+     -1720.62
+    ]
+   ],
+   "view": 320.0,
+   "clear_fill": [
+    [
+     -456.98,
+     -1717.61
+    ],
+    [
+     -450.04,
+     -1757.0
+    ],
+    [
+     -412.62,
+     -1750.4
+    ],
+    [
+     -419.56,
+     -1711.01
+    ]
+   ]
+  },
+  {
+   "x": -445.283,
+   "z": -1729.254,
+   "yaw": 1.396352,
+   "id": "city_lalit_kala_board",
+   "glb": "res://assets/models/landmarks/city_lalit_kala_board.glb",
+   "tris": 48,
+   "boxes": [
+    [
+     0.0,
+     1.2,
+     0.0,
+     4.8,
+     2.4,
+     0.3,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "view": 160.0,
+   "labels": [
+    [
+     0,
+     3.4,
+     0.13,
+     0.0,
+     "\u0bb2\u0bb2\u0bbf\u0ba4\u0bcd \u0b95\u0bb2\u0bbe \u0b85\u0b95\u0bbe\u0b9f\u0bae\u0bbf\nLALIT KALA AKADEMI",
+     0.286,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 1944.165,
+   "z": 409.9,
+   "yaw": 1.590662,
+   "id": "city_lighthouse_station",
+   "glb": "res://assets/models/landmarks/city_lighthouse_station.glb",
+   "tris": 240,
+   "boxes": [
+    [
+     0.0,
+     4.0,
+     0.0,
+     30.0,
+     8.0,
+     10.0,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     1938.49,
+     426.52
+    ],
+    [
+     1937.84,
+     393.52
+    ],
+    [
+     1952.84,
+     393.22
+    ],
+    [
+     1953.49,
+     426.22
+    ]
+   ],
+   "view": 320.0,
+   "clear_fill": [
+    [
+     1949.59,
+     431.3
+    ],
+    [
+     1948.74,
+     388.31
+    ],
+    [
+     1979.73,
+     387.69
+    ],
+    [
+     1980.58,
+     430.68
+    ]
+   ]
+  },
+  {
+   "x": 1951.793,
+   "z": 416.25,
+   "yaw": 1.590662,
+   "id": "city_lighthouse_station_board",
+   "glb": "res://assets/models/landmarks/city_lighthouse_station_board.glb",
+   "tris": 48,
+   "boxes": [
+    [
+     0.0,
+     1.2,
+     0.0,
+     4.8,
+     2.4,
+     0.3,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "view": 160.0,
+   "labels": [
+    [
+     0,
+     3.4,
+     0.13,
+     0.0,
+     "\u0b95\u0bb2\u0b99\u0bcd\u0b95\u0bb0\u0bc8 \u0bb5\u0bbf\u0bb3\u0b95\u0bcd\u0b95\u0bae\u0bcd \u0ba8\u0bbf\u0bb2\u0bc8\u0baf\u0bae\u0bcd\nLIGHT HOUSE STATION",
+     0.19,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 402.465,
+   "z": 1202.653,
+   "yaw": 1.436771,
+   "id": "city_luz_church",
+   "glb": "res://assets/models/landmarks/city_luz_church.glb",
+   "tris": 288,
+   "boxes": [
+    [
+     0.0,
+     3.75,
+     0.0,
+     13.0,
+     7.5,
+     22.0,
+     0.0
+    ],
+    [
+     -7.1,
+     1.0,
+     20.0,
+     7.8,
+     2.0,
+     0.4,
+     0.0
+    ],
+    [
+     7.1,
+     1.0,
+     20.0,
+     7.8,
+     2.0,
+     0.4,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     388.97,
+     1212.94
+    ],
+    [
+     392.18,
+     1189.16
+    ],
+    [
+     425.87,
+     1193.7
+    ],
+    [
+     422.66,
+     1217.49
+    ]
+   ],
+   "view": 320.0,
+   "clear_fill": [
+    [
+     411.09,
+     1220.97
+    ],
+    [
+     415.64,
+     1187.28
+    ],
+    [
+     453.3,
+     1192.35
+    ],
+    [
+     448.75,
+     1226.05
+    ]
+   ]
+  },
+  {
+   "x": 421.913,
+   "z": 1211.834,
+   "yaw": 1.436771,
+   "id": "city_luz_church_board",
+   "glb": "res://assets/models/landmarks/city_luz_church_board.glb",
+   "tris": 48,
+   "boxes": [
+    [
+     0.0,
+     1.2,
+     0.0,
+     4.8,
+     2.4,
+     0.3,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "view": 160.0,
+   "labels": [
+    [
+     0,
+     3.4,
+     0.13,
+     0.0,
+     "\u0bb2\u0bb8\u0bcd \u0ba4\u0bc7\u0bb5\u0bbe\u0bb2\u0baf\u0bae\u0bcd\nLUZ CHURCH",
+     0.38,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 932.627,
+   "z": -1939.0,
+   "yaw": -1.314862,
+   "id": "city_makkah_mosque",
+   "glb": "res://assets/models/landmarks/city_makkah_mosque.glb",
+   "tris": 822,
+   "boxes": [
+    [
+     0.0,
+     3.6,
+     0.0,
+     15.0,
+     7.2,
+     14.0,
+     0.0
+    ],
+    [
+     -6.6,
+     1.0,
+     11.0,
+     6.8,
+     2.0,
+     0.4,
+     0.0
+    ],
+    [
+     6.6,
+     1.0,
+     11.0,
+     6.8,
+     2.0,
+     0.4,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     937.58,
+     -1951.67
+    ],
+    [
+     943.15,
+     -1930.38
+    ],
+    [
+     922.84,
+     -1925.07
+    ],
+    [
+     917.27,
+     -1946.35
+    ]
+   ],
+   "view": 320.0,
+   "clear_fill": [
+    [
+     921.8,
+     -1952.71
+    ],
+    [
+     929.91,
+     -1921.75
+    ],
+    [
+     897.98,
+     -1913.4
+    ],
+    [
+     889.88,
+     -1944.35
+    ]
+   ]
+  },
+  {
+   "x": 919.856,
+   "z": -1942.377,
+   "yaw": -1.314862,
+   "id": "city_makkah_mosque_board",
+   "glb": "res://assets/models/landmarks/city_makkah_mosque_board.glb",
+   "tris": 48,
+   "boxes": [
+    [
+     0.0,
+     1.2,
+     0.0,
+     4.8,
+     2.4,
+     0.3,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "view": 160.0,
+   "labels": [
+    [
+     0,
+     3.4,
+     0.13,
+     0.0,
+     "\u0bae\u0b95\u0bcd\u0b95\u0bbe \u0bae\u0b9a\u0bc2\u0ba4\u0bbf\nMAKKAH MOSQUE",
+     0.38,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 1721.54,
+   "z": -1964.96,
+   "yaw": -0.182068,
+   "id": "city_medical_college",
+   "glb": "res://assets/models/landmarks/city_medical_college.glb",
+   "tris": 2136,
+   "boxes": [
+    [
+     0.0,
+     7.2,
+     0.0,
+     34.0,
+     14.4,
+     16.0,
+     0.0
+    ],
+    [
+     -12.1,
+     1.0,
+     17.0,
+     17.8,
+     2.0,
+     0.4,
+     0.0
+    ],
+    [
+     12.1,
+     1.0,
+     17.0,
+     17.8,
+     2.0,
+     0.4,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     1701.53,
+     -1977.79
+    ],
+    [
+     1744.81,
+     -1969.83
+    ],
+    [
+     1739.74,
+     -1942.29
+    ],
+    [
+     1696.46,
+     -1950.26
+    ]
+   ],
+   "view": 320.0,
+   "clear_fill": [
+    [
+     1693.54,
+     -1961.98
+    ],
+    [
+     1746.65,
+     -1952.2
+    ],
+    [
+     1739.77,
+     -1914.83
+    ],
+    [
+     1686.66,
+     -1924.61
+    ]
+   ]
+  },
+  {
+   "x": 1711.979,
+   "z": -1948.926,
+   "yaw": -0.182068,
+   "id": "city_medical_college_board",
+   "glb": "res://assets/models/landmarks/city_medical_college_board.glb",
+   "tris": 48,
+   "boxes": [
+    [
+     0.0,
+     1.2,
+     0.0,
+     4.8,
+     2.4,
+     0.3,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "view": 160.0,
+   "labels": [
+    [
+     0,
+     3.4,
+     0.13,
+     0.0,
+     "\u0b85\u0bb0\u0b9a\u0bc1 \u0bae\u0bb0\u0bc1\u0ba4\u0bcd\u0ba4\u0bc1\u0bb5\u0b95\u0bcd \u0b95\u0bb2\u0bcd\u0bb2\u0bc2\u0bb0\u0bbf\nGOVERNMENT MEDICAL COLLEGE",
+     0.199,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": -341.948,
+   "z": -2270.394,
+   "yaw": -1.156142,
+   "id": "city_museum",
+   "glb": "res://assets/models/landmarks/city_museum.glb",
+   "tris": 2566,
+   "boxes": [
+    [
+     0.0,
+     5.0,
+     0.0,
+     38.0,
+     10.0,
+     14.0,
+     0.0
+    ],
+    [
+     -13.1,
+     1.0,
+     16.0,
+     19.8,
+     2.0,
+     0.4,
+     0.0
+    ],
+    [
+     13.1,
+     1.0,
+     16.0,
+     19.8,
+     2.0,
+     0.4,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     -344.3,
+     -2295.58
+    ],
+    [
+     -324.96,
+     -2251.65
+    ],
+    [
+     -348.75,
+     -2241.18
+    ],
+    [
+     -368.09,
+     -2285.11
+    ]
+   ],
+   "view": 320.0,
+   "clear_fill": [
+    [
+     -360.04,
+     -2294.12
+    ],
+    [
+     -336.67,
+     -2241.03
+    ],
+    [
+     -371.45,
+     -2225.72
+    ],
+    [
+     -394.82,
+     -2278.81
+    ]
+   ]
+  },
+  {
+   "x": -359.669,
+   "z": -2269.696,
+   "yaw": -1.156142,
+   "id": "city_museum_board",
+   "glb": "res://assets/models/landmarks/city_museum_board.glb",
+   "tris": 48,
+   "boxes": [
+    [
+     0.0,
+     1.2,
+     0.0,
+     4.8,
+     2.4,
+     0.3,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "view": 160.0,
+   "labels": [
+    [
+     0,
+     3.4,
+     0.13,
+     0.0,
+     "\u0b85\u0bb0\u0b9a\u0bc1 \u0b85\u0bb0\u0bc1\u0b99\u0bcd\u0b95\u0bbe\u0b9f\u0bcd\u0b9a\u0bbf\u0baf\u0b95\u0bae\u0bcd\nGOVERNMENT MUSEUM",
+     0.228,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": -2643.058,
+   "z": 1167.32,
+   "yaw": -2.183683,
+   "id": "city_natesan_park",
+   "glb": "res://assets/models/landmarks/city_natesan_park.glb",
+   "tris": 1038,
+   "boxes": [
+    [
+     -11.6,
+     1.0,
+     18.0,
+     16.8,
+     2.0,
+     0.4,
+     0.0
+    ],
+    [
+     11.6,
+     1.0,
+     18.0,
+     16.8,
+     2.0,
+     0.4,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     -2615.44,
+     1161.07
+    ],
+    [
+     -2639.6,
+     1195.43
+    ],
+    [
+     -2673.13,
+     1171.84
+    ],
+    [
+     -2648.97,
+     1137.49
+    ]
+   ],
+   "view": 320.0,
+   "clear_fill": [
+    [
+     -2642.83,
+     1135.7
+    ],
+    [
+     -2672.74,
+     1178.23
+    ],
+    [
+     -2698.1,
+     1160.4
+    ],
+    [
+     -2668.18,
+     1117.87
+    ]
+   ]
+  },
+  {
+   "x": -2656.088,
+   "z": 1150.211,
+   "yaw": -2.183683,
+   "id": "city_natesan_park_board",
+   "glb": "res://assets/models/landmarks/city_natesan_park_board.glb",
+   "tris": 48,
+   "boxes": [
+    [
+     0.0,
+     1.2,
+     0.0,
+     4.8,
+     2.4,
+     0.3,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "view": 160.0,
+   "labels": [
+    [
+     0,
+     3.4,
+     0.13,
+     0.0,
+     "\u0ba8\u0b9f\u0bc7\u0b9a\u0ba9\u0bcd \u0baa\u0bc2\u0b99\u0bcd\u0b95\u0bbe\nNATESAN PARK",
+     0.351,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 2188.055,
+   "z": 753.44,
+   "yaw": 1.570796,
+   "id": "city_police_hq",
+   "glb": "res://assets/models/landmarks/city_police_hq.glb",
+   "tris": 1554,
+   "boxes": [
+    [
+     0.0,
+     5.4,
+     0.0,
+     56.0,
+     10.8,
+     14.0,
+     0.0
+    ],
+    [
+     -17.6,
+     1.0,
+     16.0,
+     28.8,
+     2.0,
+     0.4,
+     0.0
+    ],
+    [
+     17.6,
+     1.0,
+     16.0,
+     28.8,
+     2.0,
+     0.4,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     2180.06,
+     786.44
+    ],
+    [
+     2180.06,
+     720.44
+    ],
+    [
+     2206.06,
+     720.44
+    ],
+    [
+     2206.06,
+     786.44
+    ]
+   ],
+   "view": 320.0,
+   "clear_fill": [
+    [
+     2195.06,
+     791.44
+    ],
+    [
+     2195.06,
+     715.44
+    ],
+    [
+     2233.06,
+     715.44
+    ],
+    [
+     2233.06,
+     791.44
+    ]
+   ]
+  },
+  {
+   "x": 2204.555,
+   "z": 759.94,
+   "yaw": 1.570796,
+   "id": "city_police_hq_board",
+   "glb": "res://assets/models/landmarks/city_police_hq_board.glb",
+   "tris": 48,
+   "boxes": [
+    [
+     0.0,
+     1.2,
+     0.0,
+     4.8,
+     2.4,
+     0.3,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "view": 160.0,
+   "labels": [
+    [
+     0,
+     3.4,
+     0.13,
+     0.0,
+     "\u0b95\u0bbe\u0bb5\u0bb2\u0bcd\u0ba4\u0bc1\u0bb1\u0bc8 \u0ba4\u0bb2\u0bc8\u0bae\u0bc8\u0baf\u0b95\u0bae\u0bcd\nDGP OFFICE",
+     0.24,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 2566.74,
+   "z": -1427.477,
+   "yaw": 1.364204,
+   "id": "city_pwd",
+   "glb": "res://assets/models/landmarks/city_pwd.glb",
+   "tris": 3190,
+   "boxes": [
+    [
+     0.0,
+     5.0,
+     0.0,
+     50.0,
+     10.0,
+     14.0,
+     0.0
+    ],
+    [
+     -16.1,
+     1.0,
+     16.0,
+     25.8,
+     2.0,
+     0.4,
+     0.0
+    ],
+    [
+     16.1,
+     1.0,
+     16.0,
+     25.8,
+     2.0,
+     0.4,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     2460.76,
+     -1419.04
+    ],
+    [
+     2473.06,
+     -1477.76
+    ],
+    [
+     2590.51,
+     -1453.15
+    ],
+    [
+     2578.2,
+     -1394.42
+    ]
+   ],
+   "view": 320.0,
+   "clear_fill": [
+    [
+     2566.41,
+     -1391.79
+    ],
+    [
+     2580.77,
+     -1460.3
+    ],
+    [
+     2617.96,
+     -1452.5
+    ],
+    [
+     2603.6,
+     -1383.99
+    ]
+   ]
+  },
+  {
+   "x": 2581.556,
+   "z": -1417.731,
+   "yaw": 1.364204,
+   "id": "city_pwd_board",
+   "glb": "res://assets/models/landmarks/city_pwd_board.glb",
+   "tris": 48,
+   "boxes": [
+    [
+     0.0,
+     1.2,
+     0.0,
+     4.8,
+     2.4,
+     0.3,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "view": 160.0,
+   "labels": [
+    [
+     0,
+     3.4,
+     0.13,
+     0.0,
+     "\u0baa\u0bca\u0ba4\u0bc1\u0baa\u0bcd\u0baa\u0ba3\u0bbf\u0ba4\u0bcd \u0ba4\u0bc1\u0bb1\u0bc8\nPUBLIC WORKS DEPARTMENT",
+     0.258,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 2167.989,
+   "z": 443.2,
+   "yaw": 1.570796,
+   "id": "city_queen_marys",
+   "glb": "res://assets/models/landmarks/city_queen_marys.glb",
+   "tris": 936,
+   "boxes": [
+    [
+     0.0,
+     4.8,
+     0.0,
+     36.0,
+     9.6,
+     13.0,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     2160.49,
+     463.2
+    ],
+    [
+     2160.49,
+     423.2
+    ],
+    [
+     2178.49,
+     423.2
+    ],
+    [
+     2178.49,
+     463.2
+    ]
+   ],
+   "view": 320.0,
+   "clear_fill": [
+    [
+     2174.49,
+     468.2
+    ],
+    [
+     2174.49,
+     418.2
+    ],
+    [
+     2205.49,
+     418.2
+    ],
+    [
+     2205.49,
+     468.2
+    ]
+   ]
+  },
+  {
+   "x": 2176.989,
+   "z": 449.7,
+   "yaw": 1.570796,
+   "id": "city_queen_marys_board",
+   "glb": "res://assets/models/landmarks/city_queen_marys_board.glb",
+   "tris": 48,
+   "boxes": [
+    [
+     0.0,
+     1.2,
+     0.0,
+     4.8,
+     2.4,
+     0.3,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "view": 160.0,
+   "labels": [
+    [
+     0,
+     3.4,
+     0.13,
+     0.0,
+     "\u0b87\u0bb0\u0bbe\u0ba3\u0bbf \u0bae\u0bc7\u0bb0\u0bbf \u0b95\u0bb2\u0bcd\u0bb2\u0bc2\u0bb0\u0bbf\nQUEEN MARY'S COLLEGE",
+     0.254,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": -2518.589,
+   "z": 621.857,
+   "yaw": -1.09379,
+   "id": "city_raghavendra",
+   "glb": "res://assets/models/landmarks/city_raghavendra.glb",
+   "tris": 480,
+   "boxes": [
+    [
+     0.0,
+     3.6,
+     0.0,
+     14.0,
+     7.2,
+     12.0,
+     0.0
+    ],
+    [
+     -7.1,
+     1.0,
+     15.0,
+     7.8,
+     2.0,
+     0.4,
+     0.0
+    ],
+    [
+     7.1,
+     1.0,
+     15.0,
+     7.8,
+     2.0,
+     0.4,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     -2517.88,
+     607.98
+    ],
+    [
+     -2506.86,
+     629.3
+    ],
+    [
+     -2528.18,
+     640.32
+    ],
+    [
+     -2539.2,
+     619.0
+    ]
+   ],
+   "view": 320.0,
+   "clear_fill": [
+    [
+     -2531.72,
+     609.51
+    ],
+    [
+     -2516.11,
+     639.71
+    ],
+    [
+     -2549.87,
+     657.16
+    ],
+    [
+     -2565.48,
+     626.96
+    ]
+   ]
+  },
+  {
+   "x": -2535.343,
+   "z": 623.199,
+   "yaw": -1.09379,
+   "id": "city_raghavendra_board",
+   "glb": "res://assets/models/landmarks/city_raghavendra_board.glb",
+   "tris": 48,
+   "boxes": [
+    [
+     0.0,
+     1.2,
+     0.0,
+     4.8,
+     2.4,
+     0.3,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "view": 160.0,
+   "labels": [
+    [
+     0,
+     3.4,
+     0.13,
+     0.0,
+     "\u0bb8\u0bcd\u0bb0\u0bc0 \u0bb0\u0bbe\u0b95\u0bb5\u0bc7\u0ba8\u0bcd\u0ba4\u0bbf\u0bb0 \u0bae\u0b9f\u0bae\u0bcd\nSRI RAGHAVENDRA MUTT",
+     0.228,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 197.0,
+   "z": -1318.5,
+   "yaw": -1.05,
+   "id": "city_spencer_board",
+   "glb": "res://assets/models/landmarks/city_spencer_board.glb",
+   "tris": 48,
+   "boxes": [
+    [
+     0.0,
+     1.2,
+     0.0,
+     4.8,
+     2.4,
+     0.3,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "view": 160.0,
+   "labels": [
+    [
+     0,
+     3.4,
+     0.13,
+     0.0,
+     "\u0bb8\u0bcd\u0baa\u0bc6\u0ba9\u0bcd\u0b9f\u0bcd\u0bb0\u0bb2\u0bcd \u0baa\u0bbf\u0bb3\u0bbe\u0b9a\u0bbe\nSPENDRAL PLAZA",
+     0.3,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 2590.924,
+   "z": -1761.72,
+   "yaw": 1.570796,
+   "id": "city_university",
+   "glb": "res://assets/models/landmarks/city_university.glb",
+   "tris": 2184,
+   "boxes": [
+    [
+     0.0,
+     5.0,
+     0.0,
+     34.0,
+     10.0,
+     18.0,
+     0.0
+    ],
+    [
+     -12.1,
+     1.0,
+     18.0,
+     17.8,
+     2.0,
+     0.4,
+     0.0
+    ],
+    [
+     12.1,
+     1.0,
+     18.0,
+     17.8,
+     2.0,
+     0.4,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     2580.92,
+     -1739.72
+    ],
+    [
+     2580.92,
+     -1783.72
+    ],
+    [
+     2610.92,
+     -1783.72
+    ],
+    [
+     2610.92,
+     -1739.72
+    ]
+   ],
+   "view": 320.0,
+   "clear_fill": [
+    [
+     2599.92,
+     -1734.72
+    ],
+    [
+     2599.92,
+     -1788.72
+    ],
+    [
+     2637.92,
+     -1788.72
+    ],
+    [
+     2637.92,
+     -1734.72
+    ]
+   ]
+  },
+  {
+   "x": 2609.424,
+   "z": -1755.22,
+   "yaw": 1.570796,
+   "id": "city_university_board",
+   "glb": "res://assets/models/landmarks/city_university_board.glb",
+   "tris": 48,
+   "boxes": [
+    [
+     0.0,
+     1.2,
+     0.0,
+     4.8,
+     2.4,
+     0.3,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "view": 160.0,
+   "labels": [
+    [
+     0,
+     3.4,
+     0.13,
+     0.0,
+     "\u0b9a\u0bc6\u0ba9\u0bcd\u0ba9\u0bc8\u0baa\u0bcd \u0baa\u0bb2\u0bcd\u0b95\u0bb2\u0bc8\u0b95\u0bcd\u0b95\u0bb4\u0b95\u0bae\u0bcd\nUNIVERSITY OF MADRAS",
+     0.208,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": -1857.035,
+   "z": -556.351,
+   "yaw": 1.649229,
+   "id": "city_valluvar_hall",
+   "glb": "res://assets/models/landmarks/city_valluvar_hall.glb",
+   "tris": 2048,
+   "boxes": [
+    [
+     0.0,
+     4.6,
+     0.0,
+     60.0,
+     9.2,
+     20.0,
+     0.0
+    ],
+    [
+     -18.6,
+     1.0,
+     19.0,
+     30.8,
+     2.0,
+     0.4,
+     0.0
+    ],
+    [
+     18.6,
+     1.0,
+     19.0,
+     30.8,
+     2.0,
+     0.4,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     -1865.26,
+     -520.6
+    ],
+    [
+     -1870.74,
+     -590.38
+    ],
+    [
+     -1838.84,
+     -592.89
+    ],
+    [
+     -1833.36,
+     -523.1
+    ]
+   ],
+   "view": 320.0,
+   "clear_fill": [
+    [
+     -1843.93,
+     -517.26
+    ],
+    [
+     -1850.2,
+     -597.01
+    ],
+    [
+     -1812.32,
+     -599.99
+    ],
+    [
+     -1806.05,
+     -520.23
+    ]
+   ]
+  },
+  {
+   "x": -1837.086,
+   "z": -551.398,
+   "yaw": 1.649229,
+   "id": "city_valluvar_hall_board",
+   "glb": "res://assets/models/landmarks/city_valluvar_hall_board.glb",
+   "tris": 48,
+   "boxes": [
+    [
+     0.0,
+     1.2,
+     0.0,
+     4.8,
+     2.4,
+     0.3,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "view": 160.0,
+   "labels": [
+    [
+     0,
+     3.4,
+     0.13,
+     0.0,
+     "\u0bb5\u0bb3\u0bcd\u0bb3\u0bc1\u0bb5\u0bb0\u0bcd \u0b95\u0bcb\u0b9f\u0bcd\u0b9f\u0bae\u0bcd \u0b85\u0bb0\u0b99\u0bcd\u0b95\u0bae\u0bcd\nVALLUVAR KOTTAM HALL",
+     0.19,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
+   "x": 1192.374,
+   "z": -2011.171,
+   "yaw": 1.095647,
+   "id": "city_warwick",
+   "glb": "res://assets/models/landmarks/city_warwick.glb",
+   "tris": 408,
+   "boxes": [
+    [
+     0.0,
+     4.2,
+     0.0,
+     16.0,
+     8.4,
+     16.0,
+     0.0
+    ]
+   ],
+   "clear": [
+    [
+     1180.02,
+     -2006.84
+    ],
+    [
+     1188.72,
+     -2023.74
+    ],
+    [
+     1207.39,
+     -2014.13
+    ],
+    [
+     1198.7,
+     -1997.23
+    ]
+   ],
+   "view": 320.0,
+   "clear_fill": [
+    [
+     1192.85,
+     -1994.62
+    ],
+    [
+     1206.12,
+     -2020.41
+    ],
+    [
+     1233.69,
+     -2006.22
+    ],
+    [
+     1220.42,
+     -1980.44
+    ]
+   ]
+  },
+  {
+   "x": 1199.194,
+   "z": -2001.477,
+   "yaw": 1.095647,
+   "id": "city_warwick_board",
+   "glb": "res://assets/models/landmarks/city_warwick_board.glb",
+   "tris": 48,
+   "boxes": [
+    [
+     0.0,
+     1.2,
+     0.0,
+     4.8,
+     2.4,
+     0.3,
+     0.0
+    ]
+   ],
+   "clear": [],
+   "view": 160.0,
+   "labels": [
+    [
+     0,
+     3.4,
+     0.13,
+     0.0,
+     "\u0baa\u0bb4\u0bc8\u0baf \u0bae\u0bbf\u0ba9\u0bcd \u0ba4\u0bbf\u0bb0\u0bc8\u0baf\u0bb0\u0b99\u0bcd\u0b95\u0bae\u0bcd\nELECTRIC THEATRE",
+     0.218,
+     "ffdc78"
+    ]
+   ]
+  },
+  {
    "x": -1912.684,
    "z": 383.164,
    "yaw": -2.628375,

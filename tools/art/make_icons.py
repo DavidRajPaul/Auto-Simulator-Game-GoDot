@@ -44,7 +44,7 @@ def ground(cx: float, cz: float) -> np.ndarray:
             path = mm.WORLD / "chunks" / f"c_{i}_{j}.json"
             if not path.exists():
                 continue
-            surf = json.loads(path.read_text())["surf"]
+            surf = json.loads(path.read_text()).get("surf", {})
             for key in ("road", "junction", "walk"):
                 if surf.get(key):
                     v = np.array(surf[key]["v"], float).reshape(-1, 2)
