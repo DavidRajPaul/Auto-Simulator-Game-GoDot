@@ -932,6 +932,7 @@ MAP_DROP_PIN_FIRST,Drop a pin on the map first,முதலில் வரை�
 NAV_QUEUED_RIDE,Rider on board. Your route starts after the drop-off.,பயணி உள்ளார். இறக்கிய பிறகு உன் வழி ஆரம்பிம்.
 NAV_BLOCKED_MISSION,Finish the side quest first.,முதலில் பக்கக் கதையை முடி.
 DAILY_REMINDER,Daily reminder,டெய்லி நினைவூட்டல்
+SHARE_USAGE,Share usage data,பயன்பாட்டுத் தகவலைப் பகிர்
 REMINDER_TEST,Test reminder in 1 min,1 நிமிடத்தில் சோதனை நினைவூட்டல்
 REMINDER_ASK_TITLE,Daily reminder?,டெய்லி நினைவூட்டல் வேணுமா?
 REMINDER_ASK_BODY,Get daily reminders about your bonus and new rides. Reminders stop after a week away.,"டெய்லி போனஸ், புதிய சவாரிகள் பற்றி தினமும் நினைவூட்டுவோம். ஒரு வாரத்துக்குப் பிறகு நினைவூட்டல் நின்றுவிடும்."

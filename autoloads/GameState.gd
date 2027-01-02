@@ -132,7 +132,7 @@ var day_stats: Dictionary = {"earned": 0, "rides": 0, "fuel_spent": 0, "repairs"
 
 var settings: Dictionary = {"control_scheme": 1, "controls_v2": true, "graphics": 1, "language": "en", "master_volume": 0.9, "engine_volume": 0.8,
 	"vibration": true, "guidance_arrow": true, "first_ride_step": 0, "first_ride_done": false, "auto_reverse": true,
-	"daily_reminder": true, "reminder_asked": false, "traffic_fines": FINES_ON,
+	"daily_reminder": true, "reminder_asked": false, "share_usage": true, "traffic_fines": FINES_ON,
 	"frame_rate": 0, "perf_overlay": false,
 	"driver_towel": false}
 

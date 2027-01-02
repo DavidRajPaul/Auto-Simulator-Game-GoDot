@@ -26,6 +26,7 @@ GameState="*res://autoloads/GameState.gd"
 FrameGuard="*res://autoloads/FrameGuard.gd"
 QuestAssets="*res://autoloads/QuestAssets.gd"
 CrashReporter="*res://autoloads/CrashReporter.gd"
+Analytics="*res://autoloads/Analytics.gd"
 AdMonetizationManager="*res://autoloads/AdMonetizationManager.gd"
 DailyReminder="*res://autoloads/DailyReminder.gd"
 
@@ -41,6 +42,15 @@ window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=4
+
+[firebase]
+
+; Values from the Firebase console (public client values). Empty = analytics left out of the build.
+android/app_id="1:724583108183:android:284d297580e35f9003dd12"
+android/api_key="AIzaSyCR7Zr_Gve09GagAaZHWUi3ZEyt_U1p4c0"
+android/sender_id="724583108183"
+android/project_id="namma-auto-4c118"
+android/ad_id=false
 
 [input]
 
@@ -179,4 +189,4 @@ export/convert_text_resources_to_binary=false
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/namma_reminder/plugin.cfg", "res://addons/AdmobPlugin/plugin.cfg", "res://addons/namma_map_preview/plugin.cfg")
+enabled=PackedStringArray("res://addons/namma_reminder/plugin.cfg", "res://addons/AdmobPlugin/plugin.cfg", "res://addons/firebase/plugin.cfg", "res://addons/namma_map_preview/plugin.cfg")
