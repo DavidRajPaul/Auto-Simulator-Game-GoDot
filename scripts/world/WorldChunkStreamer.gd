@@ -426,6 +426,7 @@ func _ready() -> void:
 		shop_people = ShopPeople.new() # one draw call: shopkeepers and customers near the camera
 		shop_people.world = self
 		add_child(shop_people)
+	add_child(Viaduct.new()) # the elevated MRTS line and its trains (data/world/viaduct.json)
 	# The owner's hand-placed buildings (scenes/world/hand_placed_buildings.tscn, docs/EDITOR_MAP.md):
 	# loaded once here, before the first chunk, so their footprints are in every chunk's walk mask.
 	hand_placed = HandPlacedBuildings.new()
