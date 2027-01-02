@@ -36,14 +36,14 @@ IRON = (30, 32, 34)
 GREEN = (44, 66, 54)
 GLOBE = (252, 238, 200)
 WATER = (58, 150, 190)
-BLUE = (36, 86, 150)
+BLUE = (30, 96, 176)
 
 graph = json.loads((WORLD / "road_graph.json").read_text())
 EDGES = [e for e in graph["edges"] if e["n"] == ROAD]
 
 
 # ------------------------------------------------------------ the road
-def kerbs(z: float) -> tuple[float, float]:
+def kerbs(z: float, reach: float = 60.0) -> tuple[float, float]:
     """West and east kerb x of Kamarajar Salai (both carriageways) at world z."""
     lo, hi = math.inf, -math.inf
     for e in EDGES:
@@ -52,7 +52,10 @@ def kerbs(z: float) -> tuple[float, float]:
                 x = a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1])
                 lo, hi = min(lo, x - e["w"] / 2), max(hi, x + e["w"] / 2)
     if lo > hi:
-        raise ValueError(f"no {ROAD} at z={z}")
+        if reach <= 0.0:
+            raise ValueError(f"no {ROAD} at z={z}")
+        a, b = kerbs(z - 20.0, reach - 20.0), kerbs(z + 20.0, reach - 20.0)  # across a junction gap
+        return (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
     return lo, hi
 
 
@@ -380,6 +383,165 @@ def label(x: float, y: float, z: float, text: str, height: float, colour: str = 
     return [x, y, z, yaw, text, height, colour]
 
 
+# ------------------------------------------------------------ frontages and barricades
+# Street View (2 Jan 2027): a stone-post and two-pipe guard rail on both kerbs the whole way,
+# black gold-tipped iron fencing behind the land-side footpath where no building stands, a white
+# pillar wall in the south, blue Metro works hoardings on the sea side and trees behind the rail.
+RAIL_Z = (-2085.0, 1100.0)
+METRO_Z = (380.0, 1050.0)
+WHITE_WALL_Z = (760.0, 1000.0)
+FENCE_Z = (-2060.0, WHITE_WALL_Z[1])
+FENCE_SKIP = ((-1550.0, -1445.0), (-1282.0, -1102.0), (-42.0, 42.0), (144.0, 276.0))  # their own walls
+ENTRANCES = {"sea": ((-1861.0, 13.0), (-1751.0, 6.0), (-1107.0, 6.0), (-359.4, 5.0)),
+             "land": ((-1190.0, 6.0), (210.0, 6.0), (2.0, 5.0))}
+TREE_MARK = 77
+PIPE = (172, 176, 180)
+POST = (168, 164, 152)
+BLUE = (30, 96, 176)
+ORANGE = (224, 96, 28)
+YELLOW = (232, 184, 24)
+BLACK = (20, 20, 20)
+SIDE_ROADS = [(a, b, e["w"] / 2) for e in graph["edges"] if e["n"] != ROAD
+              for a, b in zip(e["pts"], e["pts"][1:]) if max(a[0], b[0]) > 2000 and min(a[0], b[0]) < 2900]
+
+
+def seg_dist(x: float, z: float, a, b) -> float:
+    dx, dz = b[0] - a[0], b[1] - a[1]
+    t = max(0.0, min(1.0, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz or 1.0)))
+    return math.hypot(x - a[0] - t * dx, z - a[1] - t * dz)
+
+
+def is_open(side: str, z: float, off: float) -> bool:
+    """False where a side road or an entrance needs the edge left open."""
+    if any(abs(z - at) < half + 1.5 for at, half in ENTRANCES[side]):
+        return False
+    x, wz, _ = spot(side, z, off)
+    return not any(seg_dist(x, wz, a, b) < half + 2.0 for a, b, half in SIDE_ROADS)
+
+
+def buildings_by_road() -> list[tuple[float, float, float, float]]:
+    out = []
+    for path in (WORLD / "chunks").glob("*.json"):
+        for b in json.loads(path.read_text()).get("blds", []):
+            xs, zs = b["p"][0::2], b["p"][1::2]
+            if max(xs) > 2000 and min(xs) < 2900:
+                out.append((min(xs), max(xs), min(zs), max(zs)))
+    return out
+
+
+def run(m: LM, kind: str, a: tuple, b: tuple) -> None:
+    """One 3 m bay of an edge between two local points."""
+    dx, dz = b[0] - a[0], b[1] - a[1]
+    ln = math.hypot(dx, dz)
+    m.push((a[0], 0, a[1]), math.atan2(-dz, dx))
+    mid = ln / 2
+    if kind == "rail":
+        m.cbox((0, 0.45, 0), (0.26, 0.9, 0.26), POST)
+        m.cbox((0, 0.94, 0), (0.34, 0.09, 0.34), WHITE)
+        for y in (0.45, 0.78):
+            m.bar((0, y, 0), (ln, y, 0), 0.045, PIPE, 4)
+        m.collider((mid, 0.5, 0), (ln, 1.0, 0.24))
+    elif kind == "iron":
+        m.cbox((mid, 0.25, 0), (ln, 0.5, 0.35), STONE)
+        m.cbox((0, 1.15, 0), (0.45, 2.3, 0.45), STONE)
+        m.cbox((0, 2.36, 0), (0.6, 0.14, 0.6), CREAM)
+        for y in (0.75, 1.9):
+            m.cbox((mid, y, 0), (ln, 0.08, 0.06), IRON)
+        for k in range(1, int(ln / 0.46)):
+            m.bar((k * 0.46, 0.5, 0), (k * 0.46, 2.1, 0), 0.028, IRON, 3)
+            if k % 2:
+                m.prism(3, 0.065, 0.0, 2.1, 2.3, GOLD, top=False, cx=k * 0.46)
+        m.collider((mid, 1.1, 0), (ln, 2.2, 0.35))
+    elif kind == "white":
+        m.cbox((mid, 0.3, 0), (ln, 0.6, 0.35), WHITE)
+        m.cbox((0, 1.6, 0), (0.5, 3.2, 0.5), WHITE)
+        m.cbox((0, 3.28, 0), (0.68, 0.16, 0.68), CREAM)
+        for y in (0.9, 2.2):
+            m.cbox((mid, y, 0), (ln, 0.08, 0.06), IRON)
+        for k in range(1, int(ln / 0.5)):
+            m.bar((k * 0.5, 0.6, 0), (k * 0.5, 2.4, 0), 0.028, IRON, 3)
+        m.collider((mid, 1.2, 0), (ln, 2.4, 0.35))
+    else:  # Metro works hoarding
+        m.cbox((mid, 1.25, 0), (ln - 0.06, 2.1, 0.12), BLUE)
+        m.cbox((mid, 2.4, 0), (ln - 0.06, 0.24, 0.16), ORANGE)
+        for k in range(6):
+            m.cbox(((k + 0.5) * ln / 6, 0.12, 0), (ln / 6, 0.24, 0.18), YELLOW if k % 2 else BLACK)
+        m.cbox((0, 1.35, 0), (0.1, 2.7, 0.18), PIPE)
+        m.collider((mid, 1.25, 0), (ln, 2.5, 0.2))
+    m.pop()
+
+
+def edge_pieces(name: str, side: str, off: float, kind: str, z0: float, z1: float, wanted, view: float) -> None:
+    """The edge in 150 m pieces (far ones are culled), skipping the bays `wanted` turns down."""
+    for n, start in enumerate(np.arange(z0, z1, 150.0)):
+        end = min(float(start) + 150.0, z1)
+        ox, oz, yaw = spot(side, (float(start) + end) / 2, off)
+        m, names = LM(), []
+        zs = [float(v) for v in np.arange(start, end, 3.0)] + [end]
+        for za, zb in zip(zs, zs[1:]):
+            if zb - za < 1.0 or not wanted((za + zb) / 2):
+                continue
+            a, b = (to_local(*spot(side, z, off)[:2], ox, oz, yaw) for z in (za, zb))
+            if side == "land":
+                a, b = b, a
+            run(m, kind, a, b)
+            if kind == "metro" and int(za / 3) % 9 == 0:
+                nx, nz = a[1] - b[1], b[0] - a[0]  # square to this bay, then turned to the road side
+                ln = math.copysign(math.hypot(nx, nz), nz)
+                nx, nz = nx / ln, nz / ln
+                names.append(label((a[0] + b[0]) / 2 + nx * 0.14, 1.55, (a[1] + b[1]) / 2 + nz * 0.14,
+                                   "சென்னை மெட்ரோ ரயில்\nCHENNAI METRO RAIL", 0.34, "ffffff", math.atan2(nx, nz)))
+        if m.boxes:
+            extra = {"labels": names} if names else {}
+            code(f"marina_{name}_{n:02d}", m, ox, oz, yaw, view=view, **extra)
+
+
+def edges() -> None:
+    blds = buildings_by_road()
+
+    def built(z: float) -> bool:
+        w, _ = kerbs(z)
+        return any(z0 - 1.0 < z < z1 + 1.0 and x0 < w - 0.5 and x1 > w - 14.0 for x0, x1, z0, z1 in blds)
+
+    def metro(z: float) -> bool:
+        return METRO_Z[0] <= z <= METRO_Z[1]
+
+    edge_pieces("rail_sea", "sea", 0.35, "rail", *RAIL_Z, lambda z: not metro(z) and is_open("sea", z, 0.35), 200.0)
+    edge_pieces("rail_land", "land", 0.35, "rail", *RAIL_Z, lambda z: is_open("land", z, 0.35), 200.0)
+    edge_pieces("metro", "sea", 0.7, "metro", *METRO_Z, lambda z: is_open("sea", z, 0.7), 300.0)
+    # No invented shops between the works hoarding and the beach.
+    next(m for m in models if m["id"] == "marina_metro_00")["clear_fill"] = strip("sea", 290.0, 1150.0, 45.0)
+    edge_pieces("iron", "land", 3.2, "iron", *FENCE_Z,
+                lambda z: not any(a <= z <= b for a, b in FENCE_SKIP) and not WHITE_WALL_Z[0] <= z <= WHITE_WALL_Z[1]
+                and not built(z) and is_open("land", z, 3.2), 240.0)
+    edge_pieces("white", "land", 3.2, "white", *WHITE_WALL_Z, lambda z: not built(z) and is_open("land", z, 3.2), 260.0)
+
+
+def plant_trees() -> None:
+    """Rows of trees between the sea-side footpath and the beach (replaces its own rows)."""
+    size = float(json.loads((WORLD / "manifest.json").read_text())["chunk_size"])
+    keep_out = [m["clear"] for m in models if len(m.get("clear", [])) >= 3]
+    rows: dict[tuple[int, int], list] = {}
+    n = 0
+    for off, step, start in ((5.6, 11.0, -2060.0), (13.5, 14.0, -2055.0), (24.0, 19.0, -2048.0)):
+        for z in np.arange(start, METRO_Z[0] - 5.0, step):
+            n += 1
+            zz = float(z) + (n * 7 % 5 - 2) * 0.9
+            x, wz, _ = spot("sea", zz, off + (n * 3 % 4 - 1.5) * 0.7)
+            if not is_open("sea", zz, off) or any(inside(x, wz, poly) for poly in keep_out):
+                continue
+            rows.setdefault((math.floor(x / size), math.floor(wz / size)), []).append(
+                [round(x, 2), round(wz, 2), (3, 3, 0, 3, 1)[n % 5], round(0.82 + (n % 7) * 0.05, 2), TREE_MARK])
+    for path in sorted((WORLD / "dress").glob("*.json")):
+        i, j = (int(v) for v in path.stem.split("_")[1:])
+        dress = json.loads(path.read_text())
+        old = dress.get("trees", [])
+        new = [t for t in old if len(t) < 5 or t[4] != TREE_MARK] + rows.pop((i, j), [])
+        if new != old:
+            dress["trees"] = new
+            path.write_text(json.dumps(dress, separators=(",", ":")))
+
+
 def main() -> None:
     # The Anna / Kalaignar memorial arch (sea side).
     x, z, yaw = spot("sea", -1861.0, 7.5)
@@ -453,6 +615,9 @@ def main() -> None:
         part = posts[i:i + 7]
         x, z, yaw = spot("sea", part[len(part) // 2], 1.9)
         code(f"marina_lamps_{i // 7:02d}", lamps(x, z, yaw, part), x, z, yaw, view=260.0)
+
+    edges()
+    plant_trees()
 
     # The beach barricade must not run through the pool (clear_landmark_sites keeps barricades).
     poly = next(m["clear"] for m in models if m["id"] == "marina_pool")
