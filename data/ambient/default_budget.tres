@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AmbientActivityBudget" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/AmbientActivityBudget.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+active_limits = Vector3i(1, 2, 3)
+credit_limits = Vector3i(2, 4, 6)
+update_seconds = 0.25
+offscreen_grace_seconds = 0.75
+distance_hysteresis_m = 5.0
+active_distance_weight = 0.8
+starts_per_update = 1
+pool_limit = 12
+site_limit = 512

@@ -740,6 +740,10 @@ func _render_garage() -> void:
 				if not owned and not trying:
 					_ad_button(paint_row, tr("PAINT_TRY"), "ad_paint_trial", {"paint": i})
 		"TAB_CHARMS":
+			var towel_on: bool = bool(GameState.settings.get("driver_towel", false))
+			_row(tr("DRIVER_TOWEL"), tr("TOWEL_OFF") if towel_on else tr("TOWEL_ON"), true, func() -> void:
+				GameState.set_setting("driver_towel", not towel_on)
+				_render_garage())
 			for i: int in GameState.CHARMS.size():
 				var idx: int = i
 				var c: Dictionary = GameState.CHARMS[i]

@@ -1,3 +1,4 @@
+@tool
 class_name WorldChunkStreamer
 extends Node3D
 ## Streams the OSM-built Chennai map (data/world, made by tools/osm/build_world.py).
@@ -216,6 +217,13 @@ const MUMTY: Vector3 = Vector3(2.4, 2.4, 2.4)
 const TANK_COLOURS: Array[Color] = [Color(0.07, 0.07, 0.08), Color(0.07, 0.07, 0.08), Color(0.07, 0.07, 0.08), Color(0.12, 0.3, 0.6), Color(0.92, 0.92, 0.9)]
 const AWNING_COLOURS: Array[Color] = [Color(0.13, 0.35, 0.78), Color(0.1, 0.5, 0.3), Color(0.8, 0.18, 0.15),
 	Color(0.95, 0.75, 0.1), Color(0.9, 0.9, 0.88), Color(0.15, 0.55, 0.75), Color(0.55, 0.2, 0.5)]
+# Awning cloth (see _awning): segment width, sway weights and the UV2.x marker the shader reads.
+const AWNING_SEG_M: float = 0.45
+const AWNING_W_MID: float = 0.55
+const AWNING_W_LIP: float = 0.3
+const CLOTH_UV2: float = 100.0
+const WASHING_SWAY: float = 0.8
+const FLAG_SWAY: float = 1.4
 const AC_COLOUR: Color = Color(0.9, 0.9, 0.87)
 const AC_DEPTH_M: float = 0.55       # how far an AC unit stands out from the wall
 const AC_EMBED_M: float = 0.02      # its back sits this far into the wall, so no gap shows
@@ -243,6 +251,12 @@ const XFMR_GALV: Color = Color(0.72, 0.74, 0.75)
 @export var load_radius_chunks: int = 1
 ## Auto stand the player spawns at (manifest auto_stands id). Empty = don't move the player.
 @export var spawn_stand_id: String = "stand_mylapore"
+## Buildings and props the owner placed by hand in the editor (docs/EDITOR_MAP.md). "" = none.
+@export_file("*.tscn") var hand_placed_scene: String = HandPlacedBuildings.LAYER_SCENE
+var hand_placed: HandPlacedBuildings = null
+var _hand_outlines: Dictionary = {} # Vector2i -> Array of footprint records (read-only after _ready)
+## Scenery only (no tea service, crowds or parked riders): the editor's map preview sets this.
+var scenery_only: bool = false
 
 var manifest: Dictionary = {}
 var chunk_size: float = 250.0
@@ -306,12 +320,14 @@ static var plots_enabled: bool = true
 static var dressing_enabled: bool = true
 var skyline_home: Transform3D = Transform3D.IDENTITY
 
-func _ready() -> void:
-	_player = get_node_or_null(player_path) as Node3D
+## Everything a chunk build needs (manifest, compounds, materials, stall kits), with no scene
+## tree, player or autoload: _ready calls it, and so does the editor's Chennai map preview
+## (addons/namma_map_preview), which builds chunks with this same code. False = no map data.
+func prepare_builders() -> bool:
 	var f: FileAccess = FileAccess.open(world_dir.path_join("manifest.json"), FileAccess.READ)
 	if f == null:
 		push_error("WorldChunkStreamer: missing manifest — run the OSM Import workflow")
-		return
+		return false
 	manifest = JSON.parse_string(f.get_as_text()) as Dictionary
 	var cf: FileAccess = FileAccess.open(world_dir.path_join("compounds.json"), FileAccess.READ)
 	if cf != null:
@@ -332,11 +348,69 @@ func _ready() -> void:
 	_street_mat = ShaderMaterial.new()
 	_street_mat.shader = load("res://shaders/street_surface.gdshader") as Shader
 	_street_mat.set_shader_parameter("detail", load("res://assets/textures/ground_detail.png"))
-	_street_mat.set_shader_parameter("rich", int(GameState.settings.get("graphics", 1)) > 0)
+	_street_mat.set_shader_parameter("rich", _rich_streets())
 	_bld_mat = ShaderMaterial.new()
 	_bld_mat.shader = load("res://shaders/building_facade.gdshader") as Shader
 	_bld_mat.set_shader_parameter("atlas", load("res://assets/textures/facade_atlas.png") as Texture2D)
 	_bld_mat.set_shader_parameter("glow", load("res://assets/textures/facade_glow.png") as Texture2D)
+	_load_transformer_tank()
+	_stall_kit = StreetStallKit.arrays()
+	_stall_boxes = stall_boxes(_stall_kit)
+	_cart_kit = BeachCartKit.arrays()
+	return true
+
+## Every chunk in the map data (manifest "chunks"), for the editor preview.
+func available_chunks() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for k: Variant in _available:
+		out.append(k as Vector2i)
+	return out
+
+## Build one chunk's node (roads, buildings, walls, dressing, colliders) off the scene tree, the
+## same way streaming does. Safe on a worker thread after prepare_builders().
+func build_chunk(k: Vector2i) -> Node3D:
+	return _build_chunk(k)
+
+## The always-there layers (ground plane, sea, beach, parks, water) as new children of `parent`.
+## The editor preview uses this; in the game _ready builds them straight onto the streamer.
+func build_backdrop(parent: Node3D) -> void:
+	_build_ground()
+	_build_areas()
+	for c: Node in get_children():
+		remove_child(c)
+		parent.add_child(c)
+
+## The landmarks and city props (temples, basilica, lighthouse, bridges, water towers) as new
+## children of `parent`, for the editor preview. In the game _ready builds them onto the streamer.
+func build_landmarks_into(parent: Node3D) -> void:
+	scenery_only = true
+	_build_landmarks()
+	for c: Node in get_children():
+		remove_child(c)
+		parent.add_child(c)
+
+## Detailed street shading, from the Graphics setting. The editor has no game settings (autoloads
+## are inactive there), so its map preview always shows the detailed look.
+func _rich_streets() -> bool:
+	if Engine.is_editor_hint():
+		return true
+	return int(GameState.settings.get("graphics", 1)) > 0
+
+## Today's festival ("" for none). The editor preview has no game clock, so it shows no festival.
+func _festival_now() -> String:
+	if Engine.is_editor_hint():
+		return ""
+	return GameState.festival()
+
+func _ready() -> void:
+	# @tool only so the editor's map preview gets real static settings (static vars of non-tool
+	# scripts are not initialised in the editor). In the editor this node does nothing at all.
+	if Engine.is_editor_hint():
+		set_process(false)
+		return
+	_player = get_node_or_null(player_path) as Node3D
+	if not prepare_builders():
+		return
 	trees = StreetTrees.new()
 	trees.name = "StreetTrees"
 	add_child(trees)
@@ -352,10 +426,13 @@ func _ready() -> void:
 		shop_people = ShopPeople.new() # one draw call: shopkeepers and customers near the camera
 		shop_people.world = self
 		add_child(shop_people)
-	_load_transformer_tank()
-	_stall_kit = StreetStallKit.arrays()
-	_stall_boxes = stall_boxes(_stall_kit)
-	_cart_kit = BeachCartKit.arrays()
+	# The owner's hand-placed buildings (scenes/world/hand_placed_buildings.tscn, docs/EDITOR_MAP.md):
+	# loaded once here, before the first chunk, so their footprints are in every chunk's walk mask.
+	hand_placed = HandPlacedBuildings.new()
+	hand_placed.name = "HandPlacedBuildings"
+	add_child(hand_placed)
+	hand_placed.load_layer(hand_placed_scene, chunk_size)
+	_hand_outlines = hand_placed.outlines
 	_build_ground()
 	_build_areas()
 	SignalBus.surface_height_provider = surface_height
@@ -367,6 +444,8 @@ func _ready() -> void:
 	update_streaming(true)
 
 func _process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
 	_attach_finished()
 	_update_wetness(delta)
 	_bld_mat.set_shader_parameter("night", 1.0 - smoothstep(-0.05, 0.2, Atmosphere.sun_height(GameState.shift_minute)))
@@ -435,6 +514,8 @@ func update_streaming(blocking: bool) -> void:
 		if absi(k.x - c.x) > load_radius_chunks + 1 or absi(k.y - c.y) > load_radius_chunks + 1:
 			(loaded[k] as Node3D).queue_free()
 			loaded.erase(k)
+			if hand_placed != null:
+				hand_placed.set_chunk_active(k, false)
 			if trees != null:
 				trees.remove_chunk(k)
 			if lights != null:
@@ -514,6 +595,8 @@ func _attach(k: Vector2i, node: Node3D) -> void:
 		RoadsideParking.populate(node, world_dir, k, surface_height, _stand_parking_spots())
 	add_child(node)
 	loaded[k] = node
+	if hand_placed != null:
+		hand_placed.set_chunk_active(k, true)
 	_flush_ground_snaps(k)
 
 ## Where SavariManager parks each stand's autos (same maths: 4.2 m to the stand's side).
@@ -597,7 +680,8 @@ func _build_chunk(k: Vector2i) -> Node3D:
 		dress = JSON.parse_string(df.get_as_text()) as Dictionary
 	# Walkers treat every wall and gate as solid, whoever built it, and keep off roundabout islands.
 	root.set_meta("building_mask", _building_mask(k, data.get("blds", []) as Array, walls + plot_walls + _closed_gates(gates),
-		(dress.get("islands", []) as Array) + _booth_outlines(dress.get("booths", []) as Array)))
+		(dress.get("islands", []) as Array) + _booth_outlines(dress.get("booths", []) as Array)
+		+ (_hand_outlines.get(k, []) as Array)))
 	if df != null:
 		_block_stalls(root, k, dress.get("stalls", []) as Array)
 		# Spots that live things use (kolam drawers, shop people, rain shelter): kept on the chunk.
@@ -1435,8 +1519,12 @@ func _balcony(m: MeshBuf, at: Vector2, along: Vector2, n2: Vector2, floor_y: flo
 		var w: float = 0.3 + BuildingStyles.h01(seed_i, 60 + k) * 0.35
 		var drop: float = 0.35 + BuildingStyles.h01(seed_i, 70 + k) * 0.35
 		var cloth: Color = BuildingStyles.WASHING[int(BuildingStyles.h01(seed_i, 80 + k) * float(BuildingStyles.WASHING.size())) % BuildingStyles.WASHING.size()]
-		_face(m, [face_at + a3 * x - Vector3(0.0, drop, 0.0), face_at + a3 * (x + w) - Vector3(0.0, drop, 0.0),
-			face_at + a3 * (x + w), face_at + a3 * x], n, cloth)
+		# Held along the rail, free at the hem; two strips so the hem can ripple.
+		for part: int in 2:
+			var l: Vector3 = face_at + a3 * (x + w * 0.5 * float(part))
+			var r: Vector3 = face_at + a3 * (x + w * 0.5 * float(part + 1))
+			var fall: Vector3 = Vector3(0.0, drop, 0.0)
+			_cloth_quad(m, [l - fall, r - fall, r, l], [WASHING_SWAY, WASHING_SWAY, 0.0, 0.0], n, cloth, _cloth_uv(n2, true))
 		x += w + 0.1 + BuildingStyles.h01(seed_i, 90 + k) * 0.3
 		k += 1
 
@@ -1736,7 +1824,7 @@ func _street_dressing(m: MeshBuf, dress: Dictionary) -> void:
 			Vector2(float(x[3]), float(x[4])), concrete)
 	for stall: Array in dress.get("stalls", []):
 		_stall(m, stall)
-	var festival_on: bool = GameState.festival() != ""
+	var festival_on: bool = _festival_now() != ""
 	for w: Array in dress.get("wires", []):
 		var a: Vector3 = Vector3(float(w[0]), 0.0, float(w[1]))
 		var b: Vector3 = Vector3(float(w[2]), 0.0, float(w[3]))
@@ -1910,7 +1998,7 @@ func _bunting(m: MeshBuf, a: Vector3, b: Vector3, seed_i: int) -> void:
 	var sag: float = 0.9
 	var n: int = int(length / 0.55)
 	var cord: Color = Color(0.85, 0.82, 0.75)
-	var palette: Array[Color] = FestivalCalendar.palette(GameState.festival())
+	var palette: Array[Color] = FestivalCalendar.palette(_festival_now())
 	if palette.is_empty():
 		palette = FLAG_COLOURS
 	var prev: Vector3 = a + lift
@@ -1922,8 +2010,16 @@ func _bunting(m: MeshBuf, a: Vector3, b: Vector3, seed_i: int) -> void:
 		var col: Color = palette[(k + seed_i) % palette.size()]
 		var e0: Vector3 = prev.lerp(p, 0.1)
 		var e1: Vector3 = prev.lerp(p, 0.9)
-		_tri_facing(m, e0, e1, mid, across, col)
-		_tri_facing(m, e0, e1, mid, -across, col)
+		# Top edge stays on the cord; only the free tip flutters.
+		var flag_uv: Vector2 = _cloth_uv(Vector2(across.x, across.z), false)
+		for side: float in [1.0, -1.0]:
+			var face_n: Vector3 = across * side
+			var tri: Array[Vector3] = [e0, e1, mid]
+			var ws: Array[float] = [0.0, 0.0, FLAG_SWAY]
+			if (e1 - e0).cross(mid - e0).dot(face_n) > 0.0:
+				tri = [e1, e0, mid]
+			for i: int in 3:
+				m.add(tri[i], face_n, col, flag_uv, Vector2(CLOTH_UV2 + ws[i], PLAIN_CELL.y))
 		prev = p
 
 ## Reads the baked tank (one vertex-coloured surface) into flat triangle arrays.
@@ -1959,10 +2055,17 @@ func _stall(m: MeshBuf, s: Array) -> void:
 	var v: PackedVector3Array = kit["v"]
 	var nn: PackedVector3Array = kit["n"]
 	var col: PackedColorArray = kit["c"]
+	var sway: PackedVector2Array = kit["w"]
+	var cloth_uv: Vector2 = _cloth_uv(Vector2(n, c), false) # the stall's front (+Z) after yaw
 	for i: int in v.size():
 		var p: Vector3 = v[i]
 		var q: Vector3 = nn[i]
-		m.add(at + Vector3(p.x * c + p.z * n, p.y + ground, -p.x * n + p.z * c), Vector3(q.x * c + q.z * n, q.y, -q.x * n + q.z * c), col[i], PLAIN_UV, PLAIN_CELL)
+		# Every corner of a cloth triangle needs the cloth encoding, tied-down ones too:
+		# mixing it with PLAIN_UV sweeps the atlas lookup and speckles the cloth.
+		var wt: float = sway[i].x
+		var cloth: bool = sway[i].y > 0.5
+		m.add(at + Vector3(p.x * c + p.z * n, p.y + ground, -p.x * n + p.z * c), Vector3(q.x * c + q.z * n, q.y, -q.x * n + q.z * c), col[i],
+			cloth_uv if cloth else PLAIN_UV, Vector2(CLOTH_UV2 + wt, PLAIN_CELL.y) if cloth else PLAIN_CELL)
 
 ## Push-cart shop (tools/osm/build_beach_carts.py): [x, z, yaw, variant, name, ground y,
 ## open hour, close hour]. Merged into the chunk mesh; a solid box so the auto bumps it. The
@@ -2151,16 +2254,48 @@ func _ledge(m: MeshBuf, a: Vector2, c: Vector2, n2: Vector2, y: float, out: floa
 	_face(m, [Vector3(a.x, y - t, a.y), Vector3(c.x, y - t, c.y), Vector3(co.x, y - t, co.y), Vector3(ao.x, y - t, ao.y)], Vector3.DOWN, col.darkened(0.2))
 	_face(m, [Vector3(ao.x, y - t, ao.y), Vector3(co.x, y - t, co.y), Vector3(co.x, y, co.y), Vector3(ao.x, y, ao.y)], n, col)
 
-## Sloped shop awning (tarpaulin / tin) with a front valance.
+## Sloped shop awning (cloth) with a front valance. It moves in the city wind: every vertex
+## carries a sway weight (0 = fixed to the wall) that building_facade.gdshader reads. The shader
+## moves a vertex by its position, weight and outward direction only, so the top, the underside and
+## the flap, which share positions along their edges, can never open a gap between them.
 func _awning(m: MeshBuf, a: Vector2, c: Vector2, n2: Vector2, y_wall: float, y_out: float, out: float, col: Color) -> void:
 	var n: Vector3 = Vector3(n2.x, 0.0, n2.y)
-	var ao: Vector2 = a + n2 * out
-	var co: Vector2 = c + n2 * out
 	var up: Vector3 = (Vector3.UP * out + n * (y_wall - y_out)).normalized()
-	var top: Array[Vector3] = [Vector3(a.x, y_wall, a.y), Vector3(c.x, y_wall, c.y), Vector3(co.x, y_out, co.y), Vector3(ao.x, y_out, ao.y)]
-	_face(m, top, up, col)
-	_face(m, top, -up, col.darkened(0.35))
-	_face(m, [Vector3(ao.x, y_out - 0.28, ao.y), Vector3(co.x, y_out - 0.28, co.y), Vector3(co.x, y_out, co.y), Vector3(ao.x, y_out, ao.y)], n, col.darkened(0.1))
+	var uv: Vector2 = _cloth_uv(n2, false)
+	var nx: int = clampi(ceili(a.distance_to(c) / AWNING_SEG_M), 3, 8)
+	var wall_a: Vector3 = Vector3(a.x, y_wall, a.y)
+	var wall_c: Vector3 = Vector3(c.x, y_wall, c.y)
+	var lip: Vector3 = n * out - Vector3(0.0, y_wall - y_out, 0.0)
+	var drop: Vector3 = Vector3(0.0, -0.28, 0.0)
+	for i: int in nx:
+		var w0: Vector3 = wall_a.lerp(wall_c, float(i) / float(nx))
+		var w1: Vector3 = wall_a.lerp(wall_c, float(i + 1) / float(nx))
+		var m0: Vector3 = w0 + lip * 0.5
+		var m1: Vector3 = w1 + lip * 0.5
+		var o0: Vector3 = w0 + lip
+		var o1: Vector3 = w1 + lip
+		for side: float in [1.0, -1.0]:
+			var face_col: Color = col if side > 0.0 else col.darkened(0.35)
+			_cloth_quad(m, [w0, w1, m1, m0], [0.0, 0.0, AWNING_W_MID, AWNING_W_MID], up * side, face_col, uv)
+			_cloth_quad(m, [m0, m1, o1, o0], [AWNING_W_MID, AWNING_W_MID, AWNING_W_LIP, AWNING_W_LIP], up * side, face_col, uv)
+		_cloth_quad(m, [o0 + drop, o1 + drop, o1, o0], [1.0, 1.0, AWNING_W_LIP, AWNING_W_LIP], n, col.darkened(0.1), uv)
+
+## PLAIN_UV for a moving vertex: the outward heading rides in whole degrees on UV.x (the facade
+## lookup is unchanged). +360 = hung cloth, which only swings away from what is behind it.
+static func _cloth_uv(outward: Vector2, hung: bool) -> Vector2:
+	var deg: int = posmod(roundi(rad_to_deg(outward.angle())), 360) + (360 if hung else 0)
+	return PLAIN_UV + Vector2(float(deg), 0.0)
+
+## _face for moving cloth: a sway weight per corner, carried as CLOTH_UV2 + weight in UV2.x.
+func _cloth_quad(m: MeshBuf, q: Array[Vector3], w: Array[float], want_n: Vector3, col: Color, uv: Vector2) -> void:
+	var n: Vector3 = (q[1] - q[0]).cross(q[3] - q[0])
+	if n.dot(want_n) < 0.0:
+		q = [q[3], q[2], q[1], q[0]]
+		w = [w[3], w[2], w[1], w[0]]
+		n = -n
+	var nn: Vector3 = n.normalized() if n.length() > 0.0001 else want_n
+	for k: int in [0, 2, 1, 0, 3, 2]:
+		m.add(q[k], nn, col, uv, Vector2(CLOTH_UV2 + w[k], PLAIN_CELL.y))
 
 ## Centre medians between divided carriageways (tools/osm/build_medians.py), from the owner's
 ## Chennai photos: "A" = black/white painted kerb, earth bed and a green steel railing (palms come
@@ -3174,9 +3309,12 @@ func _base_collider(node: Node3D, holder: StaticBody3D, base: Vector3) -> void:
 	cs.transform = node.transform * Transform3D(Basis.IDENTITY, Vector3(0.0, base.y * 0.5, 0.0))
 	holder.add_child(cs)
 
+const TeaService = preload("res://scripts/world/TeaService.gd")
+
 ## Baked landmark models (assets/models/city, placed by tools/osm/place_city_props.py):
 ## TWAD water towers, canal-side settlements, and other local city details.
 func _build_city_props(holder: StaticBody3D) -> void:
+	var tea: TeaService = null
 	var f: FileAccess = FileAccess.open(world_dir.path_join("city_props.json"), FileAccess.READ)
 	if f == null:
 		return
@@ -3194,11 +3332,13 @@ func _build_city_props(holder: StaticBody3D) -> void:
 		if scene == null:
 			if bool(p.get("biryani_cluster", false)):
 				_add_tea_stall_fallback(holder, p, index)
-				_add_biryani_customers(holder, p, index)
+				if not scenery_only:
+					_add_biryani_customers(holder, p, index)
 				continue
 			if bool(p.get("tea_cluster", false)):
 				_add_tea_stall_fallback(holder, p, index)
-				_add_tea_crowd(holder, p, index)
+				if not scenery_only:
+					_add_tea_crowd(holder, p, index)
 			continue
 		var inst: Node3D = scene.instantiate() as Node3D
 		inst.name = "%s_%d" % [model, index]
@@ -3226,19 +3366,27 @@ func _build_city_props(holder: StaticBody3D) -> void:
 		for mi: Node in inst.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).visibility_range_end = view_m
 			(mi as MeshInstance3D).visibility_range_end_margin = ViewRange.margin(view_m)
+		if model == "tea_stall" and not scenery_only:
+			if tea == null:
+				tea = TeaService.new()
+				tea.name = "TeaService"
+				holder.add_child(tea)
+			tea.register(inst, path)
 		if SHOP_VISIBLE_M.has(model):
 			_set_cast_shadow(inst, false)
 			_block_footprint(p)
 		if bool(p.get("landmark", false)):
 			_set_cast_shadow(inst, false)
-		if bool(p.get("parked_two_wheeler", false)):
+		if bool(p.get("parked_two_wheeler", false)) and not scenery_only:
 			_add_parked_rider(inst, index, p)
 		if bool(p.get("tea_cluster", false)):
 			_set_cast_shadow(inst, false)
-			_add_tea_crowd(holder, p, index)
+			if not scenery_only:
+				_add_tea_crowd(holder, p, index)
 		if bool(p.get("biryani_cluster", false)):
 			_set_cast_shadow(inst, false)
-			_add_biryani_customers(holder, p, index)
+			if not scenery_only:
+				_add_biryani_customers(holder, p, index)
 
 ## Records a shop's footprint (rotated rectangle, "block" = half sizes) for the chunk's walk mask.
 func _block_footprint(p: Dictionary) -> void:

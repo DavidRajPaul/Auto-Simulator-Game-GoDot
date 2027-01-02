@@ -12,7 +12,7 @@ speakers = {
 }
 cast = {
 "pandian": {
-"model": "res://assets/models/people/police_m_ips.glb",
+"model": "res://assets/models/police/officer_cap.glb",
 "scale": 1.0,
 "world": Vector3(541.6, 0, -490.2),
 "face": Vector3(537.6, 0, -490.2),

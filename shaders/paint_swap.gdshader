@@ -7,6 +7,9 @@ shader_type spatial;
 // INSTANCE_CUSTOM (use_custom). paint.a < 0.5 = the model's own colours. One draw call, as before.
 render_mode cull_back, specular_schlick_ggx;
 
+#include "res://shaders/hem_sway.gdshaderinc"
+
+uniform float hem_sway = 0.0; // 1 on people in sarees, veshtis, lungis and pavadais
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec3 src_colour : source_color = vec3(1.0, 0.8, 0.0);
 uniform float hue_tol = 0.08;   // 0..0.5 of the colour wheel
@@ -45,6 +48,9 @@ vec3 hsv2rgb(vec3 c) {
 void vertex() {
 	v_paint = use_custom ? INSTANCE_CUSTOM : paint;
 	v_y = VERTEX.y;
+	if (hem_sway > 0.0) {
+		VERTEX += hem_offset(VERTEX, MODEL_MATRIX) * hem_sway;
+	}
 }
 
 void fragment() {

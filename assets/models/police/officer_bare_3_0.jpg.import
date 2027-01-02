@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://byvesyqgaku23"
-path="res://.godot/imported/police_m_ips_0.png-6f8db51c2e88a4c423dd6ae7fa06e10e.ctex"
+uid="uid://ck4bx56owha76"
+path="res://.godot/imported/officer_bare_3_0.jpg-7421d2d2248f0337e57d75c0eff3061a.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "b2c838d5de2d40028b77e946ddbe2d1d"
+"md5": "7a5be651d4bbf11fab50417d01671a69"
 }
 
 [deps]
 
-source_file="res://assets/models/people/police_m_ips_0.png"
-dest_files=["res://.godot/imported/police_m_ips_0.png-6f8db51c2e88a4c423dd6ae7fa06e10e.ctex"]
+source_file="res://assets/models/police/officer_bare_3_0.jpg"
+dest_files=["res://.godot/imported/officer_bare_3_0.jpg-7421d2d2248f0337e57d75c0eff3061a.ctex"]
 
 [params]
 

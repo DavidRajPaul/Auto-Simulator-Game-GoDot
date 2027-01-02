@@ -129,6 +129,46 @@ func _run() -> void:
 		camb.look_at(at)
 		(city.get_node("AutoRickshaw") as Node3D).visible = false
 		print("BOARD ", s)
+	if OS.has_environment("SHOT_TEA"):
+		# Deterministic real-city tea shop framing for before/after audit captures.
+		var tea: Node3D = city.find_child("TeaService", true, false) as Node3D
+		if tea == null:
+			printerr("SHOT_TEA: no TeaService")
+			get_tree().quit(1)
+			return
+		var shops: Array = tea.get("stalls")
+		var chosen: int = int(OS.get_environment("SHOT_TEA"))
+		if chosen < 0 or chosen >= shops.size():
+			printerr("SHOT_TEA: invalid stall index")
+			get_tree().quit(1)
+			return
+		var shop: Node3D = shops[chosen] as Node3D
+		var eye: Vector3 = shop.to_global(Vector3(1.0, 1.85, -5.2))
+		SignalBus.teleport_requested.emit(Transform3D(Basis.IDENTITY, Vector3(eye.x, 1.0, eye.z)))
+		SignalBus.player_pose_updated.emit(eye, Vector3.FORWARD)
+		for i: int in 90:
+			await get_tree().physics_frame
+		rig.set_process(false)
+		var tea_cam: Camera3D = rig.get_node("Camera") as Camera3D
+		tea_cam.global_position = shop.to_global(Vector3(1.0, 1.85, -5.2))
+		tea_cam.look_at(shop.to_global(Vector3(0.245, 1.45, -0.5)))
+		(city.get_node("AutoRickshaw") as Node3D).visible = false
+		tea.set_process(false)
+		tea.call("reconcile_at", tea_cam.global_position)
+		var master: TeaMasterActor = tea.get("master") as TeaMasterActor
+		if master == null or master.activity_id.is_empty():
+			printerr("SHOT_TEA: no active master")
+			get_tree().quit(1)
+			return
+		master.pose(1.1)
+		var shot_minute: float = float(OS.get_environment("SHOT_MIN")) if OS.has_environment("SHOT_MIN") else 720.0
+		GameState.shift_minute = shot_minute
+		var tea_atmosphere: Atmosphere = city.get_node("Atmosphere") as Atmosphere
+		tea_atmosphere.set_process(false)
+		tea_atmosphere.apply(shot_minute, 0.0)
+		if tea.has_method("set_tube_light"):
+			tea.call("set_tube_light", shot_minute)
+		print("SHOT_TEA: ", shop.global_position, " at minute ", shot_minute)
 	if OS.has_environment("SHOT_RAIN"):
 		# SHOT_RAIN=0..1: weather blend for the sky / fog / light (Atmosphere.apply).
 		var atmo: Atmosphere = city.get_node("Atmosphere") as Atmosphere
