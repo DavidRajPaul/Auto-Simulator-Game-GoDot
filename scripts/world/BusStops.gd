@@ -85,6 +85,7 @@ func _ready() -> void:
 		_bodies.append(body)
 	for i: int in NAMED:
 		var l: Label3D = Label3D.new()
+		SignGlow.label(l)
 		l.name = "StopName_%d" % i
 		l.pixel_size = 0.0047
 		l.font_size = 56

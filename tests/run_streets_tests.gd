@@ -36,7 +36,8 @@ func _test_texture_and_shader() -> void:
 	var imp: String = FileAccess.get_file_as_string("res://assets/textures/ground_detail.png.import")
 	_check("Ground detail ships compressed with mipmaps", imp.contains("compress/mode=2") and imp.contains("mipmaps/generate=true"))
 	var sh: String = FileAccess.get_file_as_string("res://shaders/street_surface.gdshader")
-	_check("Street shader costs at most two texture lookups", sh.count("texture(") == 2)
+	_check("Street shader costs two lookups, plus one only while the road mirrors the city",
+		sh.count("texture(detail") == 2 and sh.count("texture(") == 3 and sh.contains("if (mirror > 0.0"))
 	_check("Street shader keeps the monsoon wet look", sh.contains("uniform float wet"))
 
 func _test_plot_data() -> void:

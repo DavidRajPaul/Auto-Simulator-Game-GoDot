@@ -19,5 +19,5 @@ void fragment() {
 	ALBEDO = c;
 	ROUGHNESS = 0.6;
 	SPECULAR = 0.25;
-	EMISSION = c * 0.3 * night; // the booth's tube light behind the flex
+	EMISSION = c * 1.1 * night; // the booth's tube light behind the flex
 }

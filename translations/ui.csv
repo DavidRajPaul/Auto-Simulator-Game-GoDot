@@ -1425,3 +1425,5 @@ RANK_19,Stand Thalaivar,ஸ்டாண்ட் தலைவர்
 RANK_20,Madras Legend,மெட்ராஸ் லெஜண்ட்
 STEER_HINT_DRAG,◀  drag to steer  ▶,◀  இழுத்து ஓட்டு  ▶
 STEER_HINT_TILT,◀  tilt to steer  ▶,◀  சாய்ச்சு ஓட்டு  ▶
+MAP_EDGE_WARNING,You are leaving the map. Turn back: the auto is returned in %d seconds.,நீங்க மேப்ப விட்டு வெளிய போறீங்க. திரும்புங்க: %d விநாடில ஆட்டோ திருப்பி கொண்டுவரப்படும்.
+MAP_EDGE_RETURNED,You were brought back inside the map.,ஆட்டோ மேப்புக்குள்ள திருப்பி கொண்டுவரப்பட்டது.

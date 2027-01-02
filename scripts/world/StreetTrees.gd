@@ -176,6 +176,18 @@ func add_chunk(k: Vector2i, trees: PackedFloat32Array) -> void:
 	_bounds[k] = rect
 	_dirty = true
 
+## Crown tops of the trees within `r` of `at` (birds sit in them, BirdFlock.gd).
+func crowns_near(at: Vector3, r: float) -> PackedVector3Array:
+	var out: PackedVector3Array = PackedVector3Array()
+	for k: Vector2i in _chunks:
+		if not (_bounds[k] as Rect2).grow(r).has_point(Vector2(at.x, at.z)):
+			continue
+		var t: PackedFloat32Array = _chunks[k]
+		for i: int in range(0, t.size(), PRE):
+			if Vector2(t[i] - at.x, t[i + 2] - at.z).length() <= r:
+				out.append(Vector3(t[i], t[i + 1] + t[i + 9] * 0.93, t[i + 2]))
+	return out
+
 ## The species a dress tree draws as: its own code, or one of its block's new species (see
 ## BLOCK_M). Pure maths on the position, so any caller gets the same answer.
 func remap_code(x: float, z: float, code: int) -> int:

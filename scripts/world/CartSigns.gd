@@ -35,6 +35,7 @@ func _ready() -> void:
 		_labels.append({"label": v["label"]})
 	for i: int in POOL_SIZE:
 		var l: Label3D = Label3D.new()
+		SignGlow.label(l)
 		l.name = "CartName_%d" % i
 		l.font_size = 64
 		l.outline_size = 10

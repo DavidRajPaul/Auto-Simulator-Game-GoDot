@@ -12,6 +12,13 @@ You are an autonomous AI game engineering agent building **Namma Auto: Chennai R
 
 ---
 
+## Signs glow (strict rule)
+Every name board, signboard and advertisement blooms at night and in rain. Painted boards use
+`SignGlow.material()` and take their energy from `SignGlow.energy()`; every sign `Label3D` calls
+`SignGlow.label()`. Run `python3 tests/test_sign_glow.py` after adding any sign.
+
+---
+
 ## 2. Directory & File Architecture
 Maintain this structure across all phases. Never place loose scripts or scenes in the project root.
 
@@ -391,6 +398,10 @@ res://
 
 ---
 
+> **Chennai look (31 Dec 2026):** tester feedback, the Parthasarathy Temple follow-ups, side
+> quests to verify in that area, birds and the lighting plan are in
+> `docs/CHENNAI_AUTHENTICITY_NOTES.md`. Read it before landmark, bird or lighting work.
+
 ## 4. Closed-Loop Verification Protocol (Run After Every Task)
 1. **Import & scene load check:**
    ```bash
@@ -436,3 +447,4 @@ Full roadmap with exit gates, and the test-suite ↔ phase mapping: `README.md` 
 * Street people (Dec 29): the downloaded Sketchfab / Mixamo pedestrians are gone. `tools/assets/add_street_people.py` builds three variations each of the owner's seven Tripo people (ids `old_man_veshti*`, `young_man*`, `man_casual*`, `man_lungi*`, `girl_churidar*`, `woman_coat*` = office woman, `girl_pavadai*`) plus `quest/meena.glb`. Clip donors live in `tools/assets/clip_donor/` (not shipped). Families: `PedestrianManager.CHILD_KINDS` / `ADULT_KINDS`; only `kind_count()` of each walk (and load) per launch, so a new family must keep the total at or below `POOL`. Scooter riders are baked from the same models (`bake_seated_riders.py` RIDERS = `PersonMesh.RIDER_MODELS`). Never re-add the retired ids to `process_people.py`.
 * Tea kadai audit (Dec 30, `docs/TEA_KADAI_MATERIALS.md`): (1) Never ADD flat emission to a textured NPC to "light" him: `emission` with the default ADD operator made the tea master a glowing white figure at every hour; use `EMISSION_OP_MULTIPLY` with the albedo texture. (2) Vertex colours written by hand are sRGB; a custom shader must linearise them (`pow(c, 2.2)`) or everything washes out. (3) A rig without finger bones cannot grip: `TeaGrip` curls a private copy of the hand. A pose test that only checks wrist offsets passes while the handle runs through the palm, so test the skinned vertices. (4) `run_tea_service_tests.tscn` is in the CI suite list; a new suite must be added there or it never runs.
 * Ambient activity engine (Dec 31, `docs/AMBIENT_ACTIVITY_ENGINE.md`, not wired into gameplay): (1) With a start rate limit, never release an outranked actor before its replacement can start, or a moving player drains the budget to one actor. (2) Frustum-test a volume, not a ground anchor: feet leave the frame while the figure is still on screen.
+* Memory (Jan 2): a `SurfaceTool` kept in a member variable holds a CPU copy of every vertex it committed; the flyover kits held 4.1M (static memory 1,074 MB, budget 400). Drop the reference after building (`Flyover._drop_builders`); `clear()` keeps the buffer. The perf probe prints static memory but does not fail on it, so read the number.

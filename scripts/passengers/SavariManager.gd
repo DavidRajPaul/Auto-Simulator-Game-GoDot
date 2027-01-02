@@ -363,6 +363,8 @@ func _scripted_destination(from: Vector3, min_m: float, max_m: float) -> Diction
 	for i: int in mini(cands.size(), 10):
 		var c: Dictionary = cands[(i * 7919) % cands.size()] # deterministic spread, not rng (tests replay it)
 		var p: Vector3 = graph.sample(int(c["edge"]), float(c["s"]), 1)[0]
+		if graph.edges[int(c["edge"])].raised or not MapBoundaryGuard.inside(p):
+			continue
 		var r: Dictionary = graph.find_route(from, p)
 		if not bool(r.get("ok", false)):
 			continue
@@ -509,17 +511,19 @@ func _maintain_hails() -> void:
 		if str(d["kind"]) != "stand":
 			continue
 		var p: Vector3 = d["pos"]
-		if p.distance_to(_player_pos) < STAND_HAIL_RADIUS_M and p.distance_to(_player_pos) > 25.0 and not _hail_near(p, 20.0):
+		if MapBoundaryGuard.inside(p) and p.distance_to(_player_pos) < STAND_HAIL_RADIUS_M and p.distance_to(_player_pos) > 25.0 and not _hail_near(p, 20.0):
 			spawn_hail_at(_kerb_point(p), pick_archetype(zone_at(p)), true)
 			return
 	var cands: Array[Dictionary] = graph.spawn_candidates(_player_pos, _player_fwd, HAIL_MIN_AHEAD_M, HAIL_MAX_AHEAD_M)
 	if cands.is_empty():
 		return
 	var c: Dictionary = cands[rng.randi() % cands.size()]
+	if graph.edges[int(c["edge"])].raised:
+		return
 	var pd: Array[Vector3] = graph.sample(int(c["edge"]), float(c["s"]), int(c["dir"]))
 	var left: Vector3 = Vector3(pd[1].z, 0.0, -pd[1].x)
 	var pos: Vector3 = pd[0] + left * (graph.edges[int(c["edge"])].width * 0.5 + 0.9)
-	if not _hail_near(pos, 40.0):
+	if MapBoundaryGuard.inside(pos) and not _hail_near(pos, 40.0):
 		spawn_hail_at(pos, pick_archetype(zone_at(pos)))
 
 func _clear_unscripted_hails() -> void:
@@ -642,13 +646,15 @@ func _choose_destination(a: PassengerArchetype) -> Dictionary:
 	var options: Array[Dictionary] = []
 	for d: Dictionary in destinations:
 		var dist: float = (d["pos"] as Vector3).distance_to(_player_pos)
-		if dist >= MIN_TRIP_M and dist <= MAX_TRIP_M:
+		if dist >= MIN_TRIP_M and dist <= MAX_TRIP_M and MapBoundaryGuard.inside(d["pos"] as Vector3):
 			options.append(d)
 			if a.id == "tourist" and str(d["kind"]) == "landmark":
 				options.append(d) # tourists love landmarks
 	if options.is_empty():
 		# Fallback: any road point at a sensible distance.
 		var cands: Array[Dictionary] = graph.spawn_candidates(_player_pos, Vector3.ZERO, MIN_TRIP_M, 1500.0)
+		cands = cands.filter(func(k: Dictionary) -> bool: return not graph.edges[int(k["edge"])].raised \
+			and MapBoundaryGuard.inside(graph.sample(int(k["edge"]), float(k["s"]), 1)[0]))
 		if not cands.is_empty():
 			var c: Dictionary = cands[rng.randi() % cands.size()]
 			var p: Vector3 = graph.sample(int(c["edge"]), float(c["s"]), 1)[0]

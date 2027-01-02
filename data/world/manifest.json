@@ -2149,7 +2149,7 @@
   {
    "id": "vivekananda_house",
    "name": "Vivekananda House",
-   "kind": "heritage",
+   "kind": "model",
    "x": 2311.95,
    "z": -5.97,
    "yaw": -1.571
@@ -2182,8 +2182,8 @@
    "id": "gemini_flyover",
    "name": "Gemini Flyover",
    "kind": "flyover",
-   "x": -943.04,
-   "z": -749.66,
+   "x": -896.0,
+   "z": -353.0,
    "yaw": -1.355
   },
   {

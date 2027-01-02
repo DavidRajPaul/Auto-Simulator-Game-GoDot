@@ -107,6 +107,7 @@ func _load_spots() -> void:
 
 func _label(label_name: String, y: float, font_size: int) -> Label3D:
 	var l: Label3D = Label3D.new()
+	SignGlow.label(l)
 	l.name = label_name
 	# Both faces of the plate carry the name (boards are read from either direction).
 	l.position = Vector3(0.0, y, -PLATE.z * 0.5 - 0.006)

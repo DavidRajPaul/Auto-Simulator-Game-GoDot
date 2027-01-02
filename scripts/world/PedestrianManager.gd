@@ -461,7 +461,7 @@ func _spawn(w: Walker) -> bool:
 	var c: Dictionary = cands[rng.randi() % cands.size()]
 	w.edge = int(c["edge"])
 	var e: RoadGraph.Edge = graph.edges[w.edge]
-	if e.road_class in ["motorway", "trunk_link", "motorway_link"]:
+	if e.raised or e.road_class in ["motorway", "trunk_link", "motorway_link"]:
 		return false
 	w.dir = 1 if rng.randf() < 0.5 else -1
 	w.s = clampf(float(c["s"]), 0.0, e.length)
@@ -949,7 +949,7 @@ func _next_edge(w: Walker) -> void:
 	var node: int = e.b if w.dir > 0 else e.a
 	var options: Array[int] = []
 	for other: int in graph.node_edges[node]:
-		if other != w.edge and not (graph.edges[other].road_class in ["motorway", "motorway_link"]):
+		if other != w.edge and not graph.edges[other].raised and not (graph.edges[other].road_class in ["motorway", "motorway_link"]):
 			options.append(other)
 	if options.is_empty():
 		w.dir = -w.dir

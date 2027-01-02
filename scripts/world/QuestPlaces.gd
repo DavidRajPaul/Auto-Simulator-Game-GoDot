@@ -65,6 +65,7 @@ func _ready() -> void:
 				_add(seen, str(stage.place_options[option]), stage.place_pos_options[option] as Vector3, stage.target_options[option] as Vector3)
 	for i: int in NAME_SLOTS:
 		var label: Label3D = Label3D.new()
+		SignGlow.label(label)
 		label.font = UIKit.title_font()
 		label.font_size = 40
 		label.pixel_size = 0.0075
@@ -111,6 +112,7 @@ func _sign_mesh(row: int) -> ArrayMesh:
 	if _sign_material == null:
 		_sign_material = StandardMaterial3D.new()
 		_sign_material.albedo_texture = load(SIGN_ATLAS) as Texture2D
+		SignGlow.material(_sign_material, _sign_material.albedo_texture)
 		_sign_material.roughness = 0.8
 		_sign_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	var v0: float = float(row) / SIGN_ROW_COUNT
@@ -131,6 +133,8 @@ func _sign_mesh(row: int) -> ArrayMesh:
 	return mesh
 
 func _process(delta: float) -> void:
+	if _sign_material != null:
+		_sign_material.emission_energy_multiplier = SignGlow.energy(GameState.shift_minute, GameState.is_raining)
 	_elapsed += delta
 	if _elapsed < REFRESH_S:
 		return

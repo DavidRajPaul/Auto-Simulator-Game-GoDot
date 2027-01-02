@@ -15,6 +15,9 @@ render_mode cull_disabled;
 
 uniform sampler2D detail : filter_linear_mipmap, repeat_enable;
 uniform float wet = 0.0;
+// The city mirrored in the wet road (scripts/world/PlanarReflection.gd); 0 = off.
+uniform sampler2D mirror_tex : source_color, filter_linear, repeat_disable;
+uniform float mirror = 0.0;
 // 1 while it is actually raining (rings stop as soon as the rain does; the road stays wet).
 uniform float rain_rings = 0.0;
 uniform bool rich = true;
@@ -25,6 +28,7 @@ uniform vec3 fixed_colour : source_color = vec3(0.5, 0.46, 0.4);
 uniform vec3 asphalt_colour : source_color = vec3(0.31, 0.31, 0.32);
 
 varying vec2 wpos;
+varying float wy; // height: the wet mirror is the ground plane, not the flyover decks
 varying float kind;
 varying vec3 tint;
 varying float cond;
@@ -48,6 +52,7 @@ vec3 srgb_to_linear(vec3 c) {
 
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+	wy = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
 	kind = fixed_kind >= 0.0 ? fixed_kind : UV.x;
 	tint = fixed_kind >= 0.0 ? fixed_colour : srgb_to_linear(COLOR.rgb);
 	cond = fixed_kind >= 0.0 ? 0.0 : UV.y;
@@ -62,6 +67,9 @@ void fragment() {
 	if (rich) {
 		// Rotated, so repair patches never line up with a road or repeat along it.
 		wear = texture(detail, mat2(vec2(0.848, 0.53), vec2(-0.53, 0.848)) * wpos / 53.0).a;
+	}
+	if (cond < -0.5) {
+		wear = 0.4; // a kept road (WorldChunkStreamer.KEPT_ROAD): evenly weathered, never patched
 	}
 	vec3 col = tint;
 	float rough = 0.95;
@@ -129,4 +137,22 @@ void fragment() {
 	ALBEDO = mix(col * mix(1.0, 0.78, wet), vec3(0.2, 0.17, 0.13), puddle * 0.8);
 	ROUGHNESS = mix(mix(rough, 0.3, wet), 0.06, puddle);
 	SPECULAR = mix(0.5, 0.9, wet);
+	if (rich && (k == 0.0 || k == 2.0)) {
+		// Grain from the detail map's own screen-space slope: relief with no extra lookup.
+		vec3 dpx = dFdx(VERTEX);
+		vec3 dpy = dFdy(VERTEX);
+		vec3 r1 = cross(dpy, NORMAL);
+		vec3 r2 = cross(NORMAL, dpx);
+		float det = dot(dpx, r1);
+		vec3 grad = sign(det) * (dFdx(d.r) * r1 + dFdy(d.r) * r2);
+		NORMAL = normalize(abs(det) * NORMAL - grad * 0.012 * (1.0 - 0.75 * wet));
+	}
+	EMISSION = vec3(0.0);
+	if (mirror > 0.0 && wy < 0.5 && (k == 0.0 || k == 2.0)) {
+		float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+		float amount = mirror * wet * clamp(mix(0.1, 0.6, fres) + puddle * 0.35, 0.0, 0.75);
+		vec2 uv = vec2(SCREEN_UV.x, 1.0 - SCREEN_UV.y) + (d.rg - 0.5) * vec2(0.008, 0.035) * (1.0 - puddle);
+		EMISSION = texture(mirror_tex, uv).rgb * amount;
+		ALBEDO *= 1.0 - amount * 0.6;
+	}
 }

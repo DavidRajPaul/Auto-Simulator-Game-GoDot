@@ -26,12 +26,16 @@ extends Node3D
 const REC: int = 7 # x, y, z, road dir x, road dir z, kind, ground y
 const HEIGHT: PackedFloat32Array = [9.0, 10.0, 6.5] # kerb, median, EB bracket (fitting height)
 const INTENSITY: PackedFloat32Array = [1.0, 1.15, 0.6]
-## Fitting colour (linear): cool-white LED retrofits on the main roads, warmer brackets.
-const TINT: Array[Color] = [Color(0.93, 0.96, 1.0), Color(0.9, 0.95, 1.0), Color(1.0, 0.9, 0.74)]
+## Fitting colour (linear): warm-white LED on the main roads, amber brackets on side streets.
+const TINT: Array[Color] = [Color(1.0, 0.87, 0.68), Color(1.0, 0.85, 0.65), Color(1.0, 0.72, 0.45)]
 const POOL_M: float = 170.0
 const LENS_M: float = 520.0
 const MAX_POOLS: int = 220
 const MAX_LENSES: int = 900
+## Rain lights up the air under the nearest lamps (a billboard cone each, one draw call).
+const MAX_SHAFTS: int = 24
+const SHAFT_M: float = 90.0
+const RAIN_ON: float = 0.6 # lamps come on under monsoon cloud, even by day
 const REFILL_M: float = 8.0
 ## refill() packs (chunk slot, record offset) as slot * SLOT + offset into a 32-bit float: it must
 ## stay below 2^24 to be exact. 1,000,000 per slot overflowed once 25 chunks were in range.
@@ -53,6 +57,8 @@ var _index: Dictionary = {}  # Vector2i -> PackedFloat32Array: the citywide inde
 var _chunk_size: float = 250.0
 var _pools: MultiMeshInstance3D
 var _lenses: MultiMeshInstance3D
+var _shafts: MultiMeshInstance3D
+var _shaft_mat: ShaderMaterial
 var _pool_mat: ShaderMaterial
 var _lens_mat: ShaderMaterial
 var _filled_at: Vector3 = Vector3(INF, INF, INF)
@@ -97,7 +103,11 @@ func _ready() -> void:
 	_lens_mat.shader = load("res://shaders/street_light_lens.gdshader") as Shader
 	_pools = _make_multimesh("LightPools", _pool_mat, MAX_POOLS, Vector3(2.0, 0.0, 2.0))
 	_lenses = _make_multimesh("LampLenses", _lens_mat, MAX_LENSES, Vector3(1.0, 1.0, 0.0))
+	_shaft_mat = ShaderMaterial.new()
+	_shaft_mat.shader = load("res://shaders/rain_light_shaft.gdshader") as Shader
+	_shafts = _make_multimesh("RainShafts", _shaft_mat, MAX_SHAFTS, Vector3(2.0, 2.0, 0.0))
 	var g: Vector2 = additive_gain()
+	_shaft_mat.set_shader_parameter("gain", g.y)
 	_pool_mat.set_shader_parameter("gain", g.x)
 	_lens_mat.set_shader_parameter("gain", g.y)
 	_pool_mat.set_shader_parameter("fade_m", POOL_M)
@@ -171,6 +181,19 @@ func remove_chunk(k: Vector2i) -> void:
 		_chunks.erase(k)
 	_dirty = true
 
+## Tops of the lamp posts within `r` of `at` (birds sit on the arms, BirdFlock.gd).
+func heads_near(at: Vector3, r: float) -> PackedVector3Array:
+	var out: PackedVector3Array = PackedVector3Array()
+	for k: Vector2i in _chunks:
+		if (Vector2(k) + Vector2(0.5, 0.5)).distance_to(Vector2(at.x, at.z) / _chunk_size) * _chunk_size > r + _chunk_size:
+			continue
+		var t: PackedFloat32Array = _chunks[k]
+		for i: int in range(0, t.size(), REC):
+			var p: Vector3 = Vector3(t[i], t[i + 1], t[i + 2])
+			if Vector2(p.x - at.x, p.z - at.z).length() <= r:
+				out.append(p + Vector3(0.0, 0.08, 0.0))
+	return out
+
 func has_index() -> bool:
 	return not _index.is_empty()
 
@@ -181,11 +204,13 @@ func lamp_count() -> int:
 	return n
 
 func _process(_delta: float) -> void:
-	on = lit(GameState.shift_minute)
+	on = maxf(lit(GameState.shift_minute), RAIN_ON if GameState.is_raining else 0.0)
 	var cam: Camera3D = get_viewport().get_camera_3d()
 	var show: bool = on > 0.001 and cam != null
 	_pools.visible = show
 	_lenses.visible = show
+	_shafts.visible = show and GameState.is_raining
+	_shaft_mat.set_shader_parameter("on", on)
 	if not show:
 		return
 	var rain: float = 1.0 if GameState.is_raining else 0.0
@@ -221,6 +246,7 @@ func refill(at: Vector3) -> void:
 	var pools: MultiMesh = _pools.multimesh
 	var lenses: MultiMesh = _lenses.multimesh
 	var np: int = 0
+	_shafts.multimesh.visible_instance_count = 0
 	var nl: int = 0
 	for e: Vector2 in near:
 		if nl >= MAX_LENSES:
@@ -236,6 +262,10 @@ func refill(at: Vector3) -> void:
 		var tint: Color = TINT[kind]
 		lenses.set_instance_transform(nl, Transform3D(Basis.IDENTITY, p))
 		lenses.set_instance_custom_data(nl, Color(tint.r, tint.g, tint.b, INTENSITY[kind]))
+		if nl < MAX_SHAFTS and e.x < SHAFT_M * SHAFT_M:
+			_shafts.multimesh.set_instance_transform(nl, Transform3D(Basis.from_scale(Vector3(1.0, h, 1.0)), p))
+			_shafts.multimesh.set_instance_custom_data(nl, Color(tint.r, tint.g, tint.b, INTENSITY[kind]))
+			_shafts.multimesh.visible_instance_count = nl + 1
 		nl += 1
 		if np < MAX_POOLS and e.x < POOL_M * POOL_M:
 			# The quad spans 2 × 2 units: scale it to the pool's reach (≈ 3 h along the road,

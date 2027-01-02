@@ -478,6 +478,7 @@ func _draw() -> void:
 	if graph != null:
 		_draw_roads(view)
 	_draw_route()
+	_draw_edge()
 	_draw_pois(view)
 	if graph != null:
 		_draw_labels(view)
@@ -490,6 +491,12 @@ func _draw() -> void:
 	_draw_chrome()
 	_draw_quest_ui()
 	_draw_toast()
+
+## The edge of the play area, as a gold line.
+func _draw_edge() -> void:
+	var box: Rect2 = MapBoundaryGuard.BOX
+	var a: Vector2 = to_screen(box.position)
+	draw_rect(Rect2(a, to_screen(box.end) - a), Color(1.0, 0.72, 0.15), false, 4.0)
 
 ## A faint 250 m survey grid on the land, like a paper game map.
 func _draw_grid(view: Rect2) -> void:

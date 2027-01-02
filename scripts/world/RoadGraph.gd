@@ -22,6 +22,7 @@ class Edge:
 	var road_class: String
 	var road_name: String
 	var road_name_ta: String = ""
+	var raised: bool = false ## Runs on a flyover deck: no pickups, walkers or police there.
 	## Closed for works (scripts/world/RoadWorks.gd): no traffic, no GPS route, no hails/drops.
 	## Still drawn — the road is there, just barricaded.
 	var closed: bool = false
@@ -47,8 +48,43 @@ static func from_json_file(path: String) -> RoadGraph:
 			pts.append(Vector3(float(p[0]), 0.0, float(p[1])))
 		var ei: int = g.add_edge(int(e["a"]), int(e["b"]), pts, float(e["w"]), int(e["lf"]), int(e["lb"]), str(e["c"]), str(e.get("n", "")))
 		g.edges[ei].road_name_ta = str(e.get("nt", ""))
+	g.raise_decks(path.get_base_dir().path_join("flyovers.json"))
 	g._build_seg_grid() # once, behind the loading screen
 	return g
+
+## Lay the flyover heights (Flyover.read) over the flat edges they belong to.
+func raise_decks(path: String) -> void:
+	for d: Dictionary in Flyover.read(path):
+		var i: int = d["edge"]
+		var pts: PackedVector3Array = d["pts"]
+		if i >= edges.size() or Vector2(pts[0].x - edges[i].points[0].x, pts[0].z - edges[i].points[0].z).length() > 1.0:
+			push_warning("RoadGraph: flyovers.json is stale; run tools/osm/build_flyover.py")
+			continue
+		var e: Edge = edges[i]
+		e.points = pts
+		e.cum.resize(pts.size())
+		var total: float = 0.0
+		for k: int in pts.size():
+			if k > 0:
+				total += pts[k].distance_to(pts[k - 1])
+			e.cum[k] = total
+		e.length = total
+		e.raised = true
+		# The two-way deck is narrower than the street it rises from: one lane each way inside its walls.
+		if Flyover.CITY.has(str(d["flyover"])):
+			e.width = d["w"]
+			if str(d["flyover"]) in [Flyover.GOPATHI, Flyover.MUSIC, Flyover.ALWARPET]: # one-way carriageways, each inside its own walls
+				e.width -= 0.2
+			elif str(d["flyover"]) != Flyover.BAZULLA: # a one-way deck keeps its mapped lanes
+				e.lanes_fwd = 1
+				e.lanes_back = 1
+		nodes[e.a].y = pts[0].y
+		nodes[e.b].y = pts[pts.size() - 1].y
+	for i: int in Flyover.closed_edges(path):
+		if i < edges.size():
+			edges[i].closed = true # side ramps not built yet: no traffic, route or hail
+	_seg_grid_built = false
+	_spawn_grid_built = false
 
 func add_node(pos: Vector3) -> int:
 	nodes.append(pos)

@@ -149,7 +149,6 @@ const ISLAND_COLLIDE_H: float = 1.1
 const ISLAND_GRASS: Color = Color(0.27, 0.45, 0.16)
 const ISLAND_HEDGE: Color = Color(0.13, 0.33, 0.12)
 const ISLAND_GRANITE: Color = Color(0.5, 0.47, 0.45)
-const ISLAND_BRONZE: Color = Color(0.46, 0.35, 0.21)
 const ISLAND_WATER: Color = Color(0.35, 0.62, 0.78)
 const ISLAND_CREAM: Color = Color(0.9, 0.86, 0.74)
 const FLOOR_M: float = 3.2
@@ -338,6 +337,10 @@ func prepare_builders() -> bool:
 		_landmark_walls = lc.get("walls", {})
 		_landmark_gates = lc.get("gates", {})
 	chunk_size = float(manifest["chunk_size"])
+	# Read here, on the main thread: chunk builds run on several worker threads, and letting them
+	# each load this shared table on first use crashed the editor map check in CI.
+	if _kept.is_empty():
+		_load_kept()
 	for c: Array in manifest["chunks"]:
 		_available[Vector2i(int(c[0]), int(c[1]))] = true
 	_road_mat = StandardMaterial3D.new()
@@ -353,6 +356,10 @@ func prepare_builders() -> bool:
 	_bld_mat.shader = load("res://shaders/building_facade.gdshader") as Shader
 	_bld_mat.set_shader_parameter("atlas", load("res://assets/textures/facade_atlas.png") as Texture2D)
 	_bld_mat.set_shader_parameter("glow", load("res://assets/textures/facade_glow.png") as Texture2D)
+	var pbr: Texture2D = load("res://assets/textures/pbr_detail.png") as Texture2D
+	_bld_mat.set_shader_parameter("pbr", pbr)
+	_bld_mat.set_shader_parameter("names", load("res://assets/textures/shop_names.png") as Texture2D)
+	_bld_mat.set_shader_parameter("rich", _rich_streets())
 	_load_transformer_tank()
 	_stall_kit = StreetStallKit.arrays()
 	_stall_boxes = stall_boxes(_stall_kit)
@@ -420,7 +427,9 @@ func _ready() -> void:
 	# Every lamp in the city, once: distant lamps never wait for their chunk to stream in.
 	lights.load_index(world_dir.path_join("lamp_index.json"))
 	if dressing_enabled:
-		add_child(BirdFlock.new()) # one draw call: crows, pigeons and kites over the street
+		var birds: BirdFlock = BirdFlock.new() # one draw call: Chennai birds, flying and perched
+		birds.world = self
+		add_child(birds)
 		add_child(Wind.new()) # shader globals: trees, splashes and dust follow one wind
 		add_child(RainSplashes.new()) # one draw call while raining: splashes round the camera
 		shop_people = ShopPeople.new() # one draw call: shopkeepers and customers near the camera
@@ -440,6 +449,19 @@ func _ready() -> void:
 	SignalBus.street_spots_provider = street_spots
 	SignalBus.ground_snap_requested.connect(request_ground_snap)
 	_build_landmarks()
+	var flyover: Flyover = Flyover.new()
+	flyover.name = "Flyovers"
+	add_child(flyover)
+	flyover.build(world_dir.path_join("flyovers.json"),
+		SignalBus.current_road_graph if SignalBus.current_road_graph != null
+		else RoadGraph.from_json_file(world_dir.path_join("road_graph.json")), _street_mat)
+	if dressing_enabled:
+		var mirror: PlanarReflection = PlanarReflection.new()
+		mirror.name = "PlanarReflection"
+		mirror.world = self
+		mirror.materials = [_street_mat, _ground_mat]
+		add_child(mirror)
+		add_child(StreetFront.new()) # shop fronts and cloth round Parthasarathy Temple
 	_spawn_player()
 	update_streaming(true)
 
@@ -448,7 +470,8 @@ func _process(delta: float) -> void:
 		return
 	_attach_finished()
 	_update_wetness(delta)
-	_bld_mat.set_shader_parameter("night", 1.0 - smoothstep(-0.05, 0.2, Atmosphere.sun_height(GameState.shift_minute)))
+	# Painted shop boards in the facade atlas light up at night and in rain (SignGlow).
+	_bld_mat.set_shader_parameter("night", SignGlow.amount(GameState.shift_minute, GameState.is_raining))
 	_bld_mat.set_shader_parameter("clock_hour", clock_hour(GameState.shift_minute))
 	_update_skyline()
 	if trees != null:
@@ -599,6 +622,18 @@ func _attach(k: Vector2i, node: Node3D) -> void:
 		hand_placed.set_chunk_active(k, true)
 	_flush_ground_snaps(k)
 
+## Parapet spots of the loaded chunks' buildings within `r` of `at`.
+func roofs_near(at: Vector3, r: float) -> PackedVector3Array:
+	var out: PackedVector3Array = PackedVector3Array()
+	for k: Vector2i in loaded:
+		var holder: Node = (loaded[k] as Node).get_node_or_null("Buildings")
+		if holder == null or not holder.has_meta("roofs"):
+			continue
+		for p: Vector3 in (holder.get_meta("roofs") as PackedVector3Array):
+			if Vector2(p.x - at.x, p.z - at.z).length() <= r:
+				out.append(p)
+	return out
+
 ## Where SavariManager parks each stand's autos (same maths: 4.2 m to the stand's side).
 func _stand_parking_spots() -> PackedVector2Array:
 	var out: PackedVector2Array = PackedVector2Array()
@@ -671,6 +706,7 @@ func _build_chunk(k: Vector2i) -> Node3D:
 		var mi: MeshInstance3D = MeshInstance3D.new()
 		mi.name = "Roads"
 		mi.mesh = mesh
+		mi.layers = PlanarReflection.ROAD_LAYER
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(mi)
 	var blds: Array = data.get("blds", [])
@@ -764,10 +800,48 @@ func street_spots(kind: String, at: Vector3, radius: float) -> Array:
 					out.append([Vector3(float(rec[0]), 0.0, float(rec[1])), float(rec[2]), rec])
 	return out
 
-## How worn a road is at (x, z), 0..1: a slow noise over the city (about 130 m across, with a
+## Showpiece roads the city keeps resurfaced (the Marina promenade road): no patches, sand
+## drifts or potholes. The shader reads KEPT_ROAD from UV.y the same way.
+const KEPT_ROADS: Array[String] = ["Kamarajar Salai"]
+const KEPT_ROAD: float = -1.0
+const KEPT_BUCKET_M: float = 50.0
+const KEPT_HALF_M: float = 8.0
+static var _kept: Dictionary = {} # z bucket -> Vector2(west-most x, east-most x) of the centre lines
+
+static func well_kept(x: float, z: float) -> bool:
+	if _kept.is_empty():
+		_load_kept()
+	var span: Variant = _kept.get(floori(z / KEPT_BUCKET_M))
+	if span == null:
+		return false
+	return x > (span as Vector2).x - KEPT_HALF_M and x < (span as Vector2).y + KEPT_HALF_M
+
+static func _load_kept() -> void:
+	var table: Dictionary = {}
+	var graph: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/world/road_graph.json"))
+	if graph is Dictionary:
+		for edge: Dictionary in (graph as Dictionary)["edges"]:
+			if not KEPT_ROADS.has(str(edge.get("n", ""))):
+				continue
+			var pts: Array = edge["pts"]
+			for i: int in range(pts.size() - 1):
+				var a: Vector2 = Vector2(float(pts[i][0]), float(pts[i][1]))
+				var b: Vector2 = Vector2(float(pts[i + 1][0]), float(pts[i + 1][1]))
+				var steps: int = maxi(1, ceili(a.distance_to(b) / 10.0))
+				for s: int in range(steps + 1):
+					var at: Vector2 = a.lerp(b, float(s) / float(steps))
+					var key: int = floori(at.y / KEPT_BUCKET_M)
+					var span: Vector2 = table.get(key, Vector2(at.x, at.x))
+					table[key] = Vector2(minf(span.x, at.x), maxf(span.y, at.x))
+	table[1 << 30] = Vector2.ZERO # never empty, so the file is read once
+	_kept = table
+
+## How worn a road is at (x, z), 0..1 (KEPT_ROAD on the showpiece roads): a slow noise over the city (about 130 m across, with a
 ## 45 m ripple), so whole stretches are clean, dusty (> ~0.45) or broken with potholes (> ~0.6)
 ## and neighbouring chunks agree. street_surface.gdshader reads it from UV.y.
 static func road_condition(x: float, z: float) -> float:
+	if well_kept(x, z):
+		return KEPT_ROAD
 	return clampf(_value_noise(x / 130.0, z / 130.0, 11) * 0.78 + _value_noise(x / 45.0, z / 45.0, 29) * 0.3 - 0.04, 0.0, 1.0)
 
 static func _value_noise(x: float, z: float, salt: int) -> float:
@@ -864,7 +938,11 @@ func _buildings(blds: Array, dress: Dictionary = {}, walls: Array = [], plot_wal
 		_landmark_wall(m, faces, lw)
 	for lg: Array in landmark_gates:
 		_landmark_gate(m, faces, lg)
+	var roofs: PackedVector3Array = PackedVector3Array()
+	holder.set_meta("roofs", roofs)
 	for b: Dictionary in blds:
+		if b.has("x"):
+			continue # a footprint only: ShowroomKit.gd draws it (it still counts in the walk mask)
 		var flat: Array = b["p"]
 		var pts: PackedVector2Array = PackedVector2Array()
 		for i: int in range(0, flat.size(), 2):
@@ -875,6 +953,14 @@ func _buildings(blds: Array, dress: Dictionary = {}, walls: Array = [], plot_wal
 		var kind: String = str(b.get("k", ""))
 		var zone: String = str(b.get("z", ""))
 		var seed_i: int = int(b.get("s", 0))
+		# Parapet spots birds can sit on (BirdFlock.gd): a few per chunk are enough.
+		if roofs.size() < 120 and pts[0].distance_to(pts[1]) > 3.0:
+			var edge: Vector2 = pts[0].lerp(pts[1], 0.3)
+			# On top of the terrace parapet where _roof_details builds one.
+			var plain: String = str(b.get("t", "")) if typed_enabled else ""
+			var walled: bool = details_enabled and h <= DETAIL_MAX_H and not (plain in ["of", "sd"]) \
+				and not (plain == "" and str(b.get("k", "")) in ["office", "shed", "temple"])
+			roofs.append(Vector3(edge.x, h + (PARAPET_M if walled else 0.0) + 0.06, edge.y))
 		var heritage: String = heritage_style(b)
 		var colour: Color = building_colour(kind, zone, float(seed_i))
 		if heritage != "":
@@ -954,6 +1040,7 @@ func _buildings(blds: Array, dress: Dictionary = {}, walls: Array = [], plot_wal
 	_obstacle_faces(faces, dress)
 	# Trees are not part of the chunk mesh: StreetTrees draws the owner's models for every
 	# loaded chunk (see _build_chunk "trees" meta and _attach).
+	holder.set_meta("roofs", roofs) # packed arrays are copies: store the filled one
 	if m.verts.is_empty():
 		return holder
 	var arrays: Array = []
@@ -997,6 +1084,7 @@ func _typed_building(m: MeshBuf, faces: PackedVector3Array, b: Dictionary, pts: 
 			main_wall = int(w[0])
 			rank = int(w[1])
 	var st: Dictionary = BuildingStyles.style(t, zone, h, seed_i, rank)
+	BuildingStyles.named_front(st, b)
 	var colour: Color = BuildingStyles.paint(t, zone, seed_i)
 	var rich: bool = details_enabled and h <= DETAIL_MAX_H
 	var floors: float = h / FLOOR_M
@@ -1423,14 +1511,13 @@ func _front_wall(m: MeshBuf, a: Vector2, c: Vector2, n2: Vector2, h: float, tint
 	for k: int in nb:
 		var p0: Vector2 = a.lerp(c, float(k) / float(nb))
 		var p1: Vector2 = a.lerp(c, float(k + 1) / float(nb))
-		var gcell: Vector2 = BuildingStyles.pick(ground, seed_i + k * 13, 51)
-		if shops and BuildingStyles.h01(seed_i + k * 13, 52) < 0.07:
-			gcell = BuildingStyles.SHUTTER
-		elif st["entrance"] != null and k == floori(float(nb) * 0.5):
-			gcell = st["entrance"]   # the door, gate or portico: once per street front
-		_quad(m, p0, p1, 0.0, ground_top, n, tint, Vector2(0.0, 0.0), Vector2(1.0, ground_top / FLOOR_M), gcell)
+		var gcell: Vector2 = ground_cell(st, seed_i, k, nb)
+		# Which shop name this bay's boards carry (building_facade.gdshader reads COLOR.a).
+		var named: Color = Color(tint.r, tint.g, tint.b, float(int(BuildingStyles.h01(seed_i + k * 17, 58) * 255.0)) / 255.0)
+		_quad(m, p0, p1, 0.0, ground_top, n, named, Vector2(0.0, 0.0), Vector2(1.0, ground_top / FLOOR_M), gcell)
 		var is_shop: bool = BuildingStyles.SHOPS.has(gcell)
-		if rich and is_shop and bay_w >= 2.6:
+		# Round the temple, StreetFront.gd hangs cloth awnings instead of this flat one.
+		if rich and is_shop and bay_w >= 2.6 and not st.has("open") and not (dressing_enabled and StreetFront.REGION.has_point(p0)):
 			if BuildingStyles.h01(seed_i + k * 5, 53) < 0.6:
 				var col: Color = AWNING_COLOURS[int(BuildingStyles.h01(seed_i + k * 11, 54) * float(AWNING_COLOURS.size())) % AWNING_COLOURS.size()]
 				_awning(m, p0 + along * 0.12, p1 - along * 0.12, n2, 2.95, 2.5, 1.35, col)
@@ -1449,7 +1536,7 @@ func _front_wall(m: MeshBuf, a: Vector2, c: Vector2, n2: Vector2, h: float, tint
 			var q1: Vector2 = p1 - along * 0.1 + n2 * 0.14
 			var by: float = FLOOR_M + 0.25
 			var bh: float = minf(0.95, (bay_w - 0.2) * 0.23)
-			_tquad(m, _v3(q0, by), _v3(q1, by), _v3(q1, by + bh), _v3(q0, by + bh), r, gcell, Color.WHITE, n)
+			_tquad(m, _v3(q0, by), _v3(q1, by), _v3(q1, by + bh), _v3(q0, by + bh), r, gcell, Color(1.0, 1.0, 1.0, named.a), n)
 		elif (ucell == BuildingStyles.BALCONY or ucell == BuildingStyles.BALCONY_WASH) and bay_w >= 2.6 \
 				and BuildingStyles.h01(seed_i + k * 3, 57) < float(st["balcony"]):
 			for f: int in range(1, mini(floors, LEDGE_MAX_FLOORS + 1)):
@@ -1478,6 +1565,14 @@ func _front_wall(m: MeshBuf, a: Vector2, c: Vector2, n2: Vector2, h: float, tint
 			_v3(mid - along * sw * 0.5, y0 + sh), BuildingStyles.FULL_CELL, Vector2(float(sign_cell), BuildingStyles.HOARDING_ROW), Color.WHITE, n)
 	if int(st["hoarding"]) >= 0 and length >= 5.0:
 		_roof_hoarding(m, (a + c) * 0.5 - n2 * 0.35, along, n2, h, minf(length * 0.85, 9.0), int(st["hoarding"]))
+
+## The ground-floor atlas cell of one street-front bay (also read by StreetFront.gd).
+static func ground_cell(st: Dictionary, seed_i: int, k: int, nb: int) -> Vector2:
+	if bool(st["shops"]) and not st.has("open") and BuildingStyles.h01(seed_i + k * 13, 52) < 0.07:
+		return BuildingStyles.SHUTTER
+	if st["entrance"] != null and k == floori(float(nb) * 0.5):
+		return st["entrance"]   # the door, gate or portico: once per street front
+	return BuildingStyles.pick(st["front_ground"] as Array, seed_i + k * 13, 51)
 
 ## Textured quad v0→v1 (bottom) → v2→v3 (top) showing `uv` (x, y bottom, w, h in bay/floor UVs)
 ## of one atlas cell, wound to face `want_n`.
@@ -2341,7 +2436,7 @@ func _medians(m: MeshBuf, faces: PackedVector3Array, medians: Array) -> void:
 ## Roundabout traffic islands (tools/osm/build_roundabouts.py): [kind, cx, cz, yaw, x0, z0, …],
 ## the outline sitting on the inner edge of the drawn ring road. A raised island with Chennai's
 ## black / yellow painted kerb, a grass bed and a centre-piece: "horse" = one side of Gemini Circle
-## under the Anna Flyover (a bronze horse-tamer statue on a granite plinth facing `yaw`, outwards,
+## under the Anna Flyover (a granite plinth for the horse-tamer statue facing `yaw`, outwards,
 ## and a fountain behind it), "garden" = a hedge ring and an ornamental lamp pillar. Merged into the
 ## chunk mesh (no draw calls) and its collider, so traffic has to go round.
 func _islands(m: MeshBuf, faces: PackedVector3Array, islands: Array) -> void:
@@ -2388,7 +2483,7 @@ func _islands(m: MeshBuf, faces: PackedVector3Array, islands: Array) -> void:
 			var ahead: float = _island_reach(pts, c, dir)
 			var behind: float = _island_reach(pts, c, -dir)
 			var spot: Vector2 = c + dir * clampf(ahead - 4.5, 0.0, ahead * 0.3)
-			_horse_statue(m, faces, Vector3(spot.x, y, spot.y), dir)
+			_horse_plinth(m, faces, Vector3(spot.x, y, spot.y), dir)
 			if behind > 5.5:
 				var fr: float = clampf(behind * 0.3, 1.2, 2.4)
 				var fc: Vector2 = c - dir * minf(behind - fr - 1.0, 2.5 + fr)
@@ -2433,35 +2528,13 @@ func _beam(m: MeshBuf, a: Vector3, b: Vector3, t: float, col: Color) -> void:
 	_face(m, [b - z - y, b + z - y, b + z + y, b - z + y], x, col)
 	_face(m, [a - z - y, a + z - y, a + z + y, a - z + y], -x, shade)
 
-## Gemini Circle's statue: a bronze man reining in a rearing horse on a granite plinth (the pair
-## was put up when horse racing was banned). Low-poly beams; `out` = where the horse faces.
-func _horse_statue(m: MeshBuf, faces: PackedVector3Array, base: Vector3, out: Vector2) -> void:
-	var f: Vector3 = Vector3(out.x, 0.0, out.y)
-	var s: Vector3 = Vector3(-out.y, 0.0, out.x)
+## Gemini Circle's statue plinth. The bronze man and rearing horse on it are a model placed by
+## tools/art/make_statues.py (the pair was put up when horse racing was banned).
+func _horse_plinth(m: MeshBuf, faces: PackedVector3Array, base: Vector3, out: Vector2) -> void:
 	var plinth_h: float = 1.9
 	_dbox(m, base + Vector3(0.0, plinth_h * 0.5, 0.0), Vector3(3.4, plinth_h, 2.0), out, ISLAND_GRANITE)
 	_dbox(m, base + Vector3(0.0, plinth_h + 0.06, 0.0), Vector3(3.6, 0.12, 2.2), out, ISLAND_GRANITE.lightened(0.1))
 	_dbox(m, base + Vector3(0.0, 0.12, 0.0), Vector3(3.7, 0.24, 2.3), out, ISLAND_GRANITE.darkened(0.15))
-	var p: Vector3 = base + Vector3(0.0, plinth_h + 0.12, 0.0)
-	var br: Color = ISLAND_BRONZE
-	# Horse, rearing: hind legs on the plinth, body raised ~35 degrees, forelegs folded in the air.
-	_beam(m, _at(p, f, s, -0.85, 1.05, 0.0), _at(p, f, s, 0.55, 2.0, 0.0), 0.72, br) # body
-	_beam(m, _at(p, f, s, 0.45, 1.95, 0.0), _at(p, f, s, 0.95, 2.75, 0.0), 0.4, br) # neck
-	_beam(m, _at(p, f, s, 0.9, 2.85, 0.0), _at(p, f, s, 1.4, 2.5, 0.0), 0.28, br) # head
-	_beam(m, _at(p, f, s, -1.0, 1.2, 0.0), _at(p, f, s, -1.35, 0.35, 0.0), 0.14, br) # tail
-	for side: float in [-0.2, 0.2]:
-		_beam(m, _at(p, f, s, -0.75, 1.0, side), _at(p, f, s, -0.6, 0.45, side), 0.2, br) # thigh
-		_beam(m, _at(p, f, s, -0.6, 0.45, side), _at(p, f, s, -0.85, 0.0, side), 0.13, br) # hock to hoof
-		_beam(m, _at(p, f, s, 0.45, 1.7, side), _at(p, f, s, 0.95, 1.55, side * 1.2), 0.15, br) # foreleg up
-		_beam(m, _at(p, f, s, 0.95, 1.55, side * 1.2), _at(p, f, s, 0.9, 1.1, side * 1.2), 0.12, br) # foreleg down
-	# The tamer, leaning back with one arm up to the bridle.
-	var side_m: float = 0.85
-	_beam(m, _at(p, f, s, -0.05, 0.0, side_m + 0.1), _at(p, f, s, 0.3, 0.95, side_m), 0.17, br) # back leg
-	_beam(m, _at(p, f, s, 0.75, 0.0, side_m - 0.05), _at(p, f, s, 0.35, 0.95, side_m), 0.17, br) # front leg
-	_beam(m, _at(p, f, s, 0.35, 0.9, side_m), _at(p, f, s, 0.15, 1.65, side_m - 0.05), 0.36, br) # torso
-	_beam(m, _at(p, f, s, 0.13, 1.65, side_m - 0.05), _at(p, f, s, 0.1, 1.95, side_m - 0.05), 0.24, br) # head
-	_beam(m, _at(p, f, s, 0.2, 1.55, side_m - 0.2), _at(p, f, s, 1.05, 2.55, 0.2), 0.11, br) # arm to the bridle
-	_beam(m, _at(p, f, s, 0.2, 1.55, side_m + 0.15), _at(p, f, s, -0.15, 1.05, side_m + 0.35), 0.11, br) # other arm
 	_wall_faces(faces, Vector2(base.x, base.z) - out * 1.8, Vector2(base.x, base.z) + out * 1.8, 0.0, 3.0, 2.2)
 
 ## Round fountain: granite basin, water, a two-tier pedestal and a white spray.
@@ -2636,6 +2709,7 @@ func _build_ground() -> void:
 	plane.material = _ground_mat
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	mi.mesh = plane
+	mi.layers = PlanarReflection.ROAD_LAYER
 	mi.position = Vector3((float(b[0]) + float(b[2])) * 0.5, GROUND_VISUAL_Y, (float(b[1]) + float(b[3])) * 0.5)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	body.add_child(mi)
@@ -3248,9 +3322,7 @@ func _build_landmarks() -> void:
 			"bridge":
 				_build_napier(node, holder, l.get("decks", LandmarkKit.NAPIER_DEFAULT_DECKS) as Array)
 			"flyover":
-				_part(node, holder, _box(Vector3(20, 1.2, 70)), Vector3(0, 7.5, 0), Color(0.6, 0.6, 0.6), false)
-				_part(node, holder, _box(Vector3(2, 7, 2)), Vector3(12, 3.5, 0), Color(0.55, 0.55, 0.55), true)
-				_part(node, holder, _box(Vector3(2, 7, 2)), Vector3(-12, 3.5, 0), Color(0.55, 0.55, 0.55), true)
+				pass # raised decks from data/world/flyovers.json (Flyover.gd)
 			"heritage":
 				_kit_part(node, holder, LandmarkKit.vivekananda_house(), Vector3(30, 9, 18))
 			"tank", "park":

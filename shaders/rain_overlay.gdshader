@@ -16,17 +16,20 @@ float streaks(vec2 uv, float density, float speed, float seed) {
 	vec2 cell = floor(st);
 	vec2 f = fract(st);
 	float h = hash(cell + seed);
-	float len = 0.25 + 0.3 * hash(cell + seed + 4.0);
+	float len = 0.35 + 0.45 * hash(cell + seed + 4.0);
 	float on = step(0.9, h);
-	float y = smoothstep(0.0, 0.05, f.y) * (1.0 - smoothstep(len * 0.6, len, f.y));
-	float x = 1.0 - smoothstep(0.03, 0.1, abs(f.x - 0.5));
+	// Soft, anti-aliased sides (about 1.5 screen pixels) and a long taper, never a hard dash.
+	float px = max(fwidth(uv.x) * density, 0.001);
+	float dx = (f.x - 0.3 - 0.4 * hash(cell + seed + 8.0)) / (px * 1.5);
+	float x = exp(-dx * dx);
+	float y = smoothstep(0.0, len * 0.7, f.y) * (1.0 - smoothstep(len * 0.85, len, f.y));
 	return on * x * y;
 }
 
 void fragment() {
 	vec2 uv = UV;
 	float aspect = SCREEN_PIXEL_SIZE.y / SCREEN_PIXEL_SIZE.x;
-	float s = streaks(uv, 70.0, 5.5, 0.0) * 0.8 + streaks(uv, 120.0, 7.0, 13.0) * 0.5;
+	float s = streaks(uv, 55.0, 5.5, 0.0) * 0.9 + streaks(uv, 95.0, 7.0, 13.0) * 0.55;
 	// Outside the cockpit the falling rain is drawn in the world (rain_streaks.gdshader); a faint
 	// screen layer stays for the rain right in front of the lens.
 	float a = s * 0.28 * intensity * mix(0.3, 1.0, cockpit);

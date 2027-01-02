@@ -114,6 +114,7 @@ func _build_marker(s: Dictionary) -> void:
 	root.transform = Transform3D(Basis(Vector3.UP, float(s["yaw"])), s["pos"])
 	add_child(root)
 	var label: Label3D = Label3D.new()
+	SignGlow.label(label)
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.font_size = 56
 	label.outline_size = 14

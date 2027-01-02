@@ -24,6 +24,12 @@ signal water_depth_changed(depth_m: float)
 ## A quest's flood water (QuestFlood): a build_flood.py file to show, or "" to clear it.
 signal quest_flood_requested(path: String)
 
+## The auto is outside the built city (MapBoundaryGuard): shown again every 10 seconds.
+signal map_boundary_warning(seconds_left: int)
+## It drove back by itself, or was put back after 30 seconds.
+signal map_boundary_cleared()
+signal map_boundary_returned()
+
 # --- Horn / traffic ------------------------------------------------------
 signal horn_blasted(origin: Vector3, forward_dir: Vector3, radius_m: float, horn_tier: int)
 signal traffic_vehicle_shifted(sub_lane: int)

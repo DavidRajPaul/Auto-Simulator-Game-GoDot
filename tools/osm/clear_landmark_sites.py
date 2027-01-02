@@ -18,6 +18,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 WORLD = ROOT / "data" / "world"
 POINT_KEYS = ("trees", "parking", "stalls", "shop_people", "kolams", "dogs")
+MARINA_TREE = 990077  # tools/art/make_marina.py plants these inside its own clear_fill ground
+CHEPAUK_TREE = 990079  # tools/art/make_chepauk.py
 
 
 def inside(x: float, z: float, poly) -> bool:
@@ -70,7 +72,8 @@ def main() -> int:
             changed = False
             for key in POINT_KEYS:
                 items = d.get(key, [])
-                kept = [it for it in items if not any(inside(float(it[0]), float(it[1]), poly) for poly in every)]
+                kept = [it for it in items if (key == "trees" and len(it) > 4 and it[4] in (MARINA_TREE, CHEPAUK_TREE)) or
+                        not any(inside(float(it[0]), float(it[1]), poly) for poly in every)]
                 if len(kept) != len(items):
                     gone_d += len(items) - len(kept)
                     d[key] = kept

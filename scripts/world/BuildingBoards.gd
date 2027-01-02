@@ -89,6 +89,7 @@ func _load_spots() -> void:
 
 func _label(label_name: String) -> Label3D:
 	var l: Label3D = Label3D.new()
+	SignGlow.label(l)
 	l.name = label_name
 	l.position.z = DEPTH_M * 0.5 + 0.008
 	l.font_size = 64
@@ -203,7 +204,8 @@ func _chunk_buildings(key: Vector2i) -> Array:
 	if file != null:
 		var parsed: Variant = JSON.parse_string(file.get_as_text())
 		if parsed is Dictionary:
-			buildings = (parsed as Dictionary).get("blds", [])
+			buildings = (parsed as Dictionary).get("blds", []).filter(
+				func(b: Dictionary) -> bool: return not b.has("x"))
 	_building_chunks[key] = buildings
 	return buildings
 

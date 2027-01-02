@@ -287,6 +287,7 @@ func setup(owner_manager: ChennaiTrafficManager, kind: Archetype, material: Mate
 				_bus_models.append(null)
 		# Orange LED destination board over the windscreen: route number + destination.
 		_route_board = Label3D.new()
+		SignGlow.label(_route_board)
 		_route_board.name = "RouteBoard"
 		_route_board.pixel_size = 0.0055
 		_route_board.font_size = 48
@@ -951,7 +952,11 @@ func _apply_transform() -> void:
 		fwd = Vector3.FORWARD
 	fwd = fwd.normalized()
 	var left: Vector3 = Vector3(fwd.z, 0.0, -fwd.x)
-	global_transform = Transform3D(_steer_basis(fwd, get_physics_process_delta_time()), pd[0] + left * lateral + Vector3.UP * ROAD_VISUAL_Y)
+	var heading: Basis = _steer_basis(fwd, get_physics_process_delta_time())
+	var climb: float = atan2(b.y - a.y, maxf(Vector2(b.x - a.x, b.z - a.z).length(), 0.01)) # flyover ramps
+	if absf(climb) > 0.001:
+		heading = heading.rotated(heading.x.normalized(), climb)
+	global_transform = Transform3D(heading, pd[0] + left * lateral + Vector3.UP * ROAD_VISUAL_Y)
 
 func _try_shift(step: int, from_horn: bool) -> bool:
 	if step == 0 or turning:

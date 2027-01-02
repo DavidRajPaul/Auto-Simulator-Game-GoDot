@@ -17,6 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "osm"))
 from build_street_signs import TriGrid  # noqa: E402
+from usman_road import _under  # noqa: E402
 
 WORLD = ROOT / "data" / "world"
 CARRIAGEWAY = ("road", "lane", "junction", "centre")
@@ -28,6 +29,7 @@ ITEMS = {"trees": 0.25, "poles": 0.0, "parking": 0.0, "stalls": 0.0, "carts": 0.
 def main() -> int:
     manifest = json.loads((WORLD / "manifest.json").read_text())
     road = TriGrid()
+    ground = TriGrid()  # the same without the mapped bridges ("_up")
     for ch in manifest["chunks"]:
         d = json.loads((WORLD / "chunks" / f"c_{ch[0]}_{ch[1]}.json").read_text())
         for kind, part in d.get("surf", {}).items():
@@ -35,7 +37,14 @@ def main() -> int:
                 continue
             v, idx = part["v"], part["i"]
             for k in range(0, len(idx), 3):
-                road.add(*[(v[2 * idx[k + m]], v[2 * idx[k + m] + 1]) for m in range(3)])
+                tri = [(v[2 * idx[k + m]], v[2 * idx[k + m] + 1]) for m in range(3)]
+                road.add(*tri)
+                if not kind.endswith("_up"):
+                    ground.add(*tri)
+    data = json.loads((WORLD / "flyovers.json").read_text())
+    decks = data["decks"]
+    # The half-demolished Thiru Vi Ka deck is scenery, but bikes park under it the same way.
+    decks += [{"pts": data["thiruvika"]["deck"], "w": 7.0}] if "thiruvika" in data else []
     bad: dict[str, list] = {k: [] for k in ITEMS}
     total = 0
     for f in sorted(glob.glob(str(WORLD / "dress" / "c_*.json"))):
@@ -46,7 +55,9 @@ def main() -> int:
                 x, z = float(it[0]), float(it[1])
                 if key == "trees" and len(it) > 4 and int(it[4]) >= 900000:
                     continue  # median palms stand in the gap between carriageways
-                if road.hit(x, z, r):
+                # Where the bridge is really raised, its mapped strip below is the parking under it.
+                raised = key == "parking" and _under(x, z, decks)
+                if (ground if raised else road).hit(x, z, r):
                     bad[key].append((round(x, 1), round(z, 1)))
     fails = 0
     for key, items in bad.items():

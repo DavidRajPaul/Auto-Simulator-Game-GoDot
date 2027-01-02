@@ -24,6 +24,7 @@ import json
 import math
 import random
 import re
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -50,15 +51,65 @@ FIXTURES = {"booths": 3.5, "poles": 0.9, "lamps": 0.9, "xfmr": 3.5, "barricades"
 FIXTURE_FILES = ("signal_posts.json", "street_signs.json", "police_booths.json", "carts.json", "road_works.json",
                  "roundabouts.json", "sound_spots.json")
 ZONE = "anna_salai"
+ZONES: list = []  # manifest zones, filled by main()
+# Dec 31 owner report: round Parthasarathy Temple the real streets (Triplicane) are unbroken
+# fronts of narrow 1-4 floor houses with shops below. Same pass, narrower and lower lots, only
+# inside this box, flagged "f": 5 so each pass replaces only its own lots.
+PASSES = (
+    {"flag": 4, "roads": FRONTAGE_ROADS, "box": None, "zone": ZONE, "widths": WIDTHS, "depths": DEPTHS,
+     "min_depth": MIN_DEPTH, "floors": ((0.6, 3, 3), (0.9, 6, 3), (1.01, 9, 3))},
+    {"flag": 5, "roads": None, "box": (1740.0, -640.0, 2080.0, -460.0), "zone": "mylapore", "widths": (4.0, 8.0),
+     "depths": (7.0, 13.0), "min_depth": 4.0, "floors": ((0.18, 1, 1), (0.5, 2, 1), (0.85, 3, 1), (1.01, 4, 1))},
+    # Dec 31: no gaps along Mylapore's Mada Streets (shops and houses up to the footpath).
+    {"flag": 6, "roads": ("South Mada Street", "East Mada Street", "North Mada Street", "West Mada Street"),
+     "box": (940.0, 1570.0, 1360.0, 1910.0), "zone": "mylapore", "widths": (4.0, 9.0), "depths": (7.0, 13.0),
+     "min_depth": 4.0, "floors": ((0.2, 1, 1), (0.65, 2, 1), (1.01, 3, 1)),
+     "water_margin": 10.0,  # the temple tank's side of the street stays open
+     # Plots the fill skips because a street prop stands in front: a house set back behind it
+     # (East Mada tea stall, beside Kalathi). Corners: front, front, back, back.
+     "set_back": [[(1305.2, 1854.7), (1301.5, 1864.5), (1307.1, 1866.6), (1310.8, 1856.8)]]},
+    # Dec 31 owner: the side streets round the Mada Streets too, fronts without gaps.
+    {"flag": 7, "roads": None, "box": (880.0, 1430.0, 1450.0, 2000.0), "zone": "mylapore", "widths": (4.0, 9.0),
+     "depths": (6.0, 13.0), "min_depth": 3.5, "floors": ((0.25, 1, 1), (0.7, 2, 1), (1.01, 3, 1)),
+     "water_margin": 10.0},
+    # Dec 31 owner: the same along every road in the map; lots take the zone they stand in.
+    {"flag": 8, "roads": None, "box": None, "zone": None, "widths": (4.5, 11.0), "depths": (7.0, 14.0),
+     "min_depth": 4.0, "floors": ((0.22, 1, 1), (0.68, 2, 1), (0.93, 3, 1), (1.01, 4, 2)), "water_margin": 4.0, "keep_greenery": True},
+)
+
+
+def zone_at(x: float, z: float) -> str:
+    """The manifest zone (marina, mylapore ...) a point is in, else ""."""
+    best, best_d = "", math.inf
+    for zn in ZONES:
+        d = math.hypot(x - zn["x"], z - zn["z"])
+        if d <= zn["r"] and d < best_d:
+            best, best_d = zn["id"], d
+    return best
 
 
 def load(path: Path):
     return json.loads(path.read_text())
 
 
+def inside(box, x: float, z: float) -> bool:
+    return box is None or (box[0] <= x <= box[2] and box[1] <= z <= box[3])
+
+
 def main() -> int:
+    ZONES.extend(load(WORLD / "manifest.json").get("zones", []))
+    only = {int(a.split("=")[1]) for a in sys.argv[1:] if a.startswith("--flag=")}
+    for cfg in PASSES:
+        if not only or cfg["flag"] in only:
+            frontage(cfg)
+    return 0
+
+
+def frontage(cfg: dict) -> None:
+    flag, zone = cfg["flag"], cfg["zone"]
     graph = load(WORLD / "road_graph.json")
-    edges = [e for e in graph["edges"] if e.get("n") in FRONTAGE_ROADS and len(e["pts"]) >= 2]
+    edges = [e for e in graph["edges"] if (cfg["roads"] is None or e.get("n") in cfg["roads"]) and len(e["pts"]) >= 2
+             and any(inside(cfg["box"], p[0], p[1]) for p in e["pts"])]
     xs = [p[0] for e in edges for p in e["pts"]]
     zs = [p[1] for e in edges for p in e["pts"]]
     ox, oz = min(xs) - 80.0, min(zs) - 80.0
@@ -69,6 +120,8 @@ def main() -> int:
     c1 = (int(math.floor((ox + w * CELL) / size)), int(math.floor((oz + h * CELL) / size)))
 
     street_img = Image.new("1", (w, h), 0)
+    road_img = Image.new("1", (w, h), 0)  # the carriageway alone (no footpaths)
+    dr = ImageDraw.Draw(road_img)
     block_img = Image.new("1", (w, h), 0)
     ds, db = ImageDraw.Draw(street_img), ImageDraw.Draw(block_img)
     chunks: dict[Path, dict] = {}
@@ -80,7 +133,7 @@ def main() -> int:
                 continue
             d = load(f)
             before = len(d.get("blds", []))
-            d["blds"] = [b for b in d.get("blds", []) if b.get("f") != 4]
+            d["blds"] = [b for b in d.get("blds", []) if b.get("f") != flag]
             removed_prev += before - len(d["blds"])
             chunks[f] = d
             for kind, part in d.get("surf", {}).items():
@@ -88,7 +141,10 @@ def main() -> int:
                     continue
                 v, idx = part["v"], part["i"]
                 for t in range(0, len(idx) - 2, 3):
-                    ds.polygon([px(v[2 * idx[t + k]], v[2 * idx[t + k] + 1]) for k in range(3)], fill=1)
+                    tri = [px(v[2 * idx[t + k]], v[2 * idx[t + k] + 1]) for k in range(3)]
+                    ds.polygon(tri, fill=1)
+                    if not kind.startswith("walk"):
+                        dr.polygon(tri, fill=1)
             for b in d["blds"]:
                 if b.get("f") in (1, 2):
                     continue  # infill gives way to the street front
@@ -99,6 +155,9 @@ def main() -> int:
         for poly in areas.get(kind, []):
             if len(poly) >= 3:
                 db.polygon([px(float(q[0]), float(q[1])) for q in poly], fill=1)
+                if kind == "water" and cfg.get("water_margin"):
+                    ring = [px(float(q[0]), float(q[1])) for q in poly]
+                    db.line(ring + ring[:1], fill=1, width=int(2 * cfg["water_margin"] / CELL))
     for model in load(WORLD / "landmark_models.json").get("models", []):
         for key in ("clear", "clear_fill"):
             if len(model.get(key, [])) >= 3:
@@ -107,6 +166,16 @@ def main() -> int:
     def dot(x: float, z: float, r: float) -> None:
         a, b = px(x, z)
         db.ellipse([a - r / CELL, b - r / CELL, a + r / CELL, b + r / CELL], fill=1)
+
+    # Roundabout islands and the flyover decks: nothing is built on or under them.
+    for isl in load(WORLD / "roundabouts.json")["islands"]:
+        p = isl["poly"]
+        db.polygon([px(p[k], p[k + 1]) for k in range(0, len(p), 2)], fill=1)
+    decks = load(WORLD / "flyovers.json")["decks"]
+    loop = [d for d in decks if d["flyover"] == "Anna Flyover"][-1]
+    db.polygon([px(q[0], q[2]) for q in loop["pts"]], fill=1)  # the lawn inside the loop ramp
+    for deck in decks:
+        db.line([px(q[0], q[2]) for q in deck["pts"]], fill=1, width=int((deck["w"] + 2.0) / CELL))
 
     manifest = load(WORLD / "manifest.json")
     for lm in manifest["landmarks"]:
@@ -155,6 +224,7 @@ def main() -> int:
         for s in segs:
             db.line([px(s[1], s[2]), px(s[3], s[4])], fill=1, width=3)
     street = np.array(street_img, dtype=bool)
+    road = np.array(road_img, dtype=bool)
     blocked = np.array(block_img, dtype=bool) | street
 
     def cell(x: float, z: float):
@@ -189,13 +259,14 @@ def main() -> int:
             ux, uz = (b[0] - a[0]) / seg, (b[1] - a[1]) / seg
             for k in range(int(seg / STEP)):
                 t = k * STEP
-                stations.append((a[0] + ux * t, a[1] + uz * t, ux, uz))
+                x, z = a[0] + ux * t, a[1] + uz * t
+                stations.append((x, z, ux, uz) if inside(cfg["box"], x, z) else (math.inf, math.inf, ux, uz))
         for side in (-1.0, 1.0):
             front = []
             for x, z, ux, uz in stations:
                 nx, nz = -uz * side, ux * side
                 d = None
-                if is_street(x, z) or is_street(x + nx * 2.0, z + nz * 2.0):
+                if not math.isinf(x) and (is_street(x, z) or is_street(x + nx * 2.0, z + nz * 2.0)):
                     t = 0.5
                     while t < MAX_REACH:
                         if not is_street(x + nx * t, z + nz * t):
@@ -210,7 +281,7 @@ def main() -> int:
                 if front[k] is None:
                     k += 1
                     continue
-                width = rng.uniform(*WIDTHS)
+                width = rng.uniform(*cfg["widths"])
                 n_st = max(2, int(width / STEP))
                 j = min(k + n_st, len(front) - 1)
                 # The lot ends early at a gap (side road) or a jump in the street edge.
@@ -218,7 +289,7 @@ def main() -> int:
                 while end + 1 <= j and front[end + 1] is not None and \
                         math.dist(front[end + 1][:2], front[end][:2]) < STEP * 3.0:
                     end += 1
-                if (end - k) * STEP < 4.0:
+                if (end - k) * STEP < min(4.0, cfg["widths"][0] - 0.5):
                     k = end + 1
                     continue
                 a, b = front[k], front[end]
@@ -228,8 +299,8 @@ def main() -> int:
                 nl = math.hypot(nx, nz) or 1.0
                 nx, nz = nx / nl, nz / nl
                 placed = False
-                depth = rng.uniform(*DEPTHS)
-                while depth >= MIN_DEPTH:
+                depth = rng.uniform(*cfg["depths"])
+                while depth >= cfg["min_depth"]:
                     q = [(a[0], a[1]), (b[0], b[1]), (b[0] + nx * depth, b[1] + nz * depth), (a[0] + nx * depth, a[1] + nz * depth)]
                     rs, cs, mask = quad_cells(q)
                     if not (mask & blocked[rs, cs]).any():
@@ -239,6 +310,8 @@ def main() -> int:
                         break
                     depth -= 2.0
                 k = end + 1 if placed else k + 2
+
+    lots += [(q, math.dist(q[0], q[1])) for q in cfg.get("set_back", [])]
 
     # Write the lots, removing infill they overlap.
     def tri_area(q):
@@ -276,9 +349,11 @@ def main() -> int:
         cx = sum(p[0] for p in q) / 4
         cz = sum(p[1] for p in q) / 4
         r = heights_rng.random()
-        floors = 3 + int(heights_rng.random() * 3) if r < 0.6 else (6 + int(heights_rng.random() * 3) if r < 0.9 else 9 + int(heights_rng.random() * 3))
+        floors = next(base + int(heights_rng.random() * spread) for limit, base, spread in cfg["floors"] if r < limit)
         bld = {"p": [round(v, 2) for p in q for v in p], "h": round(floors * 3.2 + heights_rng.uniform(0.2, 1.2), 2), "k": "",
-               "z": ZONE, "s": heights_rng.randrange(9973), "f": 4}
+               "z": zone if zone is not None else zone_at(cx, cz), "s": heights_rng.randrange(9973), "f": flag}
+        if any(set(map(tuple, q)) == set(s) for s in cfg.get("set_back", [])):
+            bld["sb"] = 1  # behind a street prop: no named shop goes here
         f = WORLD / "chunks" / f"c_{int(math.floor(cx / size))}_{int(math.floor(cz / size))}.json"
         if f not in chunks:
             continue
@@ -286,6 +361,37 @@ def main() -> int:
         added += 1
     for f, d in chunks.items():
         f.write_text(json.dumps(d, separators=(",", ":")))
+
+    # City-wide pass: trees and dogs are not removed, they move out to the footpath edge in front
+    # of the building that took their place (Chennai keeps its street trees).
+    lot_id = None
+    if cfg.get("keep_greenery"):
+        ids = Image.new("I", (w, h), 0)
+        di = ImageDraw.Draw(ids)
+        for n_, (q, _) in enumerate(lots):
+            di.polygon([px(*p) for p in q], fill=n_ + 1)
+        lot_id = np.array(ids, dtype=np.int32)
+
+    def to_front(x: float, z: float):
+        """Just in front of the lot standing at (x, z), or None if that is not clear."""
+        c = cell(x, z)
+        n_ = int(lot_id[c]) - 1 if c is not None else -1
+        if n_ < 0:
+            return None
+        q = lots[n_][0]
+        (ax, az), (bx, bz) = q[0], q[1]
+        ln = math.hypot(bx - ax, bz - az) or 1.0
+        tx, tz = (bx - ax) / ln, (bz - az) / ln
+        u = min(max((x - ax) * tx + (z - az) * tz, 0.3), ln - 0.3)
+        nx, nz = -tz, tx
+        if (sum(p[0] for p in q) / 4 - ax) * nx + (sum(p[1] for p in q) / 4 - az) * nz > 0:
+            nx, nz = -nx, -nz
+        out = (round(ax + tx * u + nx * 0.25, 2), round(az + tz * u + nz * 0.25, 2))
+        c = cell(*out)
+        r = int(1.2 / CELL)  # trunk and root flare stay off the carriageway
+        if c is None or on_lot(*out) or road[max(0, c[0] - r):c[0] + r + 1, max(0, c[1] - r):c[1] + r + 1].any():
+            return None
+        return out
 
     # Things standing on the new lots: dress points, plot and compound walls, name boards.
     dress_gone = walls_gone = boards_gone = 0
@@ -297,7 +403,15 @@ def main() -> int:
                 changed = False
                 for key in POINT_KEYS:
                     items = d.get(key, [])
-                    kept = [it for it in items if not on_lot(float(it[0]), float(it[1]))]
+                    kept = []
+                    for it in items:
+                        if not on_lot(float(it[0]), float(it[1])):
+                            kept.append(it)
+                        elif lot_id is not None and key in ("trees", "dogs"):
+                            moved = to_front(float(it[0]), float(it[1]))
+                            if moved is not None:
+                                kept.append([moved[0], moved[1], *it[2:]])
+                                changed = True
                     if len(kept) != len(items):
                         dress_gone += len(items) - len(kept)
                         d[key] = kept
@@ -402,7 +516,6 @@ def main() -> int:
     print(f"Street frontage: {keepers} shop people at the new fronts")
     print(f"Street frontage: {added} lots (replacing {len(gone_fill)} infill blocks, {removed_prev} old lots); "
           f"cleared {dress_gone} dress points, {walls_gone} walls, {boards_gone} name boards")
-    return 0
 
 
 if __name__ == "__main__":
