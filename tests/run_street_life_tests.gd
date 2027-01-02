@@ -52,6 +52,7 @@ func _run() -> void:
 	_test_street_life_mesh()
 	_test_birds()
 	_test_road_condition()
+	_test_road_index_and_wear()
 	_test_wind()
 	_test_steering()
 	await _test_living_city()
@@ -287,6 +288,27 @@ func _test_birds() -> void:
 	flock._process(0.1)
 	_check("Birds fly by day", flock.visible)
 	flock.queue_free()
+
+func _test_road_index_and_wear() -> void:
+	var index: RoadIndex = RoadIndex.load_graph("res://data/world/road_graph.json")
+	var own: RoadIndex = RoadIndex.new()
+	own.add(Vector2(0, 0), Vector2(100, 0), 12.0, 4, "primary")
+	_check("Arterials are better kept, and care never adds damage", is_equal_approx(own.care(Vector2(50, 2)), 0.62)
+		and own.care(Vector2(50, 40)) == 1.0 and RoadIndex.CLASS_CARE.values().max() <= 1.0)
+	var at: Vector2 = own.lane_coords(own.nearest(Vector2(50, 3)), Vector2(50, 3))
+	_check("Lane coordinates run along the road and across its lanes", is_equal_approx(at.x, 50.0) and is_equal_approx(absf(at.y), 1.0), str(at))
+	_check("The city road graph loads into the index", index.nearest(Vector2(2394, -317)) >= 0)
+	# The wheels must feel what is painted: a long triangle whose noise differs from its corners.
+	var s: WorldChunkStreamer = WorldChunkStreamer.new()
+	s._street_mat = ShaderMaterial.new()
+	var mesh: ArrayMesh = s._surface_mesh({"road": {"v": [0, 0, 120, 0, 120, 40], "i": [0, 1, 2]}}, {})
+	var grid: RoadWearGrid = mesh.get_meta("road_wear") as RoadWearGrid
+	var uvs: PackedVector2Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
+	var drawn: float = (uvs[0].y + uvs[1].y + uvs[2].y) / 3.0
+	_check("RoadWear reads the condition the shader interpolates", absf(grid.condition(80.0, 13.3) - drawn) < 0.03,
+		"%.3f vs %.3f" % [grid.condition(80.0, 13.3), drawn])
+	_check("No road, no reading", grid.condition(-20.0, -20.0) < 0.0 and grid.condition(5.0, 35.0) < 0.0)
+	s.free()
 
 func _test_road_condition() -> void:
 	var clean: int = 0

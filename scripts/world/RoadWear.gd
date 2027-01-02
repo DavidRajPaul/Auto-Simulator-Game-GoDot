@@ -2,20 +2,21 @@ class_name RoadWear
 ## The potholes you can see are the potholes you can feel (Nov 14 owner question: "will the
 ## auto obey physics when going through potholes?").
 ##
-## street_surface.gdshader paints potholes from WorldChunkStreamer.road_condition (UV.y) and a
-## small value noise in world space. This is the SAME formula on the CPU, so a wheel ray can
+## street_surface.gdshader paints potholes from the road condition (UV.y, per vertex: the
+## streamer's noise eased on arterials, read back through RoadWearGrid) and a small value noise
+## in world space. This is the SAME formula on the CPU, so a wheel ray can
 ## ask how deep the road is at its contact point. It only runs for the player's three wheels
 ## (a few hundred float operations a physics frame).
 ##
-## Not reproduced: the shader's +-0.05 nudge from the detail texture and the repair patches
-## (texture lookups the CPU can't make cheaply), so a hole's edge is a few cm off at most.
+## Not reproduced: the shader's +-0.05 nudge from the detail texture (a lookup the CPU can't
+## make cheaply), so a hole's edge is a few cm off at most.
 const MAX_DEPTH_M: float = 0.05
 ## Drawn asphalt height band (WorldChunkStreamer.ROAD_Y 0.06; footpaths are 0.08).
 const ASPHALT_Y: Vector2 = Vector2(0.045, 0.072)
 
 ## How far below the road surface the ground is at (x, z): 0 off a pothole.
 static func pothole_depth(x: float, z: float) -> float:
-	var cond: float = WorldChunkStreamer.road_condition(x, z)
+	var cond: float = SignalBus.road_condition(x, z, WorldChunkStreamer.road_condition(x, z))
 	if cond <= 0.72:
 		return 0.0
 	# Nov 15 owner report ("the potholes can be reduced"): only the worst roads break up, and
