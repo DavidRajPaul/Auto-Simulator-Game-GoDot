@@ -330,6 +330,10 @@ func prepare_builders() -> bool:
 		_landmark_walls = lc.get("walls", {})
 		_landmark_gates = lc.get("gates", {})
 	chunk_size = float(manifest["chunk_size"])
+	# Read here, on the main thread: chunk builds run on several worker threads, and letting them
+	# each load this shared table on first use crashed the editor map check in CI.
+	if _kept.is_empty():
+		_load_kept()
 	for c: Array in manifest["chunks"]:
 		_available[Vector2i(int(c[0]), int(c[1]))] = true
 	_road_mat = StandardMaterial3D.new()
