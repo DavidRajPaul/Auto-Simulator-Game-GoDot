@@ -39,6 +39,26 @@ func _ready() -> void:
 	guard.tick(auto, 0.1)
 	_check("Back inside: timer cleared", guard.outside_s == 0.0)
 
+	var wall: MapEdgeWall = MapEdgeWall.new()
+	add_child(wall)
+	var road: RoadGraph = RoadGraph.new()
+	var f: FileAccess = FileAccess.open("res://data/world/road_graph.json", FileAccess.READ)
+	var raw: Dictionary = JSON.parse_string(f.get_as_text()) as Dictionary
+	for e: Dictionary in raw["edges"]:
+		var edge: RoadGraph.Edge = RoadGraph.Edge.new()
+		for q: Array in e["pts"]:
+			edge.points.append(Vector3(float(q[0]), 0.0, float(q[1])))
+		road.edges.append(edge)
+	wall._find_crossings(road)
+	_check("Roads cross the edge", wall.crossings.size() > 20, str(wall.crossings.size()))
+	_check("Crossings sit on the edge", wall.crossings.all(func(c: Vector3) -> bool:
+		return MapBoundaryGuard.BOX.grow(1.0).has_point(Vector2(c.x, c.z)) and not MapBoundaryGuard.BOX.grow(-1.0).has_point(Vector2(c.x, c.z))))
+	wall.show_near(Vector3(782.0, 0.0, 2300.0))
+	_check("Only the near side is drawn", wall._walls[1].visible and not wall._walls[0].visible and not wall._walls[2].visible)
+	_check("A board stands at the nearby road", wall._boards[0].visible)
+	wall.show_near(Vector3.ZERO)
+	_check("Nothing drawn in the middle of the map", not wall._walls.any(func(w: MeshInstance3D) -> bool: return w.visible))
+
 	print("%d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
 

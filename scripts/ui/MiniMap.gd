@@ -130,6 +130,7 @@ func _draw() -> void:
 					lines.append_array(clipped)
 	if not lines.is_empty():
 		draw_multiline(lines, Color(0.75, 0.75, 0.72, 0.9), 2.0)
+	_draw_edge(centre, scale_px, rot, r)
 	# Route.
 	if _route.size() >= 2:
 		var route_lines: PackedVector2Array = PackedVector2Array()
@@ -188,6 +189,16 @@ func _draw() -> void:
 	var north: Vector2 = centre + Vector2(0, -1).rotated(rot) * (r - 9.0)
 	draw_string(ThemeDB.fallback_font, north - Vector2(5, -6), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 0.4, 0.35))
 	draw_arc(centre, r - 1.0, 0.0, TAU, 48, Color(1, 1, 1, 0.5), 2.0)
+
+## The edge of the play area, as a gold line.
+func _draw_edge(centre: Vector2, scale_px: float, rot: float, r: float) -> void:
+	var box: Rect2 = MapBoundaryGuard.BOX
+	var corners: Array[Vector2] = [box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)]
+	for i: int in 4:
+		var line: PackedVector2Array = _clip(_to_map(corners[i], centre, scale_px, rot),
+			_to_map(corners[(i + 1) % 4], centre, scale_px, rot), centre, r - 3.0)
+		if line.size() == 2:
+			draw_line(line[0], line[1], Color(1.0, 0.72, 0.15), 3.5)
 
 func _clamp_to(p: Vector2, centre: Vector2, radius: float) -> Vector2:
 	var d: Vector2 = p - centre
