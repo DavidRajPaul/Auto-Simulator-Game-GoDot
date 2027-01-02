@@ -26,6 +26,8 @@ var tube_strength: float = -1.0
 var world_time: float = 0.0
 var scan: float = 0.0
 var manager: AmbientActivityManager
+var enable_parotta: bool = false
+var parotta: ParottaService
 var master: TeaMasterActor
 var _anchors: Array[Transform3D] = []
 var _registered: Array[bool] = []
@@ -41,6 +43,12 @@ func _ready() -> void:
 	add_child(manager)
 	if not manager.prepare_pool(KIND, _make_master, 1, 2) or not manager.configure_pool(KIND, KEEP_RANGE - RANGE, SWITCH_M, false, true):
 		push_error("TeaService: could not prewarm tea master")
+	if enable_parotta:
+		parotta = ParottaService.new()
+		parotta.name = "ParottaService"
+		add_child(parotta)
+		if not parotta.prepare(manager):
+			push_error("TeaService: could not prewarm parotta crew")
 	manager.seal()
 	metal.shader = preload("res://scripts/world/TeaMetal.gdshader")
 	metal.set_shader_parameter("surface_field", preload("res://assets/textures/tea_shop/surface_field.png"))
@@ -144,6 +152,8 @@ func _sync_sites() -> void:
 func reconcile_at(eye: Vector3, tier: int = 2, camera: Camera3D = null) -> void:
 	_sync_sites()
 	master.world_time = world_time
+	if parotta != null:
+		parotta.sync(GameState.shift_minute, world_time)
 	var visibility: Callable = Callable()
 	if is_instance_valid(camera) and camera.is_inside_tree():
 		visibility = AmbientActivityManager._sphere_in_frustum.bind(camera.get_frustum())
@@ -162,3 +172,5 @@ func _process(delta: float) -> void:
 			return
 		reconcile_at(camera.global_position, int(GameState.settings.get("graphics", 1)), camera)
 	master.tick(delta, camera)
+	if parotta != null:
+		parotta.tick(delta, world_time)

@@ -712,3 +712,8 @@ plays it end to end.
 ### Ambient activity foundation (1.1)
 
 See [Ambient Activity Engine](docs/AMBIENT_ACTIVITY_ENGINE.md) for the opt-in pooled activity scheduler, budgets, tests and integration contract. PR #186 merged the unwired foundation; the tea kadai integration uses one pooled tea master while preserving static furnishing and its existing activation rules. Real-device acceptance remains pending.
+
+### Parotta kadai PBR showcase (art prototype)
+
+See [Parotta Showcase](docs/PAROTTA_SHOWCASE.md) for the original procedural PBR atlas and three static furnished footprint variants. Candidate shared crew, procedural spatial Foley and 15 clearance-checked city placements added. Actual city screenshot CI measured up to 111 draw calls (150 budget). Refinement adds staggered vessel layouts, frontage water cans/bins, six baked costume casting permutations and one pooled night-only crew fill. Final city draw calls, visual and device acceptance remain pending.
+

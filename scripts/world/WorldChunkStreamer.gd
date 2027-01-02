@@ -3315,15 +3315,41 @@ const TeaService = preload("res://scripts/world/TeaService.gd")
 ## TWAD water towers, canal-side settlements, and other local city details.
 func _build_city_props(holder: StaticBody3D) -> void:
 	var tea: TeaService = null
+	var has_parotta: bool = false
 	var f: FileAccess = FileAccess.open(world_dir.path_join("city_props.json"), FileAccess.READ)
 	if f == null:
 		return
 	var props: Array = (JSON.parse_string(f.get_as_text()) as Dictionary).get("props", [])
+	for p: Dictionary in props:
+		if str(p.get("model", "")) == "parotta_stall":
+			has_parotta = true
+			break
+	if has_parotta:
+		tea = TeaService.new()
+		tea.name = "TeaService"
+		tea.enable_parotta = true
+		holder.add_child(tea)
 	var cache: Dictionary = {}
 	var index: int = 0
 	for p: Dictionary in props:
 		index += 1
 		var model: String = str(p["model"])
+		if model == "parotta_stall":
+			var shop: ParottaShowcase = ParottaShowcase.new()
+			shop.name = "ParottaStall_%d" % index
+			shop.variant = clampi(int(p.get("parotta_variant", 0)), 0, 2)
+			shop.transform = Transform3D(Basis(Vector3.UP, float(p.get("yaw", 0.0))), Vector3(float(p["x"]), 0.0, float(p["z"])))
+			holder.add_child(shop)
+			TrafficModelFit.stand_on_world(shop, SIDEWALK_Y)
+			request_ground_snap(shop)
+			var size: Vector2 = ParottaShowcase.FOOTPRINTS[shop.variant]
+			var collider_anchor: Node3D = Node3D.new()
+			collider_anchor.transform = shop.transform
+			_base_collider(collider_anchor, holder, Vector3(size.x, 1.1, size.y))
+			collider_anchor.free()
+			_block_footprint(p)
+			tea.parotta.register(shop)
+			continue
 		var path: String = str(p.get("asset", CITY_MODEL_DIR + model + ".glb"))
 		var cache_key: String = path
 		if not cache.has(cache_key):
