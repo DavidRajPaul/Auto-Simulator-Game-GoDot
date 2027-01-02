@@ -9,10 +9,12 @@ across the 11 roads that cross water on bridges, and a MultiMesh count reset the
 kerb's visuals while its collision stayed. Water itself was a flat blue sheet.
 
 Output (all x/z in world metres):
-  "surface": {"v": [x, z, ...], "d": [shore distance m per vertex], "i": [triangle indices]}
+  "surface": {"v": [x, z, ...], "d": [shore distance m per vertex], "i": [triangle indices],
+              "kinds": [[first vertex, kind], ...]}
       each water polygon filled with a ~GRID_M triangle lattice (interior points + densified
       boundary, Delaunay), so the shader can ripple vertices into low-poly facets and shade
-      shallow -> deep / foam by distance from the bank.
+      shallow -> deep / foam by distance from the bank. "kinds" says what each body of water is
+      (0 canal, 1 river, 2 pond, 3 temple tank): its colours in shaders/water_lowpoly.gdshader.
   "banks": [[ax, az, bx, bz, kind], ...]  kind 0 = canal parapet, 1 = temple-tank wall
       every water edge EXCEPT where a road carriageway (+ BANK_GAP_M) crosses it.
   "rails": [[ax, az, bx, bz], ...]  bridge parapets along both sides of each road over water,
@@ -43,6 +45,29 @@ GHAT_INSET_M = 5.0
 SEA_OPEN_M = 2.0      # water edges this close to the sea get no bank
 # Bridges with their own parapets (WorldChunkStreamer landmark models): banks open, no rails here.
 OWN_PARAPETS = ("Napier Bridge",)
+
+CANAL, RIVER, POND, TANK = 0, 1, 2, 3
+# A point inside each body whose shape does not say what it is (names from OpenStreetMap).
+KNOWN_WATER = [
+    (2618, -2260, RIVER),  # Cooum mouth under Napier Bridge
+    (2542, -2032, CANAL),  # Buckingham Canal lock
+    (1051, 1721, TANK),    # Kapaleeshwarar temple tank
+    (1303, 1941, TANK),    # Chitrakulam (Athikesava Perumal)
+    (-1853, -1219, TANK),  # Agastheeswarar Perumal
+    (-1048, 1182, TANK),   # Balasubramani temple
+    (1469, -1402, TANK),   # Thiruvateeswaran temple
+    (1686, 1122, TANK),    # Virupaksheeswarar temple
+    (1359, 1257, TANK),    # Madhava Perumal temple
+    (2049, -534, TANK),    # Parthasarathy temple (Kairavini)
+]
+CANAL_COMPACTNESS = 0.1    # long and thin = canal; every other unnamed body is a pond
+
+
+def water_kind(w: Polygon) -> int:
+    for x, z, kind in KNOWN_WATER:
+        if w.contains(Point(x, z)):
+            return kind
+    return CANAL if 4.0 * math.pi * w.area / (w.length ** 2) < CANAL_COMPACTNESS else POND
 
 
 def _r(v: float) -> float:
@@ -97,6 +122,7 @@ def main() -> int:
     sv: list[float] = []
     sd: list[float] = []
     si: list[int] = []
+    kinds: list[list[int]] = []
     banks: list[list[float]] = []
     rails: list[list[float]] = []
     steps: list[list[float]] = []
@@ -126,6 +152,7 @@ def main() -> int:
             continue
         v, d, t = fill(w)
         base = len(sv) // 2
+        kinds.append([base, water_kind(w)])
         for (x, z), dd in zip(v, d):
             sv += [_r(x), _r(z)]
             sd.append(_r(dd))
@@ -168,7 +195,7 @@ def main() -> int:
                 steps.append(ring)
 
     out = {"_note": "made by tools/osm/build_water.py from areas.json + road_graph.json",
-           "surface": {"v": sv, "d": sd, "i": si}, "banks": banks, "rails": rails, "steps": steps}
+           "surface": {"v": sv, "d": sd, "i": si, "kinds": kinds}, "banks": banks, "rails": rails, "steps": steps}
     (WORLD / "water.json").write_text(json.dumps(out, separators=(",", ":")))
     print(f"water.json: {len(sd)} verts, {len(si) // 3} tris, {len(banks)} bank segments, "
           f"{len(rails)} rail segments, {len(steps)} tanks; crossings: {sorted(set(crossings))}")

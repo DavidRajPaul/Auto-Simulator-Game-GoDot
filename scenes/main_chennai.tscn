@@ -42,6 +42,8 @@
 [ext_resource type="Script" path="res://scripts/world/CartSigns.gd" id="cart_signs"]
 [ext_resource type="Script" path="res://scripts/world/QuestFlood.gd" id="quest_flood"]
 
+[ext_resource type="Script" path="res://scripts/world/WaterEnvironmentController.gd" id="water_environment"]
+
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat"]
 sky_top_color = Color(0.35, 0.55, 0.85, 1)
 sky_horizon_color = Color(0.86, 0.82, 0.72, 1)
@@ -94,6 +96,9 @@ environment_path = NodePath("../WorldEnvironment")
 script = ExtResource("6")
 player_path = NodePath("../AutoRickshaw")
 spawn_stand_id = "stand_mylapore"
+
+[node name="WaterEnvironmentController" type="Node" parent="."]
+script = ExtResource("water_environment")
 
 [node name="AutoRickshaw" parent="." instance=ExtResource("1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)

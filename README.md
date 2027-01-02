@@ -76,7 +76,7 @@ Not in 1.0. Graphics ideas come from a tester who is a 3D designer, checked agai
 
 - [ ] Normal and roughness maps on roads and buildings (today only the player's auto has them)
 - [ ] Ambient occlusion baked into the textures (real-time AO needs Forward+, the game uses the Mobile renderer)
-- [ ] Better water: sky reflection with Fresnel, more realistic waves
+- [ ] Better water: material pass (Fresnel sky tint, ripples, per-type colours) in review for 1.1; more realistic waves still open
 - [ ] Fresnel rim light on the auto
 - [ ] Softer skin (subsurface look) on people; today only leaves let light through
 - [ ] Shadow quality pass: more softness choices, and soft shadows on Low if budget phones can afford them
@@ -712,3 +712,7 @@ plays it end to end.
 ### Ambient activity foundation (1.1)
 
 See [Ambient Activity Engine](docs/AMBIENT_ACTIVITY_ENGINE.md) for the opt-in pooled activity scheduler, budgets, tests and integration contract. PR #186 merged the unwired foundation; the tea kadai integration uses one pooled tea master while preserving static furnishing and its existing activation rules. Real-device acceptance remains pending.
+
+### Chennai water shader tiers (1.1)
+
+See [Water surfaces](docs/WATER_SURFACES.md): static Low, opaque Medium with directional waves, foam and rain, and explicit High-only refraction, depth, caustics and optional planar reflection. No device FPS claim.

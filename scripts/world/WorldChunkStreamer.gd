@@ -2793,6 +2793,22 @@ func _build_areas() -> void:
 		var polys: Array = areas.get(kind, [])
 		if polys.is_empty() or (kind == "water" and built_water):
 			continue
+		if kind == "sea":
+			# The current map has one sea polygon; preserve each polygon's exact outline.
+			for ocean_index: int in polys.size():
+				var coast: PackedVector2Array = PackedVector2Array()
+				for p: Array in polys[ocean_index]:
+					coast.append(Vector2(float(p[0]), float(p[1])))
+				var sea: MeshInstance3D = MeshInstance3D.new()
+				sea.name = "Area_sea" if ocean_index == 0 else "Area_sea_%d" % ocean_index
+				sea.mesh = WaterOceanMesh.build(coast, float(specs[kind][1]))
+				sea.material_override = water_material("res://assets/materials/water_ocean.tres")
+				sea.layers = WaterEnvironmentController.WATER_LAYER
+				sea.extra_cull_margin = 1.0
+				sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				sea.add_to_group("water_surface")
+				add_child(sea)
+			continue
 		var st: SurfaceTool = SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		st.set_normal(Vector3.UP)
@@ -2868,6 +2884,13 @@ const GHAT_STONE: Color = Color(0.50, 0.48, 0.45) # granite
 const HAZARD_YELLOW: Color = Color(0.96, 0.78, 0.10)
 const HAZARD_BLACK: Color = Color(0.10, 0.10, 0.10)
 
+## A water preset, ready to use: its own copy (weather changes it), still on the Low graphics preset.
+## The editor has no game settings (autoloads are inactive there), so its map preview shows moving water.
+static func water_material(path: String) -> ShaderMaterial:
+	var graphics: int = 1 if Engine.is_editor_hint() else int(GameState.settings.get("graphics", 1))
+	var allow_high: bool = not Engine.is_editor_hint() and bool(ProjectSettings.get_setting("namma_auto/water_high_enabled", false))
+	return WaterEnvironmentController.make_material(path, graphics, allow_high)
+
 func _build_water() -> bool:
 	var f: FileAccess = FileAccess.open(world_dir.path_join("water.json"), FileAccess.READ)
 	if f == null:
@@ -2881,9 +2904,14 @@ func _build_water() -> bool:
 		var verts: PackedVector3Array = PackedVector3Array()
 		var uvs: PackedVector2Array = PackedVector2Array()
 		var normals: PackedVector3Array = PackedVector3Array()
+		# "kinds" = [first vertex, kind] per body of water: UV.y picks its colours in the shader.
+		var kinds: Array = surf.get("kinds", [])
+		var body: int = -1
 		for i: int in d.size():
+			while body + 1 < kinds.size() and int(kinds[body + 1][0]) <= i:
+				body += 1
 			verts.append(Vector3(float(v[i * 2]), WATER_Y, float(v[i * 2 + 1])))
-			uvs.append(Vector2(float(d[i]), 0.0))
+			uvs.append(Vector2(float(d[i]), float(kinds[body][1]) if body >= 0 else 0.0))
 			normals.append(Vector3.UP)
 		var idx: PackedInt32Array = PackedInt32Array()
 		for t: Variant in ix:
@@ -2896,12 +2924,14 @@ func _build_water() -> bool:
 		arrays[Mesh.ARRAY_INDEX] = idx
 		var mesh: ArrayMesh = ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		_water_mat = ShaderMaterial.new()
-		_water_mat.shader = load("res://shaders/water_lowpoly.gdshader") as Shader
+		_water_mat = water_material("res://assets/materials/water_inland.tres")
 		var mi: MeshInstance3D = MeshInstance3D.new()
 		mi.name = "Area_water"
 		mi.mesh = mesh
 		mi.material_override = _water_mat
+		mi.layers = WaterEnvironmentController.WATER_LAYER
+		mi.extra_cull_margin = 0.3
+		mi.add_to_group("water_surface")
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 	var tiles: Dictionary = {} # Vector2i -> SurfaceTool

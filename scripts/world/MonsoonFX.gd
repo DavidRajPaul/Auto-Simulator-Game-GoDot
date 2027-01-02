@@ -72,8 +72,8 @@ func _load_flood_spots() -> void:
 	if f == null:
 		return
 	var m: Dictionary = JSON.parse_string(f.get_as_text()) as Dictionary
-	_puddle_mat = ShaderMaterial.new()
-	_puddle_mat.shader = load("res://shaders/monsoon_puddle.gdshader") as Shader
+	_puddle_mat = (preload("res://assets/materials/water_puddle.tres") as ShaderMaterial).duplicate() as ShaderMaterial
+	_puddle_mat.set_shader_parameter("quality_tier", 0 if int(GameState.settings.get("graphics", 1)) == 0 else 1)
 	_puddle_mat.set_shader_parameter("muddy_water", PUDDLE_COLOUR)
 	for s: Dictionary in m.get("flood_spots", []):
 		var spot: Dictionary = {"id": str(s["id"]), "name": str(s["name"]), "depth": float(s["depth"]), "r": float(s["r"]),
@@ -104,6 +104,7 @@ func _load_flood_spots() -> void:
 		var mi: MeshInstance3D = MeshInstance3D.new()
 		mi.name = spot["id"] + "_water"
 		mi.mesh = disc
+		mi.layers = WaterEnvironmentController.WATER_LAYER
 		mi.position = spot["pos"] + Vector3(0, 0.1, 0)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visibility_range_end = 250.0

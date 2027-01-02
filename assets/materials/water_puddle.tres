@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+[ext_resource type="Shader" path="res://shaders/monsoon_puddle.gdshader" id="1"]
+[resource]
+shader = ExtResource("1")
+shader_parameter/quality_tier = 1
+shader_parameter/muddy_water = Color(0.31, 0.29, 0.24, 0.8)
+shader_parameter/ripple_scale = 1.8
+shader_parameter/ripple_speed = 1.2
+shader_parameter/ripple_strength = 0.14

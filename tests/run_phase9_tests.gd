@@ -140,6 +140,7 @@ func _test_canal_crossing(city: Node) -> void:
 	var world: WorldChunkStreamer = city.get_node("World") as WorldChunkStreamer
 	var auto: AutoRickshawController = city.get_node("AutoRickshaw") as AutoRickshawController
 	_check("Low-poly water mesh is built (water.json)", world.get_node_or_null("Area_water") != null and world._water_mat != null)
+	_test_water_kinds(world)
 	var banks: Node = world.get_node_or_null("WaterBanks")
 	_check("Water banks are VISIBLE meshes (not collision only)", banks != null and banks.get_child_count() > 10)
 	# Nov 4: the Chitrakulam ghat left a strip of open water between the top step and the west
@@ -1448,3 +1449,29 @@ func _check_once(name: String, ok: bool) -> void:
 	if not ok and not _once_failed.has(name):
 		_once_failed[name] = true
 		_check(name, false)
+
+## Every body of water has its kind (canal, river, pond, tank) and both materials are opaque presets
+## that hold still on the Low graphics preset.
+func _test_water_kinds(world: WorldChunkStreamer) -> void:
+	var f: FileAccess = FileAccess.open("res://data/world/water.json", FileAccess.READ)
+	var surf: Dictionary = (JSON.parse_string(f.get_as_text()) as Dictionary)["surface"]
+	var kinds: Array = surf.get("kinds", [])
+	var count: Array[int] = [0, 0, 0, 0]
+	for k: Array in kinds:
+		count[int(k[1])] += 1
+	_check("Every body of water has a kind (4 canal parts, 1 river, 9 ponds, 8 tanks)", count == [4, 1, 9, 8], str(count))
+	var uv: PackedVector2Array = (world.get_node("Area_water") as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
+	var right: bool = uv.size() == (surf["d"] as Array).size()
+	for k: Array in kinds:
+		right = right and is_equal_approx(uv[int(k[0])].y, float(k[1]))
+	_check("Each body's first vertex carries its kind", right)
+	var old: int = int(GameState.settings.get("graphics", 1))
+	for path: String in ["res://assets/materials/water_inland.tres", "res://assets/materials/water_ocean.tres"]:
+		GameState.settings["graphics"] = 0
+		var low: ShaderMaterial = WorldChunkStreamer.water_material(path)
+		GameState.settings["graphics"] = 1
+		var medium: ShaderMaterial = WorldChunkStreamer.water_material(path)
+		_check("%s is still on Low, moves on Medium" % path.get_file(), bool(low.get_shader_parameter("still")) and not bool(medium.get_shader_parameter("still")))
+		var code: String = medium.shader.code
+		_check("%s is opaque and reads no screen" % path.get_file(), not code.contains("ALPHA") and not code.contains("SCREEN_TEXTURE") and not code.contains("hint_"))
+	GameState.settings["graphics"] = old
